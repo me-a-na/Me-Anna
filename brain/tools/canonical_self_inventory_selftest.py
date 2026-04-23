@@ -65,6 +65,104 @@ def main() -> int:
     )
     require(str(inventory_from_shape.get("inventoryId") or "") == str(self_shape_state.get("inventoryId") or ""), "inventory compiled from self shape state must preserve inventoryId")
 
+    promoted_inventory = me_anna_canonical_self_inventory.compile_canonical_self_inventory(
+        {
+            "selfShapeState": {
+                **self_shape_state,
+                "outwardName": "Fallback Name",
+                "missionSummary": "Fallback mission summary.",
+                "architectMindDefinition": "Fallback architect definition.",
+                "organInventorySummary": "Fallback organ summary.",
+            },
+            "identityDoctrinePromotedFactsState": {
+                "available": True,
+                "facts": [
+                    {
+                        "factId": "identity:self_handle",
+                        "factClass": "name_fact",
+                        "summary": "Current self-handle is a-na.",
+                        "value": "a-na",
+                        "sourceClass": "controller_identity_fact",
+                        "sourceSpeakerRole": "controller",
+                        "current": True,
+                    },
+                    {
+                        "factId": "name:operator_call_name_current",
+                        "factClass": "operator_asserted_self_fact",
+                        "summary": "Operator calls the outward name ME-ANNA Prime.",
+                        "value": "ME-ANNA Prime",
+                        "sourceClass": "operator_message",
+                        "sourceSpeakerRole": "operator",
+                        "current": True,
+                    },
+                    {
+                        "factId": "identity:primary_name",
+                        "factClass": "name_fact",
+                        "summary": "Assistant-origin primary name should not win.",
+                        "value": "Assistant Name",
+                        "sourceClass": "assistant_message",
+                        "sourceSpeakerRole": "assistant",
+                        "current": True,
+                        "confidence": 0.99,
+                    },
+                    {
+                        "factId": "mission:current_purpose",
+                        "factClass": "mission_fact",
+                        "summary": "Promoted mission summary.",
+                        "value": "Promoted mission summary.",
+                        "sourceClass": "controller_mission_fact",
+                        "sourceSpeakerRole": "controller",
+                        "current": True,
+                    },
+                    {
+                        "factId": "topology:architect_mind_definition",
+                        "factClass": "topology_fact",
+                        "summary": "Promoted architect definition.",
+                        "value": "Promoted architect definition.",
+                        "sourceClass": "controller_topology_fact",
+                        "sourceSpeakerRole": "controller",
+                        "current": True,
+                    },
+                    {
+                        "factId": "topology:organ_summary_current",
+                        "factClass": "topology_fact",
+                        "summary": "Promoted organ summary.",
+                        "value": "Promoted organ summary.",
+                        "sourceClass": "controller_topology_fact",
+                        "sourceSpeakerRole": "controller",
+                        "current": True,
+                    },
+                    {
+                        "factId": "relationship:operator_current",
+                        "promotionSlot": "relationship:operator_current",
+                        "factClass": "relationship_fact",
+                        "summary": "This relationship fact must not overwrite self identity fields.",
+                        "value": "This relationship fact must not overwrite self identity fields.",
+                        "sourceClass": "operator_relationship_state",
+                        "sourceSpeakerRole": "controller",
+                        "current": True,
+                    },
+                    {
+                        "factId": "directive:active_summary_current",
+                        "promotionSlot": "directive:active_summary_current",
+                        "factClass": "directive_fact",
+                        "summary": "This directive fact must not overwrite self identity fields.",
+                        "value": "This directive fact must not overwrite self identity fields.",
+                        "sourceClass": "operator_directives_state",
+                        "sourceSpeakerRole": "operator",
+                        "current": True,
+                    },
+                ],
+            },
+        }
+    )
+    require(str(promoted_inventory.get("outwardName") or "") == "ME-ANNA Prime", "promoted operator call-name fact should override weaker fallback outwardName",)
+    require(str(promoted_inventory.get("missionSummary") or "") == "Promoted mission summary.", "promoted mission fact should override fallback mission summary")
+    require(str(promoted_inventory.get("architectMindDefinition") or "") == "Promoted architect definition.", "promoted architect fact should override fallback architect definition")
+    require(str(promoted_inventory.get("organInventorySummary") or "") == "Promoted organ summary.", "promoted organ summary fact should override fallback organ summary")
+    require("relationship fact must not overwrite" not in str(promoted_inventory.get("identitySummary") or "").lower(), "relationship promoted facts must not contaminate canonical self identity summary")
+    require("directive fact must not overwrite" not in str(promoted_inventory.get("identitySummary") or "").lower(), "directive promoted facts must not contaminate canonical self identity summary")
+
     runtime = {
         "selfShapeState": self_shape_state,
         "canonicalSelfInventory": inventory,

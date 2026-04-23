@@ -14,6 +14,9 @@ SELF_RELATED_FAMILIES = {
     "architect_mind",
     "organ_inventory",
 }
+OPERATOR_CONTEXT_FAMILIES = {
+    "operator_context",
+}
 
 LOCAL_SELF_SURFACES = {
     "current_self_identity",
@@ -182,6 +185,31 @@ def validate_main_ctl_decision(
     owner_surface = coerce_text(item.get("finalAnswerOwnerSurface"))
     if owner_surface in LOCAL_SELF_SURFACES:
         issues.append(f"local_self_surface_direct_owner:{owner_surface}")
+    context_inventory_id = coerce_text(item.get("contextInventoryId"))
+    base_context_inventory_id = coerce_text(base_deck.get("contextInventoryId"))
+    required_surface_class = coerce_text(item.get("requiredSurfaceClass"))
+    query_subtype = coerce_text(item.get("controllerTruthQuerySubtype"))
+    if family == "operator_relationship" and owner_surface == "canonical_self_inventory":
+        issues.append("operator_relationship_misbound_to_canonical_self_inventory")
+    if family in OPERATOR_CONTEXT_FAMILIES and not context_inventory_id:
+        issues.append("operator_context_missing_contextInventoryId")
+    if context_inventory_id and base_context_inventory_id and context_inventory_id != base_context_inventory_id:
+        issues.append("context_inventory_mismatch_against_base_deck")
+    if family in OPERATOR_CONTEXT_FAMILIES and owner_surface == "current_self_runtime":
+        issues.append("operator_context_misbound_to_current_self_runtime")
+    if family in OPERATOR_CONTEXT_FAMILIES and required_surface_class == "current_self_runtime":
+        issues.append("operator_context_required_surface_is_current_self_runtime")
+    if family in OPERATOR_CONTEXT_FAMILIES and owner_surface != "current_operator_context":
+        issues.append(f"operator_context_wrong_owner_surface:{owner_surface or 'none'}")
+    if family in OPERATOR_CONTEXT_FAMILIES and required_surface_class not in {"current_operator_context", ""}:
+        issues.append(f"operator_context_wrong_required_surface:{required_surface_class}")
+    valid_subtypes = {
+        "pending_operator_directive_query",
+        "active_operator_directive_query",
+        "runtime_policy_override_query",
+    }
+    if family in OPERATOR_CONTEXT_FAMILIES and query_subtype not in valid_subtypes:
+        issues.append("operator_context_missing_or_invalid_query_subtype")
 
     facts = {
         coerce_text(fact.get("factId")): fact

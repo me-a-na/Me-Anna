@@ -106,6 +106,19 @@ def test_resolve_evidence_plan_from_live_sources(failures: list[str]) -> None:
                 "optionalForVisibleAnswer": False,
                 "maxResults": 6,
             },
+            {
+                "requestId": "req-relationship",
+                "intent": "operator relationship current truth",
+                "whyNeeded": "need current operator relationship context",
+                "query": "current operator relationship",
+                "semanticQuery": "current operator relationship truth",
+                "allowedSources": ["current_operator_context_inventory", "compact_self_map"],
+                "requiredSourceRoles": ["controller_truth", "controller", "controller_self"],
+                "excludedSourceRoles": ["assistant"],
+                "requiredForCommit": False,
+                "optionalForVisibleAnswer": True,
+                "maxResults": 4,
+            },
         ],
         "visibleAnswerScopeHint": "answer from canonical inventory and operator memory write",
         "backvoiceMayBeUseful": False,
@@ -129,6 +142,7 @@ def test_resolve_evidence_plan_from_live_sources(failures: list[str]) -> None:
     _assert(ok_deck, f"resolved evidence deck should validate: {err_deck}", failures)
     _assert(any(item.source_surface == "canonical_self_inventory" for item in deck.facts), "resolver should return canonical self inventory facts", failures)
     _assert(any(item.source_surface == "operator_sovereign_memory_write_state" for item in deck.facts), "resolver should return operator memory write facts", failures)
+    _assert(any(item.source_surface == "current_operator_context_inventory" for item in deck.facts), "resolver should return current operator context inventory facts", failures)
     _assert(any(item.source_role == "operator" for item in deck.facts), "resolver should preserve operator source role facts", failures)
     _assert(not deck.unresolved_requests, "live resolver proof should not leave required requests unresolved", failures)
 

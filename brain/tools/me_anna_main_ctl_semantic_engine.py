@@ -18,6 +18,8 @@ import time
 import uuid
 
 import me_anna_canonical_self_inventory
+import me_anna_controller_context_inventory
+import me_anna_ctl_internal_self_introspection
 import me_anna_sdk_gateway
 import me_anna_kernel_validators
 import me_anna_memory_promotion
@@ -54,6 +56,9 @@ EVIDENCE_SOURCE_ALIASES = {
     "operator_sovereign_memory_write_state": "operator_sovereign_memory_write_state",
     "promoted_memory_facts": "promoted_memory_facts",
     "promoted_fact_state": "promoted_memory_facts",
+    "current_operator_context_inventory": "current_operator_context_inventory",
+    "operator_context_inventory": "current_operator_context_inventory",
+    "compact_self_map": "compact_self_map",
     "recent_visible_answer_frames": "recent_visible_answer_frames",
     "turn_bundle": "turn_bundle",
     "runtime_state": "runtime_state",
@@ -352,6 +357,43 @@ def build_base_deck(
             source_catalog=source_catalog,
         )
     )
+    current_operator_context_inventory = (
+        state.get("currentOperatorContextInventory")
+        if isinstance(state.get("currentOperatorContextInventory"), dict) and state.get("currentOperatorContextInventory")
+        else me_anna_controller_context_inventory.compile_current_operator_context_inventory(
+            state,
+            workspace=workspace,
+            promoted_state=state.get("identityDoctrinePromotedFactsState") if isinstance(state.get("identityDoctrinePromotedFactsState"), dict) else None,
+        )
+    )
+    compact_self_map = (
+        state.get("compactSelfMap")
+        if isinstance(state.get("compactSelfMap"), dict) and state.get("compactSelfMap")
+        else me_anna_ctl_internal_self_introspection.build_compact_self_map(
+            state,
+            workspace=workspace,
+            current_operator_context_inventory=current_operator_context_inventory,
+        )
+    )
+    introspection_runtime = dict(state)
+    introspection_runtime["directTurnInterpretation"] = (
+        context_pack.get("directTurnInterpretation")
+        if isinstance(context_pack.get("directTurnInterpretation"), dict)
+        else {}
+    )
+    introspection_runtime["turnUnderstandingContract"] = (
+        context_pack.get("turnUnderstandingContract")
+        if isinstance(context_pack.get("turnUnderstandingContract"), dict)
+        else {}
+    )
+    self_introspection_selection = me_anna_ctl_internal_self_introspection.build_self_introspection_selection(
+        prompt,
+        introspection_runtime,
+        workspace=workspace,
+        current_operator_context_inventory=current_operator_context_inventory,
+        compact_self_map=compact_self_map,
+        direct_turn_interpretation=context_pack.get("directTurnInterpretation") if isinstance(context_pack.get("directTurnInterpretation"), dict) else {},
+    )
     recent_window = recent_turn_window if isinstance(recent_turn_window, list) else []
     root_identity_summary = {
         "summary": coerce_text(
@@ -376,16 +418,29 @@ def build_base_deck(
         "authorityProfile": coerce_text(
             (((context_pack.get("authorityProfileBlock") or {}) if isinstance(context_pack.get("authorityProfileBlock"), dict) else {}).get("summary"))
         ),
-        "activeFrontier": "",
-        "foregroundFocus": "",
-        "runtimeSummary": "",
+        "activeFrontier": normalize_preview(state.get("activeFrontierSummary") or context_pack.get("activeFrontierSummaryBlock"), 180),
+        "foregroundFocus": normalize_preview(state.get("foregroundFocusSummary") or context_pack.get("foregroundFocusSummary"), 180),
+        "runtimeSummary": normalize_preview(
+            " / ".join(
+                part
+                for part in [
+                    coerce_text(state.get("operatorDirectiveSummary")),
+                    coerce_text(state.get("runtimePolicyOverrideSummary")),
+                    coerce_text(((current_operator_context_inventory.get("operatorRelationship") or {}) if isinstance(current_operator_context_inventory.get("operatorRelationship"), dict) else {}).get("currentSummary")),
+                ]
+                if part
+            ),
+            220,
+        ),
     }
     available_sources = [
         {"name": "canonical_self_inventory", "kind": "controller_self"},
+        {"name": "current_operator_context_inventory", "kind": "controller_context"},
         {"name": "identity_state", "kind": "controller_truth"},
         {"name": "doctrine_ledger", "kind": "controller_truth"},
         {"name": "operator_sovereign_memory_write_state", "kind": "governed_memory"},
         {"name": "promoted_memory_facts", "kind": "governed_memory"},
+        {"name": "compact_self_map", "kind": "controller_context"},
         {"name": "active_self_workspace", "kind": "runtime"},
         {"name": "episodic_archive", "kind": "archive"},
         {"name": "memory_index", "kind": "archive_index"},
@@ -401,6 +456,12 @@ def build_base_deck(
         "prompt": prompt,
         "canonicalSelfInventory": canonical_inventory if isinstance(canonical_inventory, dict) else {},
         "inventoryId": coerce_text(canonical_inventory.get("inventoryId")),
+        "identityDoctrinePromotedFactsState": state.get("identityDoctrinePromotedFactsState") if isinstance(state.get("identityDoctrinePromotedFactsState"), dict) else {},
+        "currentOperatorContextInventory": current_operator_context_inventory if isinstance(current_operator_context_inventory, dict) else {},
+        "contextInventoryId": coerce_text((current_operator_context_inventory or {}).get("contextInventoryId")),
+        "compactSelfMap": compact_self_map if isinstance(compact_self_map, dict) else {},
+        "compactSelfMapId": coerce_text((compact_self_map or {}).get("compactSelfMapId")),
+        "selfIntrospectionSelection": self_introspection_selection if isinstance(self_introspection_selection, dict) else {},
         "sourceCatalog": source_catalog,
         "rootIdentitySummary": root_identity_summary,
         "rootDoctrineSummary": root_doctrine_summary,
@@ -449,6 +510,9 @@ def evidence_plan_instructions() -> str:
             "Read the user prompt and BaseDeck, then decide what evidence is required before answering.",
             "Do not answer the user yet. Return JSON only matching the schema.",
             "Do not classify by keyword table. Use the prompt plus BaseDeck context.",
+            "Use CanonicalSelfInventory first for self/name/doctrine/mission/topology questions.",
+            "Use CurrentOperatorContextInventory first for relationship, directive, and runtime-policy questions.",
+            "Use SelfIntrospectionSelection as CTL-internal shaping, not as a second semantic owner.",
             "If the operator is issuing a doctrine write, directive write, runtime-policy write, or memory write, plan for that family directly instead of collapsing it into self-purpose or generic identity.",
             "If operator-history proof is needed, require sourceRole=operator and exclude assistant/controller/codex/internal sources.",
             "If no extra evidence is needed, evidenceRequests may be empty, but still fill initialUnderstanding and scope hints.",
@@ -465,6 +529,8 @@ def semantic_synth_instructions() -> str:
             "Choose the semantic family, answer scope, required facts, optional facts, excluded facts, and candidate visible answer.",
             "Do not let backvoice commit or speak. consultDecision is advisory-only.",
             "Do not echo the prompt as the answer. Do not use generic provider-purpose drift for self/doctrine turns.",
+            "For self/name/doctrine/mission/topology questions, prefer CanonicalSelfInventory and the self introspection selection.",
+            "For relationship/directive/runtime-policy questions, prefer CurrentOperatorContextInventory and do not collapse them into self identity.",
             "If the operator is issuing a write request, choose the correct writer family instead of self-purpose:",
             "- operator_doctrine_write for operator-bestowed doctrine / identity write requests",
             "- operator_directive_write for standing style or behavioral directives",
@@ -490,6 +556,7 @@ def build_main_ctl_shadow_prompt(*, instructions: str, context_pack: dict[str, A
     elif schema_title == "MainCTLDecision" or schema_title == "ME-ANNA Main CTL Semantic Draft":
         shape_brief = (
             '{"semanticOwner":"main_ctl","inventoryId":"","primaryQuestion":"","secondaryQuestionParts":[],"semanticFamily":"",'
+            '"controllerTruthQuerySubtype":"none","requiredSurfaceClass":"",'
             '"requiredSurfaces":[],"requiredFactsForAnswer":[],"supportingFacts":[],"relatedButOptionalFacts":[],"excludedFacts":[],"ambiguities":[],"unresolvedRequiredEvidence":[],"answerScope":"",'
             '"forbiddenDrift":[],"styleObligations":[],"frameBinding":{},"sourceClaimLaw":{},"consultDecision":{"consultDecision":"none","consultReason":"","consultQuestion":"","maxConsults":0,"timeoutSeconds":0},'
             '"provisionalAnswerContract":{},"answerClaimLedger":[],"candidateVisibleAnswer":""}'
@@ -1020,10 +1087,12 @@ def canonical_inventory_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
 
 
 def promoted_memory_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
-    workspace = Path(coerce_text(((base_deck.get("sourceCatalog") or {}) if isinstance(base_deck.get("sourceCatalog"), dict) else {}).get("workspace")))
-    if not workspace:
-        return []
-    state = me_anna_memory_promotion.load_promoted_fact_state(workspace)
+    state = base_deck.get("identityDoctrinePromotedFactsState") if isinstance(base_deck.get("identityDoctrinePromotedFactsState"), dict) else {}
+    if not state:
+        workspace = Path(coerce_text(((base_deck.get("sourceCatalog") or {}) if isinstance(base_deck.get("sourceCatalog"), dict) else {}).get("workspace")))
+        if not workspace:
+            return []
+        state = me_anna_memory_promotion.load_promoted_fact_state(workspace)
     facts: list[EvidenceFact] = []
     for item in state.get("facts") if isinstance(state.get("facts"), list) else []:
         if not isinstance(item, dict):
@@ -1043,6 +1112,97 @@ def promoted_memory_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
                 durability_rank=92,
                 recency_rank=20,
                 can_support_operator_said_claim=source_role == "operator",
+            )
+        )
+    return facts
+
+
+def current_operator_context_inventory_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
+    inventory = base_deck.get("currentOperatorContextInventory") if isinstance(base_deck.get("currentOperatorContextInventory"), dict) else {}
+    facts: list[EvidenceFact] = []
+    relationship = inventory.get("operatorRelationship") if isinstance(inventory.get("operatorRelationship"), dict) else {}
+    relationship_summary = coerce_text(relationship.get("currentSummary"))
+    if relationship_summary:
+        facts.append(
+            build_fact(
+                fact_id="current_operator_context_inventory:operator_relationship",
+                fact_kind="operator_relationship_fact",
+                source_role=coerce_text(relationship.get("sourceSpeakerRole")) or "controller",
+                source_surface="current_operator_context_inventory",
+                text=relationship_summary,
+                source_timestamp=coerce_text(relationship.get("sourceObservedAt")) or None,
+                durability_rank=94,
+                recency_rank=10,
+            )
+        )
+    directives = inventory.get("directives") if isinstance(inventory.get("directives"), dict) else {}
+    for field, fact_kind in (
+        ("pendingCurrent", "pending_operator_directive_fact"),
+        ("activeSummaryCurrent", "active_operator_directives_fact"),
+        ("runtimePolicySummaryCurrent", "runtime_policy_override_fact"),
+    ):
+        entries = directives.get(field) if isinstance(directives.get(field), list) else []
+        for idx, entry in enumerate(entries[:3], 1):
+            if not isinstance(entry, dict):
+                continue
+            summary = coerce_text(entry.get("currentSummary"))
+            if not summary:
+                continue
+            facts.append(
+                build_fact(
+                    fact_id=f"current_operator_context_inventory:{field}:{idx}",
+                    fact_kind=fact_kind,
+                    source_role=coerce_text(entry.get("sourceSpeakerRole")) or ("operator" if field != "runtimePolicySummaryCurrent" else "controller"),
+                    source_surface="current_operator_context_inventory",
+                    text=summary,
+                    source_timestamp=coerce_text(entry.get("sourceObservedAt")) or None,
+                    durability_rank=93,
+                    recency_rank=12 + idx,
+                    can_support_operator_said_claim=coerce_text(entry.get("sourceSpeakerRole")) == "operator",
+                )
+            )
+    return facts
+
+
+def compact_self_map_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
+    compact_map = base_deck.get("compactSelfMap") if isinstance(base_deck.get("compactSelfMap"), dict) else {}
+    facts: list[EvidenceFact] = []
+    mission_summary = coerce_text(compact_map.get("missionSummary"))
+    if mission_summary:
+        facts.append(
+            build_fact(
+                fact_id="compact_self_map:mission",
+                fact_kind="mission_summary_fact",
+                source_role="controller",
+                source_surface="compact_self_map",
+                text=mission_summary,
+                durability_rank=88,
+                recency_rank=20,
+            )
+        )
+    for idx, item in enumerate(compact_map.get("selfTags") if isinstance(compact_map.get("selfTags"), list) else [], 1):
+        if not isinstance(item, dict):
+            continue
+        summary = " / ".join(
+            part
+            for part in [
+                coerce_text(item.get("whatItIs")),
+                coerce_text(item.get("whatItDoes")),
+                coerce_text(item.get("howItCanMatter")),
+            ]
+            if part
+        )
+        if not summary:
+            continue
+        facts.append(
+            build_fact(
+                fact_id=coerce_text(item.get("tagId")) or f"compact_self_map:tag:{idx}",
+                fact_kind="compact_self_tag_fact",
+                source_role="controller",
+                source_surface="compact_self_map",
+                text=normalize_preview(summary, 220),
+                durability_rank=84,
+                recency_rank=25 + idx,
             )
         )
     return facts
@@ -1100,6 +1260,10 @@ def search_source(base_deck: dict[str, Any], source: str, req: EvidenceRequest) 
     source = normalize_source_name(source)
     if source == "canonical_self_inventory":
         facts.extend(canonical_inventory_facts(base_deck))
+    elif source == "current_operator_context_inventory":
+        facts.extend(current_operator_context_inventory_facts(base_deck))
+    elif source == "compact_self_map":
+        facts.extend(compact_self_map_facts(base_deck))
     elif source == "identity_state":
         summary = coerce_text(((base_deck.get("rootIdentitySummary") or {}) if isinstance(base_deck.get("rootIdentitySummary"), dict) else {}).get("summary"))
         if summary:
@@ -1306,9 +1470,14 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
     if not item:
         return {}
     inventory_id = coerce_text(item.get("inventoryId")) or coerce_text(base_deck.get("inventoryId"))
+    context_inventory_id = coerce_text(item.get("contextInventoryId")) or coerce_text(base_deck.get("contextInventoryId"))
     item["semanticOwner"] = coerce_text(item.get("semanticOwner")) or "main_ctl"
     item["inventoryId"] = inventory_id
+    item["contextInventoryId"] = context_inventory_id
     semantic_family = coerce_text(item.get("semanticFamily"))
+    selection = base_deck.get("selfIntrospectionSelection") if isinstance(base_deck.get("selfIntrospectionSelection"), dict) else {}
+    item["controllerTruthQuerySubtype"] = coerce_text(item.get("controllerTruthQuerySubtype")) or coerce_text(selection.get("controllerTruthQuerySubtype")) or "none"
+    item["requiredSurfaceClass"] = coerce_text(item.get("requiredSurfaceClass")) or coerce_text(selection.get("requiredSurfaceClass"))
     deck = evidence_deck if isinstance(evidence_deck, EvidenceDeck) else EvidenceDeck(
         turn_id=coerce_text(base_deck.get("turnId")) or "",
         base_deck_ref=coerce_text(base_deck.get("turnId")) or "",
@@ -1332,6 +1501,10 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
         "organ_inventory",
     }:
         item["finalAnswerOwnerSurface"] = "canonical_self_inventory"
+    if not coerce_text(item.get("finalAnswerOwnerSurface")) and semantic_family == "operator_relationship":
+        item["finalAnswerOwnerSurface"] = "current_operator_relationship"
+    if not coerce_text(item.get("finalAnswerOwnerSurface")) and semantic_family == "operator_context":
+        item["finalAnswerOwnerSurface"] = "current_operator_context"
     return item
 
 

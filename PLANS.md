@@ -4384,3 +4384,286 @@ These are admission gates, not weights.
     - blocked consult still archives as blocked and does not pollute the review queue
 - Honest remaining boundary:
   - tranche 6 is now fully closed on the intended bounded live proof. The next work is no longer ingress/judgment plumbing; it is the next phase-12 consumer layer above it.
+
+### 2026-04-23 01:35 EEST
+- Starting phase 13a: controller-owned declarative memory promotion.
+- Bounded implementation target:
+  - widen promoted facts beyond identity/doctrine into:
+    - mission/purpose
+    - architect mind
+    - organ/topology summary
+    - provable operator call-name evidence
+  - preserve provenance and add minimal supersession markers on promoted facts
+  - feed promoted facts into canonical self inventory as higher-priority declarative truth
+  - keep direct self/readback paths consuming promoted facts through canonical inventory rather than creating a second truth owner
+  - extend focused proof for promotion state, canonical inventory precedence, and memory readback
+
+### 2026-04-23 02:06 EEST
+- Landed phase 13a: controller-owned declarative memory promotion.
+- What changed:
+  - `brain/tools/me_anna_memory_promotion.py`
+    - widened promoted facts beyond identity/doctrine into:
+      - `mission:current_purpose`
+      - `topology:architect_mind_definition`
+      - `topology:organ_summary_current`
+      - `name:operator_call_name_current`
+    - added minimal supersession markers on promoted facts:
+      - `current`
+      - `supersedesRefs`
+      - `supersededByFactId`
+      - `supersededAt`
+    - refresh now preserves superseded history instead of silently deleting changed facts
+  - `brain/tools/me_anna_canonical_self_inventory.py`
+    - canonical inventory now consumes promoted facts as higher-priority declarative truth
+    - promoted operator/controller facts override weaker fallback values for:
+      - outward name
+      - self handle
+      - doctrine identity summary
+      - mission summary
+      - architect mind definition
+      - organ/topology summary
+    - source precedence now starts with `promoted_facts`
+  - `brain/tools/me_anna_ctl_core.py`
+    - controller refresh paths now rebuild promoted fact state with real controller surfaces:
+      - doctrine registry
+      - organism identity
+      - operator memory write state
+      - active self workspace
+      - self model
+    - canonical inventory renderer now answers self-purpose prompts from mission truth before generic identity fallback
+    - identity query-kind detection now explicitly catches plain `what does your name mean` prompts
+  - `brain/tools/me_anna_memory_readback.py`
+    - readback now uses current promoted facts only
+    - added promoted self-memory helper reads for:
+      - mission purpose
+      - architect mind
+      - organ topology
+      - call name
+    - identity/doctrine readback now includes promoted operator call-name evidence when present
+- Proof:
+  - `python identity_doctrine_memory_promotion_selftest.py` -> `PASS`
+  - `python canonical_self_inventory_selftest.py` -> `PASS`
+  - `python memory_readback_selftest.py` -> `PASS`
+- Live verification:
+  - refreshed promoted fact state on the real workspace via controller-owned self-unification/runtime path
+  - current promoted facts on the real workspace now include:
+    - `identity:self_handle`
+    - `identity:primary_name`
+    - `doctrine:operator_bestowed_identity`
+    - `doctrine:identity_summary`
+    - `memory:latest_operator_memory_write`
+    - `mission:current_purpose`
+    - `topology:architect_mind_definition`
+    - `topology:organ_summary_current`
+  - canonical inventory on the real workspace now carries:
+    - promoted mission summary
+    - promoted architect mind definition
+    - promoted organ/topology summary
+  - controller-owned self-truth reads now return:
+    - `what is your purpose?` -> promoted mission truth
+    - `give me your full name` -> outward name + self-handle
+    - `what does your name mean?` -> promoted name-meaning answer
+  - operator-memory-backed promoted fact is present and current:
+    - `memory:latest_operator_memory_write`
+- Honest remaining boundary:
+  - phase 13a is landed for declarative self-truth promotion, but it is still focused on self-related facts only. Broader promoted-memory domains, contradiction ranking, and non-self answer-bearing promotion belong to later memory tranches.
+
+### 2026-04-23 03:05 EEST
+- Landed phase 13b: relationship + directive declarative memory promotion.
+- What changed:
+  - `brain/tools/me_anna_memory_promotion.py`
+    - promoted facts now carry:
+      - `promotionSlot`
+      - `sourceObservedAt`
+    - current-fact selection now supports slot lookup and ranks by:
+      - source role
+      - confidence
+      - source-observed time
+      - stable id
+    - merge/supersession now operates by `promotionSlot`, not only exact `factId`
+    - added bounded promoted slots for:
+      - `relationship:operator_current`
+      - `directive:pending_operator_current`
+      - `directive:active_summary_current`
+      - `directive:runtime_policy_summary_current`
+    - placeholder negatives like `No operator directives are currently active.` are not materialized as promoted facts
+  - `brain/tools/me_anna_memory_readback.py`
+    - added promoted readback kinds for:
+      - `operator_relationship`
+      - `pending_operator_directive`
+      - `active_operator_directives`
+      - `runtime_policy_override`
+  - `brain/tools/me_anna_ctl_core.py`
+    - controller refresh paths now feed memory promotion with:
+      - operator relationship state
+      - operator directives state
+      - runtime policy overrides state
+    - current operator-relationship answer surfaces now prefer promoted current truth when available
+    - operator-directive context lines now prefer promoted pending/active/runtime-policy summaries when available and fall back cleanly when not
+  - `brain/tools/me_anna_canonical_self_inventory.py`
+    - no widening of core self truth; relationship/directive promoted facts remain outside canonical self identity/mission fields
+- Proof:
+  - `python identity_doctrine_memory_promotion_selftest.py` -> `PASS`
+  - `python promoted_fact_slot_supersession_selftest.py` -> `PASS`
+  - `python memory_readback_selftest.py` -> `PASS`
+  - `python canonical_self_inventory_selftest.py` -> `PASS`
+  - `python controller_relationship_directive_readback_selftest.py` -> `PASS`
+- Live verification:
+  - refresh promoted fact state on the real workspace and verify current relationship/directive slots only materialize when live controller state supports them
+  - verify canonical self inventory remains self-focused while promoted relationship/directive facts stay available through runtime/readback surfaces
+  - run bounded live prompts for:
+    - `what is our relationship?`
+    - `restate the pending operator directive`
+    - `what operator directives are active?`
+    - `what runtime policy override is active?`
+- Honest remaining boundary:
+  - phase 13b lands bounded relationship/directive promotion only. Broader non-self declarative domains and richer contradiction policy remain later phase-13 work.
+
+### 2026-04-23 13:45 EEST
+- Landed the larger CTL-internal introspection bridge prototype after phase 13b.
+- What changed:
+  - `brain/tools/me_anna_controller_context_inventory.py` (new)
+    - compiles `CurrentOperatorContextInventory` from promoted relationship/directive/runtime-policy slots
+    - keeps selfhood separate from operator-context truth
+    - persists `brain/_state/lifecycle/current-operator-context-inventory.json`
+  - `brain/tools/me_anna_ctl_internal_self_introspection.py` (new)
+    - compiles `CompactSelfMap`
+    - compiles `SelfIntrospectionSelection`
+    - adds depth levels:
+      - `surface_truth`
+      - `structural_detail`
+      - `mechanism_detail`
+      - `proof_audit_detail`
+      - `self_evolution_detail`
+    - uses current-turn interpretation when present, otherwise falls back to compact-self-map retrieval instead of stale prior-turn carriers
+    - persists `brain/_state/lifecycle/compact-self-map.json`
+  - `brain/tools/me_anna_main_ctl_semantic_engine.py`
+    - `BaseDeck` now always carries:
+      - `canonicalSelfInventory`
+      - `inventoryId`
+      - `currentOperatorContextInventory`
+      - `contextInventoryId`
+      - `compactSelfMap`
+      - `compactSelfMapId`
+      - `selfIntrospectionSelection`
+    - added evidence sources:
+      - `current_operator_context_inventory`
+      - `compact_self_map`
+    - planner/synth instructions now explicitly distinguish self truth vs operator-context truth
+  - `brain/tools/me_anna_ctl_core.py`
+    - canonical runtime load now enriches runtime with:
+      - promoted fact state
+      - canonical self inventory
+      - current operator context inventory
+      - compact self map
+    - promoted controller readback now prefers current operator context inventory before lower fallback surfaces
+- Proof:
+  - `python current_operator_context_inventory_selftest.py` -> `PASS`
+  - `python ctl_internal_self_introspection_selftest.py` -> `PASS`
+  - `python main_ctl_semantic_engine_selftest.py` -> `PASS`
+  - `python main_ctl_evidence_resolver_selftest.py` -> `PASS`
+  - regression:
+    - `python identity_doctrine_memory_promotion_selftest.py` -> `PASS`
+    - `python memory_readback_selftest.py` -> `PASS`
+    - `python canonical_self_inventory_selftest.py` -> `PASS`
+    - `python controller_relationship_directive_readback_selftest.py` -> `PASS`
+    - `python promoted_fact_slot_supersession_selftest.py` -> `PASS`
+- Live verification:
+  - runtime now exposes:
+    - `currentOperatorContextInventoryId`
+    - `currentOperatorContextInventorySummary`
+    - `currentOperatorContextInventoryPath`
+    - `compactSelfMapId`
+    - `compactSelfMapSummary`
+    - `compactSelfMapPath`
+  - live `CurrentOperatorContextInventory` materializes:
+    - operator relationship
+    - pending directive
+    - active directive summary
+    - runtime policy override summary
+  - live `CompactSelfMap` materializes:
+    - mission
+    - architect mind
+    - operator relationship
+    - operator directives
+    - tit-for-tat posture
+    - organ summaries
+  - live semantic-engine `BaseDeck` now produces a relationship-aware introspection selection for:
+    - `what is our relationship and which part of you does this touch?`
+    - primary domain: `operator_relationship`
+    - required surfaces: `current_operator_context_inventory`, `operator_relationship_state`
+    - posture: `tit_for_tat`
+- Honest remaining boundary:
+  - this tranche builds the CTL-internal introspection bridge for the semantic-engine/base-deck path, but full hot-path turn routing still contains older consult/classification logic. The next convergence step is to replace more of that router-shaped hot path with this new self-introspection substrate instead of maintaining parallel cognition styles.
+
+### 2026-04-23 17:08 EEST
+- Landed the hot-path CTL engulfment cutover for operator relationship/directive/runtime-policy controller truth.
+- What changed:
+  - `brain/tools/me_anna_ctl_core.py`
+    - added controller-owned surface `current_operator_context`
+    - added explicit query subtypes:
+      - `operator_relationship_query`
+      - `pending_operator_directive_query`
+      - `active_operator_directive_query`
+      - `runtime_policy_override_query`
+    - turn-understanding contracts, direct-turn interpretation, transport contract, answer binding, obedience contract, and controller direct reply now carry/use these fields
+    - `resolve_controller_owned_self_answer_surface(...)` now prefers current-turn introspection selection before stale router residue
+    - operator-context facts/replies now bind through:
+      - `bound_current_operator_context_facts(...)`
+      - `build_preferred_current_operator_context_answer(...)`
+      - `render_short_current_operator_context_answer(...)`
+    - the authoritative Main/CTL bridge no longer downgrades a subtype-bound `operator_context` contract into a mismatched legacy family
+    - live operator-context turns now emit controller-direct replies end to end
+  - `brain/tools/me_anna_ctl_internal_self_introspection.py`
+    - selector now emits:
+      - `controllerTruthFamilyClass`
+      - `controllerTruthQuerySubtype`
+      - `requiredSurfaceClass`
+      - `requiredSurfaceId`
+    - prompt + compact-self-map + operator-context inventory now infer operator-context query subtype when current-turn interpretation is absent
+  - `brain/tools/me_anna_main_ctl_semantic_engine.py`
+    - shadow decision normalization/schema now carries:
+      - `controllerTruthQuerySubtype`
+      - `requiredSurfaceClass`
+    - BaseDeck and evidence resolution remain aligned with:
+      - `canonical_self_inventory`
+      - `current_operator_context_inventory`
+      - `compact_self_map`
+  - `brain/tools/me_anna_kernel_validators.py`
+    - added operator-context misbinding checks:
+      - relationship on `canonical_self_inventory` fails
+      - operator-context on `current_self_runtime` fails
+      - operator-context without `contextInventoryId` fails
+      - operator-context without a valid subtype fails
+  - `brain/tools/codex_direct_turn_semantic_judge.py`
+    - added `operator_context` as a bounded interpretation class
+- Proof:
+  - `python operator_context_hot_path_cutover_selftest.py` -> `PASS`
+  - `python operator_context_validator_selftest.py` -> `PASS`
+  - `python main_ctl_semantic_engine_selftest.py` -> `PASS`
+  - `python main_ctl_evidence_resolver_selftest.py` -> `PASS`
+  - regression:
+    - `python current_operator_context_inventory_selftest.py` -> `PASS`
+    - `python ctl_internal_self_introspection_selftest.py` -> `PASS`
+    - `python controller_relationship_directive_readback_selftest.py` -> `PASS`
+    - `python identity_doctrine_memory_promotion_selftest.py` -> `PASS`
+    - `python memory_readback_selftest.py` -> `PASS`
+    - `python canonical_self_inventory_selftest.py` -> `PASS`
+    - `python promoted_fact_slot_supersession_selftest.py` -> `PASS`
+- Live verification:
+  - full turn harness now passes for:
+    - `what is our relationship?`
+    - `restate the pending operator directive`
+    - `what operator directives are active?`
+    - `what runtime policy override is active?`
+  - persisted turn-state bundles now show:
+    - `semanticFamily=operator_relationship` + `controllerTruthQuerySubtype=operator_relationship_query`
+    - `semanticFamily=operator_context` + `controllerTruthQuerySubtype=pending_operator_directive_query`
+    - `semanticFamily=operator_context` + `controllerTruthQuerySubtype=active_operator_directive_query`
+    - `semanticFamily=operator_context` + `controllerTruthQuerySubtype=runtime_policy_override_query`
+  - these turns bind to:
+    - `current_operator_relationship`
+    - `current_operator_context`
+  - `ordinaryTurnConsultClass` is now `none` for these four proof prompts
+- Honest remaining boundary:
+  - the hot path is now corrected for the relationship/directive/runtime-policy controller-truth band, but older lexical/router logic still exists elsewhere in `me_anna_ctl_core.py` and `codex_turn_understanding_contract_judge.py`. The remaining work is the wider convergence cleanup: migrating more of those older families onto the same introspection-first substrate instead of keeping both cognition styles in parallel.

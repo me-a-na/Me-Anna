@@ -63,6 +63,7 @@ def _fact_items(promoted_state: dict[str, Any] | None) -> list[dict[str, Any]]:
     return [
         {
             "factId": coerce_text(item.get("factId")),
+            "promotionSlot": coerce_text(item.get("promotionSlot")),
             "label": coerce_text(item.get("label")) or coerce_text(item.get("factClass")),
             "summary": coerce_text(item.get("summary")),
             "value": coerce_text(item.get("value")),
@@ -70,7 +71,12 @@ def _fact_items(promoted_state: dict[str, Any] | None) -> list[dict[str, Any]]:
             "sourceSpeakerRole": coerce_text(item.get("sourceSpeakerRole")),
             "sourceTurnId": coerce_text(item.get("sourceTurnId")),
             "sourceSurface": coerce_text(item.get("sourceSurface")),
+            "sourceObservedAt": coerce_text(item.get("sourceObservedAt")),
             "promotionStatus": coerce_text(item.get("promotionStatus")),
+            "current": bool(item.get("current")),
+            "supersedesRefs": item.get("supersedesRefs") if isinstance(item.get("supersedesRefs"), list) else [],
+            "supersededByFactId": coerce_text(item.get("supersededByFactId")),
+            "supersededAt": coerce_text(item.get("supersededAt")),
             "truthRefs": item.get("truthRefs") if isinstance(item.get("truthRefs"), list) else [],
             "confidence": float(item.get("confidence") or 0.0),
         }
@@ -79,8 +85,12 @@ def _fact_items(promoted_state: dict[str, Any] | None) -> list[dict[str, Any]]:
     ]
 
 
+def _current_fact_items(promoted_state: dict[str, Any] | None) -> list[dict[str, Any]]:
+    return [item for item in _fact_items(promoted_state) if bool(item.get("current"))]
+
+
 def _find_promoted_fact(promoted_state: dict[str, Any] | None, fact_id: str) -> dict[str, Any]:
-    for item in _fact_items(promoted_state):
+    for item in _current_fact_items(promoted_state):
         if coerce_text(item.get("factId")) == fact_id:
             return item
     return {}
@@ -99,6 +109,47 @@ def _doctrine_statement(doctrine_registry: dict[str, Any] | None) -> str:
     return _clean_doctrine_statement(coerce_text(operator_bestowed.get("summary")) or coerce_text(identity.get("summary")))
 
 
+def build_promoted_self_memory_readback(
+    *,
+    promoted_state: dict[str, Any] | None,
+    readback_kind: Any,
+) -> dict[str, Any]:
+    kind = coerce_text(readback_kind).strip().lower()
+    if kind == "mission_purpose":
+        fact = me_anna_memory_promotion.select_current_promoted_fact(promoted_state, fact_ids=["mission:current_purpose"])
+    elif kind == "architect_mind":
+        fact = me_anna_memory_promotion.select_current_promoted_fact(promoted_state, fact_ids=["topology:architect_mind_definition"])
+    elif kind == "organ_topology":
+        fact = me_anna_memory_promotion.select_current_promoted_fact(promoted_state, fact_ids=["topology:organ_summary_current"])
+    elif kind == "call_name":
+        fact = me_anna_memory_promotion.select_current_promoted_fact(promoted_state, fact_ids=["name:operator_call_name_current"])
+    elif kind == "operator_relationship":
+        fact = me_anna_memory_promotion.select_current_promoted_fact(promoted_state, promotion_slots=["relationship:operator_current"])
+    elif kind == "pending_operator_directive":
+        fact = me_anna_memory_promotion.select_current_promoted_fact(promoted_state, promotion_slots=["directive:pending_operator_current"])
+    elif kind == "active_operator_directives":
+        fact = me_anna_memory_promotion.select_current_promoted_fact(promoted_state, promotion_slots=["directive:active_summary_current"])
+    elif kind == "runtime_policy_override":
+        fact = me_anna_memory_promotion.select_current_promoted_fact(promoted_state, promotion_slots=["directive:runtime_policy_summary_current"])
+    else:
+        fact = {}
+    if not fact:
+        return {"available": False, "readbackKind": kind}
+    reply_text = me_anna_memory_promotion.promoted_fact_value(fact)
+    return {
+        "available": bool(reply_text),
+        "readbackKind": kind,
+        "replyText": normalize_preview(reply_text, 500),
+        "summary": normalize_preview(reply_text, 320),
+        "sourceClass": coerce_text(fact.get("sourceClass")),
+        "sourceSpeakerRole": coerce_text(fact.get("sourceSpeakerRole")),
+        "factItems": [fact],
+        "truthRefs": dedupe_strings(fact.get("truthRefs") if isinstance(fact.get("truthRefs"), list) else [], 16),
+        "confidence": float(fact.get("confidence") or 0.0),
+        "unresolved": False,
+    }
+
+
 def build_identity_doctrine_readback(
     *,
     prompt_text: Any,
@@ -108,10 +159,11 @@ def build_identity_doctrine_readback(
     query_kind: Any = "",
 ) -> dict[str, Any]:
     query_kind = identity_readback_query_kind(query_kind)
-    promoted_items = _fact_items(promoted_state)
+    promoted_items = _current_fact_items(promoted_state)
     doctrine_statement = _doctrine_statement(doctrine_registry)
     self_handle = coerce_text(((organism_identity_state or {}) if isinstance(organism_identity_state, dict) else {}).get("selfHandle"))
     name_layering_fact = _find_promoted_fact(promoted_state, "name:operator_asserted_layering")
+    operator_call_name_fact = _find_promoted_fact(promoted_state, "name:operator_call_name_current")
     alternate_unresolved_fact = _find_promoted_fact(promoted_state, "name:alternate_doctrine_name_unresolved")
 
     flattened_truth_refs: list[str] = []
@@ -141,7 +193,17 @@ def build_identity_doctrine_readback(
         doctrine_text = doctrine_statement
         if doctrine_text.lower().startswith("you are "):
             doctrine_text = doctrine_text[8:].strip()
-        reply_text = f"My full doctrinal form currently bound here is: {doctrine_text}"
+        outward_name = me_anna_memory_promotion.promoted_fact_value(operator_call_name_fact) or "ME-ANNA"
+        handle_text = self_handle
+        reply_text = " ".join(
+            part
+            for part in [
+                f"My outward name is {outward_name}.",
+                f"My core self-handle is {handle_text}." if handle_text else "",
+                f"My full doctrinal form currently bound here is: {doctrine_text}",
+            ]
+            if part
+        )
         return {
             "available": True,
             "queryKind": query_kind,
@@ -174,6 +236,8 @@ def build_identity_doctrine_readback(
         parts: list[str] = []
         if self_handle:
             parts.append(f"{self_handle} is the controller self-handle.")
+        if operator_call_name_fact:
+            parts.append(f"Operator-asserted call-name evidence says my outward calling name is {me_anna_memory_promotion.promoted_fact_value(operator_call_name_fact)}.")
         if name_layering_fact:
             parts.append("Operator-asserted name layering says a-na is the core name/WHAT while ME-ANNA is the outward calling name.")
         if doctrine_statement:
@@ -197,6 +261,8 @@ def build_identity_doctrine_readback(
     generic_parts: list[str] = []
     if doctrine_statement:
         generic_parts.append(doctrine_statement)
+    if operator_call_name_fact:
+        generic_parts.append(f"My outward calling name is {me_anna_memory_promotion.promoted_fact_value(operator_call_name_fact)}.")
     if self_handle:
         generic_parts.append(f"My controller self-handle is {self_handle}.")
     reply_text = " ".join(generic_parts)

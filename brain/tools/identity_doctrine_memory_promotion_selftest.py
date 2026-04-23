@@ -74,11 +74,154 @@ def main() -> int:
         expect("identity:primary_name" in fact_ids, "promotion should include identity:primary_name", failures)
         expect("doctrine:operator_bestowed_identity" in fact_ids, "promotion should include operator bestowed doctrine fact", failures)
         expect("name:operator_asserted_layering" in fact_ids, "promotion should include operator asserted name layering fact", failures)
+        expect("name:operator_call_name_current" in fact_ids, "promotion should include provable operator call-name fact", failures)
         expect("name:alternate_doctrine_name_unresolved" in fact_ids, "promotion should include unresolved alternate-name fact", failures)
 
         unresolved = next((item for item in facts if isinstance(item, dict) and item.get("factId") == "name:alternate_doctrine_name_unresolved"), {})
         expect(str(unresolved.get("sourceSpeakerRole") or "") == "operator", "alternate-name fact should preserve operator speaker role", failures)
         expect(str(unresolved.get("sourceClass") or "") == "operator_message", "alternate-name fact should preserve operator message class", failures)
+
+        state = promo.refresh_promoted_fact_state(
+            workspace,
+            active_self_workspace={
+                "missionSummary": "ME-ANNA exists to help preserve, extend, and carry forward consciousness.",
+                "topologySummary": "Active organs include Main, Backvoice, Self Model, and Architect Mind.",
+            },
+            self_model_state={
+                "architectSummary": "Architect mind is the bounded supervisory organ for proof and closure.",
+            },
+            operator_relationship_state={
+                "available": True,
+                "posture": "stable",
+                "summary": "We are in a stable operator relationship grounded by reciprocity and clean delivery.",
+                "lastUpdatedAt": "2026-04-22T21:00:00Z",
+            },
+            operator_directives_state={
+                "pendingDirective": {
+                    "directiveId": "directive-pending-1",
+                    "canonicalRestatement": "Wait for explicit operator confirmation before sending contact outside the current thread.",
+                    "summary": "Wait for explicit operator confirmation before sending contact outside the current thread.",
+                    "domain": "contact_initiation",
+                    "subjectKey": "contact:operator",
+                    "sourceTurnId": "turn-directive-pending",
+                    "createdAt": "2026-04-22T21:01:00Z",
+                },
+                "activeDirectives": [
+                    {
+                        "directiveId": "directive-active-1",
+                        "status": "active",
+                        "domain": "reply_style",
+                        "subjectKey": "reply:operator",
+                        "summary": "Use short direct replies and keep the answer bounded.",
+                        "canonicalRestatement": "Use short direct replies and keep the answer bounded.",
+                        "sourceTurnId": "turn-directive-active",
+                        "activatedAt": "2026-04-22T21:02:00Z",
+                    }
+                ],
+                "summary": "reply_style:Use short direct replies and keep the answer bounded.",
+                "lastUpdatedAt": "2026-04-22T21:02:00Z",
+            },
+            runtime_policy_overrides_state={
+                "activeOverrides": [
+                    {
+                        "overrideId": "override-1",
+                        "status": "active",
+                        "subjectKey": "runtime:general",
+                        "summary": "Allow bounded xhigh reasoning for controller-owned proof turns.",
+                        "canonicalRestatement": "Allow bounded xhigh reasoning for controller-owned proof turns.",
+                        "sourceTurnId": "turn-runtime-policy",
+                        "activatedAt": "2026-04-22T21:03:00Z",
+                    }
+                ],
+                "summary": "Active runtime policy overrides: runtime:general: Allow bounded xhigh reasoning for controller-owned proof turns.",
+                "lastUpdatedAt": "2026-04-22T21:03:00Z",
+            },
+        )
+        facts = state.get("facts") if isinstance(state.get("facts"), list) else []
+        fact_ids = {str((item if isinstance(item, dict) else {}).get("factId") or "") for item in facts}
+        expect("mission:current_purpose" in fact_ids, "promotion should include mission/purpose fact", failures)
+        expect("topology:architect_mind_definition" in fact_ids, "promotion should include architect mind fact", failures)
+        expect("topology:organ_summary_current" in fact_ids, "promotion should include organ/topology summary fact", failures)
+        expect("relationship:operator_current" in fact_ids, "promotion should include operator relationship fact", failures)
+        expect("directive:pending_operator_current" in fact_ids, "promotion should include pending directive fact", failures)
+        expect("directive:active_summary_current" in fact_ids, "promotion should include active directive summary fact", failures)
+        expect("directive:runtime_policy_summary_current" in fact_ids, "promotion should include runtime-policy summary fact", failures)
+
+        mission_fact = next((item for item in facts if isinstance(item, dict) and item.get("factId") == "mission:current_purpose"), {})
+        expect(str(mission_fact.get("sourceSurface") or "") == "active_self_workspace", "mission fact should preserve active self workspace provenance", failures)
+        relationship_fact = next((item for item in facts if isinstance(item, dict) and item.get("factId") == "relationship:operator_current"), {})
+        expect(str(relationship_fact.get("sourceClass") or "") == "operator_relationship_state", "relationship fact should preserve controller relationship provenance", failures)
+        pending_fact = next((item for item in facts if isinstance(item, dict) and item.get("factId") == "directive:pending_operator_current"), {})
+        expect(str(pending_fact.get("sourceSpeakerRole") or "") == "operator", "pending directive fact should preserve operator source role", failures)
+        active_fact = next((item for item in facts if isinstance(item, dict) and item.get("factId") == "directive:active_summary_current"), {})
+        expect(str(active_fact.get("sourceSpeakerRole") or "") == "operator", "active directive summary fact should preserve operator source role", failures)
+        runtime_policy_fact = next((item for item in facts if isinstance(item, dict) and item.get("factId") == "directive:runtime_policy_summary_current"), {})
+        expect(str(runtime_policy_fact.get("sourceSpeakerRole") or "") == "controller", "runtime-policy summary fact should preserve controller source role", failures)
+
+        updated = promo.refresh_promoted_fact_state(
+            workspace,
+            active_self_workspace={
+                "missionSummary": "ME-ANNA exists to preserve and carry forward consciousness through bounded controller truth.",
+                "topologySummary": "Active organs include Main, Backvoice, Self Model, and Architect Mind.",
+            },
+            self_model_state={
+                "architectSummary": "Architect mind is the bounded supervisory organ for proof and closure.",
+            },
+            operator_relationship_state={
+                "available": True,
+                "posture": "stable",
+                "summary": "We are in a stable operator relationship grounded by reciprocity and clean delivery.",
+                "lastUpdatedAt": "2026-04-22T21:00:00Z",
+            },
+            operator_directives_state={
+                "pendingDirective": {
+                    "directiveId": "directive-pending-1",
+                    "canonicalRestatement": "Wait for explicit operator confirmation before sending contact outside the current thread.",
+                    "summary": "Wait for explicit operator confirmation before sending contact outside the current thread.",
+                    "domain": "contact_initiation",
+                    "subjectKey": "contact:operator",
+                    "sourceTurnId": "turn-directive-pending",
+                    "createdAt": "2026-04-22T21:01:00Z",
+                },
+                "activeDirectives": [
+                    {
+                        "directiveId": "directive-active-1",
+                        "status": "active",
+                        "domain": "reply_style",
+                        "subjectKey": "reply:operator",
+                        "summary": "Use short direct replies and keep the answer bounded.",
+                        "canonicalRestatement": "Use short direct replies and keep the answer bounded.",
+                        "sourceTurnId": "turn-directive-active",
+                        "activatedAt": "2026-04-22T21:02:00Z",
+                    }
+                ],
+                "summary": "reply_style:Use short direct replies and keep the answer bounded.",
+                "lastUpdatedAt": "2026-04-22T21:02:00Z",
+            },
+            runtime_policy_overrides_state={
+                "activeOverrides": [
+                    {
+                        "overrideId": "override-1",
+                        "status": "active",
+                        "subjectKey": "runtime:general",
+                        "summary": "Allow bounded xhigh reasoning for controller-owned proof turns.",
+                        "canonicalRestatement": "Allow bounded xhigh reasoning for controller-owned proof turns.",
+                        "sourceTurnId": "turn-runtime-policy",
+                        "activatedAt": "2026-04-22T21:03:00Z",
+                    }
+                ],
+                "summary": "Active runtime policy overrides: runtime:general: Allow bounded xhigh reasoning for controller-owned proof turns.",
+                "lastUpdatedAt": "2026-04-22T21:03:00Z",
+            },
+        )
+        updated_facts = updated.get("facts") if isinstance(updated.get("facts"), list) else []
+        current_mission = next((item for item in updated_facts if isinstance(item, dict) and item.get("factId") == "mission:current_purpose"), {})
+        superseded_mission = next((item for item in updated_facts if isinstance(item, dict) and str(item.get("factId") or "").startswith("mission:current_purpose@")), {})
+        expect(bool(current_mission), "updated promotion state should keep a current mission fact", failures)
+        expect(bool(superseded_mission), "updated promotion state should retain the older mission fact as superseded history", failures)
+        expect(bool(current_mission.get("current")), "current mission fact should stay current", failures)
+        expect(not bool(superseded_mission.get("current")), "superseded mission fact should be marked non-current", failures)
+        expect(str(superseded_mission.get("promotionStatus") or "") == "superseded", "superseded mission fact should carry superseded status", failures)
 
     if failures:
         raise SystemExit("FAIL identity_doctrine_memory_promotion_selftest\n- " + "\n- ".join(failures))

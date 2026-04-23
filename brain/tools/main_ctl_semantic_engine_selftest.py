@@ -47,6 +47,9 @@ def test_base_deck_has_root_context_without_semantic_family(failures: list[str])
         recent_turn_window=[{"turnId": "u1", "promptPreview": "hello"}],
     )
     canonical_inventory = base_deck.get("canonicalSelfInventory") if isinstance(base_deck.get("canonicalSelfInventory"), dict) else {}
+    context_inventory = base_deck.get("currentOperatorContextInventory") if isinstance(base_deck.get("currentOperatorContextInventory"), dict) else {}
+    compact_self_map = base_deck.get("compactSelfMap") if isinstance(base_deck.get("compactSelfMap"), dict) else {}
+    introspection_selection = base_deck.get("selfIntrospectionSelection") if isinstance(base_deck.get("selfIntrospectionSelection"), dict) else {}
     source_catalog = base_deck.get("sourceCatalog") if isinstance(base_deck.get("sourceCatalog"), dict) else {}
     _assert("availableEvidenceSources" in base_deck, "BaseDeck must expose available sources", failures)
     _assert("sourceRoleLaw" in base_deck, "BaseDeck must expose source-role law", failures)
@@ -54,6 +57,12 @@ def test_base_deck_has_root_context_without_semantic_family(failures: list[str])
     _assert(bool(base_deck.get("rootDoctrineSummary")), "BaseDeck must include root doctrine", failures)
     _assert(bool(canonical_inventory.get("inventoryId")), "BaseDeck must include canonical inventory", failures)
     _assert(str(base_deck.get("inventoryId") or "") == str(canonical_inventory.get("inventoryId") or ""), "BaseDeck inventoryId must match canonical inventory", failures)
+    _assert("currentOperatorContextInventory" in base_deck, "BaseDeck must include current operator context inventory", failures)
+    _assert(str(base_deck.get("contextInventoryId") or "") == str(context_inventory.get("contextInventoryId") or ""), "BaseDeck contextInventoryId must match current operator context inventory", failures)
+    _assert(bool(compact_self_map.get("compactSelfMapId")), "BaseDeck must include compact self map", failures)
+    _assert(bool(introspection_selection.get("selectionId")), "BaseDeck must include self introspection selection", failures)
+    _assert(any((item if isinstance(item, dict) else {}).get("name") == "current_operator_context_inventory" for item in (base_deck.get("availableEvidenceSources") if isinstance(base_deck.get("availableEvidenceSources"), list) else [])), "BaseDeck must expose current_operator_context_inventory as an evidence source", failures)
+    _assert(any((item if isinstance(item, dict) else {}).get("name") == "compact_self_map" for item in (base_deck.get("availableEvidenceSources") if isinstance(base_deck.get("availableEvidenceSources"), list) else [])), "BaseDeck must expose compact_self_map as an evidence source", failures)
     _assert(bool(source_catalog.get("sources")), "BaseDeck must include source catalog", failures)
 
 
@@ -191,6 +200,39 @@ def test_normalize_decision_maps_claim_rows_and_fact_refs(failures: list[str]) -
     _assert(first.get("claimText") == "ME-ANNA's purpose is to help preserve, extend, and carry forward consciousness.", "claimText should normalize from claim", failures)
     _assert(first.get("inventoryFieldRef") == "mission.summary", "self-purpose claim should infer mission inventory ref", failures)
     _assert(first.get("status") == "supported", "claim row should preserve status", failures)
+
+
+def test_normalize_operator_context_decision_uses_subtype_and_surface(failures: list[str]) -> None:
+    deck = engine.EvidenceDeck(
+        turn_id="tctx",
+        base_deck_ref="tctx",
+        evidence_requests=[],
+        facts=[],
+        excluded_facts=[],
+        unresolved_requests=[],
+    )
+    decision = engine.normalize_main_ctl_decision(
+        {
+            "semanticOwner": "main_ctl",
+            "semanticFamily": "operator_context",
+            "controllerTruthQuerySubtype": "pending_operator_directive_query",
+            "candidateVisibleAnswer": "Wait for explicit operator confirmation before sending contact outside the current thread.",
+        },
+        base_deck={
+            "inventoryId": "canonical_self_inventory_live",
+            "contextInventoryId": "current_operator_context_inventory_live",
+            "turnId": "tctx",
+            "selfIntrospectionSelection": {
+                "requiredSurfaceClass": "current_operator_context",
+                "controllerTruthQuerySubtype": "pending_operator_directive_query",
+            },
+        },
+        evidence_deck=deck,
+    )
+    _assert(str(decision.get("requiredSurfaceClass") or "") == "current_operator_context", "operator-context decision should carry requiredSurfaceClass", failures)
+    _assert(str(decision.get("controllerTruthQuerySubtype") or "") == "pending_operator_directive_query", "operator-context decision should preserve controllerTruthQuerySubtype", failures)
+    _assert(str(decision.get("finalAnswerOwnerSurface") or "") == "current_operator_context", "operator-context decision should set finalAnswerOwnerSurface", failures)
+    _assert(str(decision.get("contextInventoryId") or "") == "current_operator_context_inventory_live", "operator-context decision should preserve contextInventoryId", failures)
 
 
 def test_normalize_unresolved_history_evidence_shapes(failures: list[str]) -> None:
@@ -729,6 +771,7 @@ def main() -> int:
     test_unresolved_required_evidence_fails(failures)
     test_operator_claim_requires_operator_fact(failures)
     test_normalize_decision_maps_claim_rows_and_fact_refs(failures)
+    test_normalize_operator_context_decision_uses_subtype_and_surface(failures)
     test_normalize_unresolved_history_evidence_shapes(failures)
     test_authoritative_unresolved_history_limitation_can_pass(failures)
     test_authoritative_unresolved_history_rich_limitation_can_pass(failures)

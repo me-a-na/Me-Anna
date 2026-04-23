@@ -42,8 +42,10 @@ import me_anna_awareness_packaging
 import me_anna_call_budget
 import me_anna_canonical_self_inventory
 import me_anna_claim_ledger
+import me_anna_controller_context_inventory
 import me_anna_kernel_validators
 import me_anna_ctl_probe_cache as ctl_probe_cache
+import me_anna_ctl_internal_self_introspection
 import me_anna_due_tasks
 import me_anna_internal_events
 import me_anna_fastpath_semantics
@@ -928,6 +930,7 @@ ORDINARY_TURN_ANSWER_BINDING_MODES = (
     "current_only",
     "canonical_self_inventory",
     "current_self_runtime",
+    "current_operator_context",
     "current_proposal_object",
     "current_self_identity",
     "current_self_topology",
@@ -952,6 +955,7 @@ FINAL_ANSWER_OBEDIENCE_SCOPE_CLASSES = (
     "self_identity_report",
     "mission_posture_report",
     "operator_relationship_report",
+    "operator_context_report",
     "uncertainty_report",
     "historical_evidence_report",
     "historical_plus_current_split_report",
@@ -963,6 +967,7 @@ SELF_ANSWER_SURFACE_CLASSES = (
     "none",
     "canonical_self_inventory",
     "current_self_runtime",
+    "current_operator_context",
     "current_proposal_object",
     "current_self_identity",
     "current_self_topology",
@@ -977,6 +982,7 @@ SELF_TURN_FACETS = (
     "identity_doctrine",
     "organ_role_map",
     "self_runtime",
+    "operator_context",
     "self_update",
     "mission_posture",
     "operator_relationship",
@@ -1006,6 +1012,13 @@ BOUND_TERM_CONTAINER_RESOLUTION_CLASSES = (
 )
 REPLY_CHOICE_TARGET_CLASSES = ("none", "proposal_continuation")
 REPLY_CHOICE_TARGET_KINDS = ("none", "proposal")
+CONTROLLER_TRUTH_QUERY_SUBTYPES = (
+    "none",
+    "operator_relationship_query",
+    "pending_operator_directive_query",
+    "active_operator_directive_query",
+    "runtime_policy_override_query",
+)
 REPLY_CHOICE_TARGET_SOURCES = ("none", "compiled_proposal_match", "reply_choice_ephemeral")
 ASSISTANT_ANSWER_FRAME_SCOPES = ("live_immediate", "quoted_embedded", "older_carry")
 ASSISTANT_ANSWER_FRAME_KINDS = ("enumerated_items", "answer_object")
@@ -6883,6 +6896,19 @@ def build_self_unification_surfaces(
     source_catalog = me_anna_source_catalog.resolve_source_catalog(workspace, include_payload=False)
     runtime_state["sourceCatalog"] = source_catalog
     runtime_state["sourceCatalogSummary"] = me_anna_source_catalog.source_catalog_summary(source_catalog)
+    promoted_fact_state = me_anna_memory_promotion.refresh_promoted_fact_state(
+        workspace,
+        doctrine_registry=runtime_state.get("selfDoctrineRegistry") if isinstance(runtime_state.get("selfDoctrineRegistry"), dict) else {},
+        organism_identity_state=organism_identity,
+        operator_memory_write_state=runtime_state.get("operatorMemoryWriteState") if isinstance(runtime_state.get("operatorMemoryWriteState"), dict) and (runtime_state.get("operatorMemoryWriteState") or {}).get("available") else load_operator_memory_write_state(workspace),
+        active_self_workspace=persisted_active_self_workspace,
+        self_model_state=runtime_state.get("selfModel") if isinstance(runtime_state.get("selfModel"), dict) else {},
+        operator_relationship_state=runtime_state.get("operatorRelationshipState") if isinstance(runtime_state.get("operatorRelationshipState"), dict) else {},
+        operator_directives_state=runtime_state.get("operatorDirectivesState") if isinstance(runtime_state.get("operatorDirectivesState"), dict) else {},
+        runtime_policy_overrides_state=runtime_state.get("runtimePolicyOverridesState") if isinstance(runtime_state.get("runtimePolicyOverridesState"), dict) else {},
+    )
+    runtime_state["identityDoctrinePromotedFactsState"] = promoted_fact_state
+    runtime_state["identityDoctrinePromotedFactsSummary"] = coerce_text(promoted_fact_state.get("summary"))
     canonical_self_inventory = me_anna_canonical_self_inventory.compile_canonical_self_inventory(
         runtime_state,
         workspace=workspace,
@@ -6892,6 +6918,46 @@ def build_self_unification_surfaces(
     runtime_state["canonicalSelfInventoryId"] = coerce_text(canonical_self_inventory.get("inventoryId"))
     runtime_state["canonicalSelfInventorySummary"] = coerce_text(canonical_self_inventory.get("summary"))
     runtime_state["canonicalSelfInventoryPath"] = str(workspace / me_anna_canonical_self_inventory.CANONICAL_SELF_INVENTORY_REL)
+    current_operator_context_inventory = me_anna_controller_context_inventory.compile_current_operator_context_inventory(
+        runtime_state,
+        workspace=workspace,
+        promoted_state=promoted_fact_state,
+    )
+    runtime_state["currentOperatorContextInventory"] = (
+        current_operator_context_inventory if isinstance(current_operator_context_inventory, dict) else {}
+    )
+    runtime_state["currentOperatorContextInventoryId"] = coerce_text(
+        ((current_operator_context_inventory or {}) if isinstance(current_operator_context_inventory, dict) else {}).get("contextInventoryId")
+    )
+    runtime_state["currentOperatorContextInventorySummary"] = coerce_text(
+        ((current_operator_context_inventory or {}) if isinstance(current_operator_context_inventory, dict) else {}).get("summary")
+    )
+    me_anna_controller_context_inventory.persist_current_operator_context_inventory(
+        workspace,
+        current_operator_context_inventory if isinstance(current_operator_context_inventory, dict) else {},
+    )
+    runtime_state["currentOperatorContextInventoryPath"] = str(
+        workspace / me_anna_controller_context_inventory.CURRENT_OPERATOR_CONTEXT_INVENTORY_REL
+    )
+    compact_self_map = me_anna_ctl_internal_self_introspection.build_compact_self_map(
+        runtime_state,
+        workspace=workspace,
+        current_operator_context_inventory=current_operator_context_inventory,
+    )
+    runtime_state["compactSelfMap"] = compact_self_map if isinstance(compact_self_map, dict) else {}
+    runtime_state["compactSelfMapId"] = coerce_text(
+        ((compact_self_map or {}) if isinstance(compact_self_map, dict) else {}).get("compactSelfMapId")
+    )
+    runtime_state["compactSelfMapSummary"] = coerce_text(
+        ((compact_self_map or {}) if isinstance(compact_self_map, dict) else {}).get("summary")
+    )
+    me_anna_ctl_internal_self_introspection.persist_compact_self_map(
+        workspace,
+        compact_self_map if isinstance(compact_self_map, dict) else {},
+    )
+    runtime_state["compactSelfMapPath"] = str(
+        workspace / me_anna_ctl_internal_self_introspection.COMPACT_SELF_MAP_REL
+    )
     implementation_awareness = load_implementation_awareness_state(workspace)
     organ_attention_profile = me_anna_self_unification.build_organ_attention_profile(organism_identity, self_topology)
     persisted_delta_bus = me_anna_self_unification.read_json(
@@ -7556,6 +7622,7 @@ def build_turn_kernel_transport_contract(runtime: dict[str, Any] | None) -> dict
             "mainDirectTurnClass": main_direct_turn_class,
             "interpretationClass": interpretation_class,
             "interpretationFamily": "turn_understanding_contract",
+            "controllerTruthQuerySubtype": canonical_controller_truth_query_subtype(answer_seed.get("requiredSubtype") or authoritative_contract.get("controllerTruthQuerySubtype")),
             "turnSelfPacketHash": coerce_text(packet.get("packetHash")),
             "routeFamily": authoritative_route_family,
             "consultClass": interpreted_consult_class if consult_class_value == "none" else consult_class_value,
@@ -7599,6 +7666,7 @@ def build_turn_kernel_transport_contract(runtime: dict[str, Any] | None) -> dict
         "mainDirectTurnClass": main_direct_turn_class,
         "interpretationClass": interpretation_class,
         "interpretationFamily": interpretation_family,
+        "controllerTruthQuerySubtype": canonical_controller_truth_query_subtype(direct_turn_interpretation.get("controllerTruthQuerySubtype") or state.get("controllerTruthQuerySubtype")),
         "turnSelfPacketHash": coerce_text(packet.get("packetHash")),
         "routeFamily": route_family,
         "consultClass": coerce_text(seal.get("consultClass")) or coerce_text(packet.get("consultClass")) or interpreted_consult_class,
@@ -12378,6 +12446,7 @@ TURN_UNDERSTANDING_PRECONTRACT_OBSERVATION_KEYS = (
     "self_update_awareness",
     "operator_relationship",
     "operator_reciprocity_resolution",
+    "operator_context",
     "operator_doctrine_write",
     "operator_directive_write",
     "runtime_policy_write",
@@ -12393,6 +12462,7 @@ def default_turn_understanding_precontract_observation() -> dict[str, Any]:
         "confidence": 0.0,
         "summary": "",
         "primaryDomain": "",
+        "controllerTruthQuerySubtype": "none",
         "scopeFrame": "",
         "timeFrame": "",
         "frameSource": "",
@@ -12417,6 +12487,7 @@ def normalize_turn_understanding_precontract_observation(value: Any) -> dict[str
         "confidence": clamp_unit_interval(payload.get("confidence"), default=0.0),
         "summary": normalize_preview(payload.get("summary"), 220),
         "primaryDomain": coerce_text(payload.get("primaryDomain")),
+        "controllerTruthQuerySubtype": canonical_controller_truth_query_subtype(payload.get("controllerTruthQuerySubtype")),
         "scopeFrame": coerce_text(payload.get("scopeFrame")),
         "timeFrame": coerce_text(payload.get("timeFrame")),
         "frameSource": coerce_text(payload.get("frameSource")),
@@ -12559,6 +12630,7 @@ def default_turn_understanding_contract() -> dict[str, Any]:
         "scopeFrame": "unbound_fail_closed",
         "timeFrame": "current",
         "frameSource": "raw_turn_only",
+        "controllerTruthQuerySubtype": "none",
         "chosenFrameId": "",
         "chosenFrameOriginScope": "none",
         "chosenFrameKind": "none",
@@ -12621,6 +12693,7 @@ def default_turn_understanding_contract() -> dict[str, Any]:
             "requiredSubject": "",
             "requiredSurfaceClass": "",
             "requiredSurfaceId": "",
+            "requiredSubtype": "none",
             "requiredFrameId": "",
             "requiredFrameOriginScope": "none",
             "requiredFrameKind": "none",
@@ -12684,6 +12757,7 @@ def canonical_turn_understanding_required_surface_class(value: Any) -> str:
         "current_mission_truth": "canonical_self_inventory",
         "canonical_self": "canonical_self_inventory",
         "canonical_self_inventory": "canonical_self_inventory",
+        "current_operator_context": "current_operator_context",
     }
     return mapping.get(raw, raw)
 
@@ -12721,6 +12795,11 @@ TURN_UNDERSTANDING_IDENTITY_QUERY_KINDS = (
 def canonical_turn_understanding_identity_query_kind(value: Any) -> str:
     normalized = coerce_text(value).lower()
     return normalized if normalized in TURN_UNDERSTANDING_IDENTITY_QUERY_KINDS else "generic_identity"
+
+
+def canonical_controller_truth_query_subtype(value: Any) -> str:
+    normalized = coerce_text(value)
+    return normalized if normalized in CONTROLLER_TRUTH_QUERY_SUBTYPES else "none"
 
 
 def canonical_turn_understanding_semantic_family(
@@ -12762,6 +12841,13 @@ def normalize_turn_understanding_contract(value: Any) -> dict[str, Any]:
             identity_query_kind = "alternate_name"
         elif raw_family == "self_doctrine_meaning":
             identity_query_kind = "name_meaning"
+    controller_truth_query_subtype = canonical_controller_truth_query_subtype(payload.get("controllerTruthQuerySubtype"))
+    answer_seed_required_subtype = canonical_controller_truth_query_subtype(answer_seed.get("requiredSubtype"))
+    if semantic_family == "operator_relationship":
+        if controller_truth_query_subtype == "none":
+            controller_truth_query_subtype = "operator_relationship_query"
+        if answer_seed_required_subtype == "none":
+            answer_seed_required_subtype = "operator_relationship_query"
     return {
         **base,
         "available": bool(payload.get("available")) or bool(coerce_text(payload.get("contractId"))),
@@ -12778,6 +12864,7 @@ def normalize_turn_understanding_contract(value: Any) -> dict[str, Any]:
         "primaryDomain": coerce_text(payload.get("primaryDomain")) or base["primaryDomain"],
         "semanticFamily": semantic_family or base["semanticFamily"],
         "identityQueryKind": identity_query_kind,
+        "controllerTruthQuerySubtype": controller_truth_query_subtype,
         "acts": [
             normalize_turn_understanding_contract_act(item)
             for item in (payload.get("acts") if isinstance(payload.get("acts"), list) else [])
@@ -12786,6 +12873,7 @@ def normalize_turn_understanding_contract(value: Any) -> dict[str, Any]:
         "scopeFrame": coerce_text(payload.get("scopeFrame")) or base["scopeFrame"],
         "timeFrame": coerce_text(payload.get("timeFrame")) or base["timeFrame"],
         "frameSource": coerce_text(payload.get("frameSource")) or base["frameSource"],
+        "controllerTruthQuerySubtype": canonical_controller_truth_query_subtype(payload.get("controllerTruthQuerySubtype")),
         "chosenFrameId": coerce_text(payload.get("chosenFrameId")),
         "chosenFrameOriginScope": coerce_text(payload.get("chosenFrameOriginScope")) or base["chosenFrameOriginScope"],
         "chosenFrameKind": coerce_text(payload.get("chosenFrameKind")) or base["chosenFrameKind"],
@@ -12852,6 +12940,7 @@ def normalize_turn_understanding_contract(value: Any) -> dict[str, Any]:
             "requiredSubject": normalize_preview(answer_seed.get("requiredSubject"), 220),
             "requiredSurfaceClass": canonical_turn_understanding_required_surface_class(answer_seed.get("requiredSurfaceClass")),
             "requiredSurfaceId": coerce_text(answer_seed.get("requiredSurfaceId")),
+            "requiredSubtype": answer_seed_required_subtype,
             "requiredFrameId": coerce_text(answer_seed.get("requiredFrameId")),
             "requiredFrameOriginScope": coerce_text(answer_seed.get("requiredFrameOriginScope")) or "none",
             "requiredFrameKind": coerce_text(answer_seed.get("requiredFrameKind")) or "none",
@@ -12993,6 +13082,15 @@ def main_ctl_authoritative_family_allowed(policy: dict[str, Any] | None, family:
 
 def shadow_family_surface_binding(family: str) -> dict[str, str]:
     normalized = coerce_text(family)
+    if normalized == "operator_context":
+        return {
+            "primaryDomain": "operator_context",
+            "scopeFrame": "current_operator_context",
+            "surfaceClass": "current_operator_context",
+            "surfaceId": "current_operator_context",
+            "scopeClass": "operator_context_report",
+            "selfAspect": "operator_context",
+        }
     if normalized == "operator_doctrine_write":
         return {
             "primaryDomain": "doctrine",
@@ -13170,13 +13268,25 @@ def shadow_family_surface_binding(family: str) -> dict[str, str]:
 def main_ctl_shadow_bridge_family(decision: dict[str, Any] | None) -> str:
     item = decision if isinstance(decision, dict) else {}
     declared_family = coerce_text(item.get("semanticFamily"))
+    query_subtype = canonical_controller_truth_query_subtype(item.get("controllerTruthQuerySubtype"))
+    required_surface_class = normalize_self_answer_surface_class(item.get("requiredSurfaceClass"))
     required_surfaces = [
         coerce_text(surface).lower()
         for surface in (item.get("requiredSurfaces") if isinstance(item.get("requiredSurfaces"), list) else [])
         if coerce_text(surface)
     ]
+    if declared_family == "ordinary_execute" and (
+        required_surface_class == "current_operator_context"
+        or query_subtype in {
+            "pending_operator_directive_query",
+            "active_operator_directive_query",
+            "runtime_policy_override_query",
+        }
+    ):
+        return "operator_context"
     answer_scope = coerce_text(item.get("answerScope")).lower()
     if declared_family in {
+        "operator_context",
         "operator_doctrine_write",
         "operator_directive_write",
         "runtime_policy_write",
@@ -13212,6 +13322,8 @@ def main_ctl_shadow_bridge_family(decision: dict[str, Any] | None) -> str:
         return "self_update_awareness"
     if declared_family == "operator_relationship":
         return "operator_relationship"
+    if declared_family == "operator_context":
+        return "operator_context"
     if any(token in answer_scope for token in ("relationship in identity", "operator-to-me-anna relationship", "authority over truth", "work with and for you")):
         return "operator_relationship"
     if declared_family in {"conversation_referent_resolution", "conversation_grounding_missing_evidence", "turn_local_answer_recall", "previous_answer_audit"}:
@@ -13332,6 +13444,18 @@ def build_main_ctl_authoritative_contract_override(
     binding = shadow_family_surface_binding(semantic_family)
     if not binding:
         return {}
+    current_family = coerce_text(normalized_current.get("semanticFamily"))
+    current_query_subtype = canonical_controller_truth_query_subtype(
+        current_answer_seed.get("requiredSubtype") or normalized_current.get("controllerTruthQuerySubtype")
+    )
+    current_required_surface = normalize_self_answer_surface_class(current_answer_seed.get("requiredSurfaceClass"))
+    if (
+        current_family == "operator_context"
+        and current_query_subtype != "none"
+        and current_required_surface == "current_operator_context"
+        and semantic_family != "operator_context"
+    ):
+        return {}
     if semantic_family == "reply_choice_followup" and not coerce_text(normalized_current.get("chosenFrameId")) and not coerce_text(current_answer_seed.get("requiredFrameId")):
         return {}
     summary = (
@@ -13340,6 +13464,12 @@ def build_main_ctl_authoritative_contract_override(
         or coerce_text(((shadow.get("semanticDraft") or {}) if isinstance(shadow.get("semanticDraft"), dict) else {}).get("answerScope"))
         or coerce_text(current_answer_seed.get("mustStayAbout"))
     )
+    query_subtype = canonical_controller_truth_query_subtype(
+        decision.get("controllerTruthQuerySubtype")
+        or ((shadow.get("semanticDraft") or {}) if isinstance(shadow.get("semanticDraft"), dict) else {}).get("controllerTruthQuerySubtype")
+    )
+    if semantic_family == "operator_relationship" and query_subtype == "none":
+        query_subtype = "operator_relationship_query"
     required_surface_class = coerce_text(binding.get("surfaceClass")) or coerce_text(current_answer_seed.get("requiredSurfaceClass"))
     required_surface_id = coerce_text(binding.get("surfaceId")) or coerce_text(current_answer_seed.get("requiredSurfaceId"))
     required_frame_id = coerce_text(current_answer_seed.get("requiredFrameId"))
@@ -13388,6 +13518,7 @@ def build_main_ctl_authoritative_contract_override(
         "summary": normalize_preview(summary or coerce_text(normalized_current.get("summary")) or semantic_family, 220),
         "scopeFrame": coerce_text(binding.get("scopeFrame")) or coerce_text(normalized_current.get("scopeFrame")),
         "frameSource": "main_ctl_shadow_authoritative",
+        "controllerTruthQuerySubtype": query_subtype,
         "chosenFrameId": chosen_frame_id,
         "chosenFrameOriginScope": chosen_frame_origin_scope,
         "chosenFrameKind": chosen_frame_kind,
@@ -13414,6 +13545,7 @@ def build_main_ctl_authoritative_contract_override(
             "requiredSubject": coerce_text(decision.get("primaryQuestion")) or coerce_text(current_answer_seed.get("requiredSubject")) or semantic_family,
             "requiredSurfaceClass": required_surface_class,
             "requiredSurfaceId": required_surface_id,
+            "requiredSubtype": query_subtype,
             "requiredFrameId": required_frame_id,
             "requiredFrameOriginScope": required_frame_origin_scope,
             "requiredFrameKind": required_frame_kind,
@@ -13654,6 +13786,20 @@ def build_turn_understanding_context_pack(
         state.get("directTurnInterpretation"),
         raw_utterance=ordinary_turn_consult_prompt_text(prompt_text),
     )
+    current_operator_context_inventory = (
+        state.get("currentOperatorContextInventory")
+        if isinstance(state.get("currentOperatorContextInventory"), dict)
+        else {}
+    )
+    compact_self_map = state.get("compactSelfMap") if isinstance(state.get("compactSelfMap"), dict) else {}
+    self_introspection_selection = me_anna_ctl_internal_self_introspection.build_self_introspection_selection(
+        prompt_text,
+        {**state, "directTurnInterpretation": {}, "turnUnderstandingContract": {}},
+        workspace=workspace,
+        current_operator_context_inventory=current_operator_context_inventory,
+        compact_self_map=compact_self_map,
+        direct_turn_interpretation={},
+    )
     identity_readback_query_kind = controller_truth_identity_query_kind(
         state,
         prompt_text=prompt_text,
@@ -13734,6 +13880,9 @@ def build_turn_understanding_context_pack(
         "currentDirectiveStateSummary": coerce_text(((state.get("operatorDirectivesState") or {}) if isinstance(state.get("operatorDirectivesState"), dict) else {}).get("summary")),
         "currentRuntimePolicyOverrideSummary": coerce_text(state.get("runtimePolicyOverrideSummary")),
         "currentMemoryWriteStateSummary": coerce_text(state.get("operatorMemoryWriteSummary")),
+        "currentOperatorContextInventory": current_operator_context_inventory,
+        "compactSelfMap": compact_self_map,
+        "selfIntrospectionSelection": self_introspection_selection,
         "preSignals": pre_signals,
         "turnUnderstandingTransport": normalize_turn_understanding_transport_config(
             ((state.get("turnUnderstandingRolloutConfig") or {}) if isinstance(state.get("turnUnderstandingRolloutConfig"), dict) else {}).get("transport")
@@ -13878,6 +14027,7 @@ def resolve_turn_understanding_contract_draft(
             "failureClass": coerce_text(((judge_meta if isinstance(judge_meta, dict) else {})).get("failureClass")) or "fallback_only",
             "reason": coerce_text(((judge_meta if isinstance(judge_meta, dict) else {})).get("reason")) or "turn understanding judge failed closed",
         }
+    draft = apply_self_introspection_to_precontract_draft(context_pack, draft)
     draft["contextPackHash"] = coerce_text(draft.get("contextPackHash")) or coerce_text(context_pack.get("contextPackHash"))
     draft["summary"] = coerce_text(draft.get("summary")) or coerce_text((judge_meta or {}).get("reason"))
     return draft, {
@@ -14099,6 +14249,7 @@ def turn_understanding_contract_consistency_issues(contract: dict[str, Any] | No
         "self_topology",
         "self_update_awareness",
         "operator_relationship",
+        "operator_context",
         "operator_reciprocity_resolution",
     }
     if coerce_text(normalized.get("semanticFamily")) in controller_truth_families:
@@ -14106,6 +14257,11 @@ def turn_understanding_contract_consistency_issues(contract: dict[str, Any] | No
             issues.append("controller_truth_family_missing_surface_class")
         if normalize_final_answer_obedience_scope_class(answer_seed.get("scopeClass")) == "none":
             issues.append("controller_truth_family_missing_scope_class")
+    if coerce_text(normalized.get("semanticFamily")) == "operator_context":
+        if normalize_self_answer_surface_class(answer_seed.get("requiredSurfaceClass")) != "current_operator_context":
+            issues.append("operator_context_missing_operator_context_surface")
+        if canonical_controller_truth_query_subtype(answer_seed.get("requiredSubtype")) == "none":
+            issues.append("operator_context_missing_required_subtype")
     return dedupe_strings(issues, max_items=12)
 
 
@@ -14238,6 +14394,7 @@ def turn_understanding_primary_domain_for_family(family: str) -> str:
         "history_recall": "history",
         "historical_plus_current_split": "history",
         "operator_relationship": "relationship",
+        "operator_context": "operator_context",
         "operator_reciprocity_resolution": "reciprocity",
         "ambiguity_acknowledgement": "mixed",
         "ordinary_execute": "other",
@@ -14265,6 +14422,7 @@ def turn_understanding_observation_from_contract(contract: dict[str, Any] | None
             "confidence": item.get("confidence"),
             "summary": item.get("summary"),
             "primaryDomain": item.get("primaryDomain"),
+            "controllerTruthQuerySubtype": item.get("controllerTruthQuerySubtype"),
             "scopeFrame": item.get("scopeFrame"),
             "timeFrame": item.get("timeFrame"),
             "frameSource": item.get("frameSource"),
@@ -14299,6 +14457,31 @@ def turn_understanding_precontract_from_contract(
     }
     if family in observations:
         observations[family] = turn_understanding_observation_from_contract(contract)
+    introspection_selection = (
+        context_pack.get("selfIntrospectionSelection")
+        if isinstance(context_pack.get("selfIntrospectionSelection"), dict)
+        else {}
+    )
+    introspection_family = coerce_text(introspection_selection.get("controllerTruthFamilyClass"))
+    if introspection_family in observations and not bool(((observations.get(introspection_family) or {}) if isinstance(observations.get(introspection_family), dict) else {}).get("present")):
+        observations[introspection_family] = normalize_turn_understanding_precontract_observation(
+            {
+                "present": True,
+                "confidence": max(0.62, clamp_unit_interval(contract.get("confidence"), default=0.0)),
+                "summary": coerce_text(introspection_selection.get("summary")) or f"CTL introspection selected {introspection_family}.",
+                "primaryDomain": turn_understanding_primary_domain_for_family(introspection_family),
+                "controllerTruthQuerySubtype": introspection_selection.get("controllerTruthQuerySubtype"),
+                "scopeFrame": coerce_text(introspection_selection.get("requiredSurfaceClass")) or coerce_text(contract.get("scopeFrame")),
+                "timeFrame": "current",
+                "frameSource": "ctl_internal_self_introspection",
+                "requiredSurfaceClass": introspection_selection.get("requiredSurfaceClass"),
+                "requiredSurfaceId": introspection_selection.get("requiredSurfaceId"),
+                "scopeClass": final_answer_obedience_scope_class_for_binding_mode(introspection_selection.get("requiredSurfaceClass")),
+                "mustStayAbout": coerce_text(introspection_selection.get("summary")),
+                "requiredSections": ["Current"],
+                "forbiddenDriftClasses": introspection_selection.get("forbiddenDriftClasses") if isinstance(introspection_selection.get("forbiddenDriftClasses"), list) else [],
+            }
+        )
     current_surface = normalize_self_answer_surface_class(
         context_pack.get("currentSelfAnswerSurfaceClass") or context_pack.get("lastBoundSelfAnswerSurfaceClass")
     )
@@ -14407,6 +14590,45 @@ def turn_understanding_precontract_from_contract(
     return normalize_turn_understanding_precontract(precontract)
 
 
+def apply_self_introspection_to_precontract_draft(
+    context_pack: dict[str, Any],
+    draft: dict[str, Any] | None,
+) -> dict[str, Any]:
+    precontract = normalize_turn_understanding_precontract(draft)
+    selection = context_pack.get("selfIntrospectionSelection") if isinstance(context_pack.get("selfIntrospectionSelection"), dict) else {}
+    family = coerce_text(selection.get("controllerTruthFamilyClass"))
+    if family not in TURN_UNDERSTANDING_PRECONTRACT_OBSERVATION_KEYS:
+        return precontract
+    observations = precontract.get("observations") if isinstance(precontract.get("observations"), dict) else {}
+    current = observations.get(family) if isinstance(observations.get(family), dict) else {}
+    if bool(current.get("present")) and coerce_text(current.get("requiredSurfaceClass")) not in {"", "none"}:
+        return precontract
+    observations[family] = normalize_turn_understanding_precontract_observation(
+        {
+            "present": True,
+            "confidence": max(0.64, clamp_unit_interval(precontract.get("confidence"), default=0.0)),
+            "summary": coerce_text(selection.get("summary")) or f"CTL introspection selected {family}.",
+            "primaryDomain": turn_understanding_primary_domain_for_family(family),
+            "controllerTruthQuerySubtype": selection.get("controllerTruthQuerySubtype"),
+            "scopeFrame": coerce_text(selection.get("requiredSurfaceClass")) or coerce_text(precontract.get("scopeFrame")),
+            "timeFrame": "current",
+            "frameSource": "ctl_internal_self_introspection",
+            "requiredSubject": coerce_text(selection.get("summary")) or family,
+            "requiredSurfaceClass": selection.get("requiredSurfaceClass"),
+            "requiredSurfaceId": selection.get("requiredSurfaceId"),
+            "scopeClass": final_answer_obedience_scope_class_for_binding_mode(selection.get("requiredSurfaceClass")),
+            "mustStayAbout": coerce_text(selection.get("summary")),
+            "requiredSections": ["Current"],
+            "forbiddenDriftClasses": selection.get("forbiddenDriftClasses") if isinstance(selection.get("forbiddenDriftClasses"), list) else [],
+        }
+    )
+    precontract["observations"] = observations
+    if not coerce_text(precontract.get("summary")):
+        precontract["summary"] = coerce_text(selection.get("summary")) or f"CTL introspection selected {family}."
+    precontract["confidence"] = max(clamp_unit_interval(precontract.get("confidence"), default=0.0), 0.64)
+    return normalize_turn_understanding_precontract(precontract)
+
+
 TURN_UNDERSTANDING_PRIMARY_PRECEDENCE = (
     "reply_choice_followup",
     "proposal_boundary_drilldown",
@@ -14421,14 +14643,15 @@ TURN_UNDERSTANDING_PRIMARY_PRECEDENCE = (
     "operator_directive_write",
     "runtime_policy_write",
     "memory_write",
+    "operator_context",
+    "operator_relationship",
+    "operator_reciprocity_resolution",
     "name_doctrine",
     "self_identity",
     "self_purpose",
     "self_runtime_introspection",
     "self_topology",
     "self_update_awareness",
-    "operator_relationship",
-    "operator_reciprocity_resolution",
     "same_self_followup",
     "ambiguity_acknowledgement",
     "ordinary_execute",
@@ -14583,6 +14806,7 @@ def contract_seed_from_precontract(precontract: dict[str, Any], *, primary_famil
             "primaryDomain": coerce_text(observation.get("primaryDomain")) or turn_understanding_primary_domain_for_family(primary_family),
             "semanticFamily": primary_family,
             "identityQueryKind": canonical_turn_understanding_identity_query_kind(self_binding.get("identityQueryKind")),
+            "controllerTruthQuerySubtype": canonical_controller_truth_query_subtype(observation.get("controllerTruthQuerySubtype")),
             "acts": [
                 {
                     "actType": "followup" if primary_family in {"reply_choice_followup", "same_self_followup", "proposal_continuation", "proposal_boundary_drilldown", "bound_term_drilldown"} else "ask",
@@ -14601,8 +14825,12 @@ def contract_seed_from_precontract(precontract: dict[str, Any], *, primary_famil
             "chosenReferent": candidate_referents[0] if candidate_referents else contract["chosenReferent"],
             "candidateReferents": candidate_referents,
             "selfBinding": {
-                "isAboutSelf": normalize_self_answer_surface_class(self_binding.get("surfaceClass")) != "none",
-                "selfAspect": normalize_self_turn_facet(self_binding.get("facet")),
+                "isAboutSelf": normalize_self_answer_surface_class(self_binding.get("surfaceClass")) not in {"none", "current_operator_context"},
+                "selfAspect": (
+                    "operator_context"
+                    if primary_family == "operator_context"
+                    else normalize_self_turn_facet(self_binding.get("facet"))
+                ),
                 "requiredSelfFacts": [],
                 "requiredRoleView": "",
                 "sameSelfExpected": "same_self_followup" in secondary_tags or primary_family == "same_self_followup",
@@ -14618,6 +14846,7 @@ def contract_seed_from_precontract(precontract: dict[str, Any], *, primary_famil
                 "requiredSubject": coerce_text(observation.get("requiredSubject")),
                 "requiredSurfaceClass": normalize_self_answer_surface_class(observation.get("requiredSurfaceClass") or self_binding.get("surfaceClass")),
                 "requiredSurfaceId": coerce_text(observation.get("requiredSurfaceId") or self_binding.get("surfaceId")),
+                "requiredSubtype": canonical_controller_truth_query_subtype(observation.get("controllerTruthQuerySubtype")),
                 "requiredFrameId": coerce_text(frame_binding.get("frameId")),
                 "requiredFrameOriginScope": coerce_text(frame_binding.get("frameOriginScope")) or "none",
                 "requiredFrameKind": coerce_text(frame_binding.get("frameKind")) or "none",
@@ -15320,7 +15549,27 @@ def turn_understanding_contract_to_direct_turn_interpretation(
                 "consultClass": "none",
                 "consultTarget": "controller_truth",
                 "controllerTruthFamilyClass": "operator_relationship",
+                "controllerTruthQuerySubtype": canonical_controller_truth_query_subtype(answer_seed.get("requiredSubtype") or normalized.get("controllerTruthQuerySubtype") or "operator_relationship_query"),
                 "selfAnswerSurfaceClass": "current_operator_relationship",
+                "selfAnswerSurfaceSummary": coerce_text(answer_seed.get("mustStayAbout")),
+                "clearWinner": True,
+                "fallbackUsed": False,
+                "reason": "turn_understanding_contract",
+            },
+            raw_utterance=prompt_text,
+        )
+    if family == "operator_context":
+        return normalize_direct_turn_interpretation_payload(
+            {
+                "interpretationClass": "operator_context",
+                "confidence": max(0.86, clamp_unit_interval(normalized.get("confidence"), default=0.0)),
+                "winnerMargin": max(0.84, clamp_unit_interval(normalized.get("confidence"), default=0.0)),
+                "rationaleShort": coerce_text(normalized.get("summary")) or "Turn-understanding contract bound this turn to current operator-context truth.",
+                "consultClass": "none",
+                "consultTarget": "controller_truth",
+                "controllerTruthFamilyClass": "operator_context",
+                "controllerTruthQuerySubtype": canonical_controller_truth_query_subtype(answer_seed.get("requiredSubtype") or normalized.get("controllerTruthQuerySubtype")),
+                "selfAnswerSurfaceClass": "current_operator_context",
                 "selfAnswerSurfaceSummary": coerce_text(answer_seed.get("mustStayAbout")),
                 "clearWinner": True,
                 "fallbackUsed": False,
@@ -17909,6 +18158,12 @@ def apply_organism_identity_runtime_state(
         workspace,
         doctrine_registry=runtime.get("selfDoctrineRegistry") if isinstance(runtime.get("selfDoctrineRegistry"), dict) else {},
         organism_identity_state=state,
+        operator_memory_write_state=runtime.get("operatorMemoryWriteState") if isinstance(runtime.get("operatorMemoryWriteState"), dict) and (runtime.get("operatorMemoryWriteState") or {}).get("available") else load_operator_memory_write_state(workspace),
+        active_self_workspace=runtime.get("activeSelfWorkspace") if isinstance(runtime.get("activeSelfWorkspace"), dict) else {},
+        self_model_state=runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        operator_relationship_state=runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {},
+        operator_directives_state=runtime.get("operatorDirectivesState") if isinstance(runtime.get("operatorDirectivesState"), dict) else {},
+        runtime_policy_overrides_state=runtime.get("runtimePolicyOverridesState") if isinstance(runtime.get("runtimePolicyOverridesState"), dict) else {},
     )
     runtime["identityDoctrinePromotedFactsState"] = promoted_fact_state
     runtime["identityDoctrinePromotedFactsSummary"] = coerce_text(promoted_fact_state.get("summary"))
@@ -20143,6 +20398,7 @@ def normalize_direct_turn_interpretation_payload(value: Any, *, raw_utterance: s
         "sourceSurface": source_surface,
         "rawUtteranceHash": raw_hash,
         "parseInputVersion": coerce_text(payload.get("parseInputVersion") if "parseInputVersion" in payload else payload.get("parse_input_version")) or codex_direct_turn_semantic_judge.INPUT_VERSION,
+        "controllerTruthQuerySubtype": canonical_controller_truth_query_subtype(payload.get("controllerTruthQuerySubtype") if "controllerTruthQuerySubtype" in payload else payload.get("controller_truth_query_subtype")),
     }
     if output["needsClarification"] and not output["clarificationQuestion"]:
         output["clarificationQuestion"] = codex_direct_turn_semantic_judge.default_clarification_question(raw_text)
@@ -20222,6 +20478,7 @@ def direct_turn_interpretation_to_main_direct_turn_class(interpretation: dict[st
         "self_topology",
         "mission_posture",
         "operator_relationship",
+        "operator_context",
         "uncertainty_posture",
         "self_update",
     }:
@@ -20244,6 +20501,8 @@ def direct_turn_interpretation_to_consult_shape(interpretation: dict[str, Any] |
         return "self_identity", "controller_truth"
     if interpretation_class == "operator_relationship":
         return "operator_relationship", "controller_truth"
+    if interpretation_class == "operator_context":
+        return "none", "controller_truth"
     if interpretation_class == "mission_posture":
         return "meaning_reflection", "controller_truth"
     if interpretation_class == "uncertainty_posture":
@@ -20260,6 +20519,7 @@ def direct_turn_interpretation_to_surface_class(interpretation: dict[str, Any] |
     return {
         "self_identity": "canonical_self_inventory",
         "self_runtime": "current_self_runtime",
+        "operator_context": "current_operator_context",
         "self_topology": "canonical_self_inventory",
         "mission_posture": "canonical_self_inventory",
         "operator_relationship": "current_operator_relationship",
@@ -20276,6 +20536,7 @@ def direct_turn_interpretation_to_controller_truth_family(interpretation: dict[s
         "self_topology",
         "mission_posture",
         "operator_relationship",
+        "operator_context",
         "uncertainty_posture",
         "self_update",
     } else ""
@@ -20286,7 +20547,9 @@ def direct_turn_interpretation_is_controller_truth_self_family(interpretation: d
     if not direct_turn_interpretation_is_clear_winner(item):
         return False
     consult_class, consult_target = direct_turn_interpretation_to_consult_shape(item)
-    if consult_target != "controller_truth" or consult_class == "none":
+    if consult_target != "controller_truth":
+        return False
+    if consult_class == "none" and coerce_text(item.get("controllerTruthFamilyClass")) != "operator_context":
         return False
     if not direct_turn_interpretation_to_controller_truth_family(item):
         return False
@@ -20339,6 +20602,13 @@ def direct_turn_interpretation_active_referent(prompt_text: str, interpretation:
         return "organ_role_map_overview", "role"
     if interpretation_class == "operator_relationship":
         return "operator_relationship_current", "relationship"
+    if interpretation_class == "operator_context":
+        subtype = canonical_controller_truth_query_subtype(((interpretation or {}) if isinstance(interpretation, dict) else {}).get("controllerTruthQuerySubtype"))
+        return {
+            "pending_operator_directive_query": ("pending_operator_directive_current", "directive"),
+            "active_operator_directive_query": ("active_operator_directives_current", "directive"),
+            "runtime_policy_override_query": ("runtime_policy_override_current", "policy"),
+        }.get(subtype, ("current_operator_context", "context"))
     if interpretation_class == "mission_posture":
         return "mission_posture_current", "mission"
     if interpretation_class == "uncertainty_posture":
@@ -20561,6 +20831,7 @@ def apply_direct_turn_interpretation_runtime_state(
         item["mainDirectTurnClass"] = state["mainDirectTurnClass"]
         item["selfAnswerSurfaceClass"] = surface_class
         item["controllerTruthFamilyClass"] = controller_truth_family_class
+        item["controllerTruthQuerySubtype"] = canonical_controller_truth_query_subtype(item.get("controllerTruthQuerySubtype"))
         item["activeReferentId"] = active_referent_id
         item["activeReferentKind"] = active_referent_kind
         state["directTurnInterpretation"] = item
@@ -20569,6 +20840,7 @@ def apply_direct_turn_interpretation_runtime_state(
             state["selfAnswerSurfaceClass"] = surface_class
             state["selfAnswerSurfaceId"] = active_referent_id
             state["controllerTruthFamilyClass"] = controller_truth_family_class
+            state["controllerTruthQuerySubtype"] = canonical_controller_truth_query_subtype(item.get("controllerTruthQuerySubtype"))
             state["selfTopicAnchor"] = topic_anchor_from_direct_turn_interpretation(state, item)
             referent_payload = direct_turn_interpretation_active_referent_payload(
                 effective_prompt_text,
@@ -35496,6 +35768,30 @@ def controller_truth_family_from_signals(
 ) -> str:
     state = runtime if isinstance(runtime, dict) else {}
     effective_prompt = ordinary_turn_consult_prompt_text(prompt_text) or self_turn_prompt_text(state)
+    current_selection = me_anna_ctl_internal_self_introspection.build_self_introspection_selection(
+        effective_prompt,
+        {
+            **state,
+            "directTurnInterpretation": direct_turn_interpretation if isinstance(direct_turn_interpretation, dict) else {},
+            "turnUnderstandingContract": {},
+        },
+        workspace=pathlib.Path(coerce_text(state.get("workspaceRoot"))).resolve() if coerce_text(state.get("workspaceRoot")) else None,
+        current_operator_context_inventory=state.get("currentOperatorContextInventory") if isinstance(state.get("currentOperatorContextInventory"), dict) else {},
+        compact_self_map=state.get("compactSelfMap") if isinstance(state.get("compactSelfMap"), dict) else {},
+        direct_turn_interpretation=direct_turn_interpretation if isinstance(direct_turn_interpretation, dict) else {},
+    )
+    selection_family = coerce_text(current_selection.get("controllerTruthFamilyClass"))
+    if selection_family in {
+        "self_identity",
+        "self_runtime",
+        "self_topology",
+        "mission_posture",
+        "operator_relationship",
+        "operator_context",
+        "uncertainty_posture",
+        "self_update",
+    }:
+        return selection_family
     interpreted = normalize_direct_turn_interpretation_payload(
         direct_turn_interpretation if isinstance(direct_turn_interpretation, dict) else state.get("directTurnInterpretation"),
         raw_utterance=effective_prompt,
@@ -35573,6 +35869,25 @@ def classify_ordinary_turn_consult(prompt: str, role: str, frame: RouteFrame, tu
     prompt_text = ordinary_turn_consult_prompt_text(prompt)
     lowered = prompt_text.lower()
     if not lowered or prompt_targets_controller_runtime_state(prompt_text) or is_heartbeat_turn("", prompt_text):
+        return "none"
+    selection = me_anna_ctl_internal_self_introspection.build_self_introspection_selection(
+        prompt_text,
+        {},
+        workspace=None,
+        current_operator_context_inventory={},
+        compact_self_map={},
+        direct_turn_interpretation=None,
+    )
+    if coerce_text(selection.get("controllerTruthFamilyClass")) in {
+        "self_identity",
+        "self_runtime",
+        "self_topology",
+        "mission_posture",
+        "operator_relationship",
+        "operator_context",
+        "uncertainty_posture",
+        "self_update",
+    }:
         return "none"
     if prompt_is_procedural_or_low_stakes(prompt_text):
         return "none"
@@ -38153,6 +38468,7 @@ def render_route_driven_turn_context(
         lines.extend(render_ordinary_turn_answer_binding_context_lines(runtime_state))
         lines.extend(render_preferred_canonical_self_inventory_answer_context_lines(runtime_state))
         lines.extend(render_preferred_current_self_runtime_answer_context_lines(runtime_state))
+        lines.extend(render_preferred_current_operator_context_answer_context_lines(runtime_state))
         lines.extend(render_preferred_current_self_identity_answer_context_lines(runtime_state))
         lines.extend(render_preferred_current_self_topology_answer_context_lines(runtime_state))
         lines.extend(render_preferred_current_operator_relationship_answer_context_lines(runtime_state))
@@ -38177,6 +38493,7 @@ def render_route_driven_turn_context(
         lines.extend(render_ordinary_turn_answer_binding_context_lines(runtime_state))
         lines.extend(render_preferred_canonical_self_inventory_answer_context_lines(runtime_state))
         lines.extend(render_preferred_current_self_runtime_answer_context_lines(runtime_state))
+        lines.extend(render_preferred_current_operator_context_answer_context_lines(runtime_state))
         lines.extend(render_preferred_current_self_identity_answer_context_lines(runtime_state))
         lines.extend(render_preferred_current_self_topology_answer_context_lines(runtime_state))
         lines.extend(render_preferred_current_operator_relationship_answer_context_lines(runtime_state))
@@ -38819,6 +39136,9 @@ def build_operator_relationship_summary(state: dict[str, Any]) -> str:
 
 def render_short_current_operator_relationship_answer(runtime: dict[str, Any] | None) -> str:
     state = runtime if isinstance(runtime, dict) else {}
+    promoted_readback = build_promoted_controller_memory_readback(state, readback_kind="operator_relationship")
+    if coerce_text(promoted_readback.get("replyText")):
+        return coerce_text(promoted_readback.get("replyText"))
     relationship_state = normalize_operator_relationship_state(
         state.get("operatorRelationshipState") if isinstance(state.get("operatorRelationshipState"), dict) else {}
     )
@@ -38833,6 +39153,36 @@ def render_short_current_operator_relationship_answer(runtime: dict[str, Any] | 
     if posture == "dormant":
         return "We are in a quiet operator relationship right now because contact is relatively sparse."
     return summary
+
+
+def render_short_current_operator_context_answer(runtime: dict[str, Any] | None) -> str:
+    state = runtime if isinstance(runtime, dict) else {}
+    subtype = canonical_controller_truth_query_subtype(
+        ((state.get("selfIntrospectionSelection") or {}) if isinstance(state.get("selfIntrospectionSelection"), dict) else {}).get("controllerTruthQuerySubtype")
+        or ((state.get("directTurnInterpretation") or {}) if isinstance(state.get("directTurnInterpretation"), dict) else {}).get("controllerTruthQuerySubtype")
+        or ((((state.get("turnUnderstandingContract") or {}) if isinstance(state.get("turnUnderstandingContract"), dict) else {}).get("answerSeed") or {}) if isinstance((((state.get("turnUnderstandingContract") or {}) if isinstance(state.get("turnUnderstandingContract"), dict) else {}).get("answerSeed")), dict) else {}).get("requiredSubtype")
+        or coerce_text(((state.get("turnUnderstandingContract") or {}) if isinstance(state.get("turnUnderstandingContract"), dict) else {}).get("controllerTruthQuerySubtype"))
+    )
+    if subtype == "none":
+        prompt_text = self_turn_prompt_text(state)
+        selection = me_anna_ctl_internal_self_introspection.build_self_introspection_selection(
+            prompt_text,
+            {**state, "directTurnInterpretation": {}, "turnUnderstandingContract": {}},
+            workspace=pathlib.Path(coerce_text(state.get("workspaceRoot"))).resolve() if coerce_text(state.get("workspaceRoot")) else None,
+            current_operator_context_inventory=state.get("currentOperatorContextInventory") if isinstance(state.get("currentOperatorContextInventory"), dict) else {},
+            compact_self_map=state.get("compactSelfMap") if isinstance(state.get("compactSelfMap"), dict) else {},
+            direct_turn_interpretation={},
+        )
+        subtype = canonical_controller_truth_query_subtype(selection.get("controllerTruthQuerySubtype"))
+    readback_kind = {
+        "pending_operator_directive_query": "pending_operator_directive",
+        "active_operator_directive_query": "active_operator_directives",
+        "runtime_policy_override_query": "runtime_policy_override",
+    }.get(subtype, "")
+    if not readback_kind:
+        return ""
+    readback = build_promoted_controller_memory_readback(state, readback_kind=readback_kind)
+    return coerce_text(readback.get("replyText")) or coerce_text(readback.get("summary"))
 
 
 def _organ_overview_group_key(organ: dict[str, Any]) -> tuple[str, str]:
@@ -50133,15 +50483,97 @@ def normalized_backvoice_runtime(runtime: dict[str, Any], policy: dict[str, Any]
     return backvoice_runtime
 
 
+def enrich_runtime_with_context_maps(
+    workspace: pathlib.Path | None,
+    runtime: dict[str, Any] | None,
+) -> dict[str, Any]:
+    state = ensure_runtime_defaults(runtime if isinstance(runtime, dict) else {})
+    if not isinstance(workspace, pathlib.Path):
+        return state
+    promoted_fact_state = (
+        state.get("identityDoctrinePromotedFactsState")
+        if isinstance(state.get("identityDoctrinePromotedFactsState"), dict)
+        else me_anna_memory_promotion.refresh_promoted_fact_state(
+            workspace,
+            doctrine_registry=state.get("selfDoctrineRegistry") if isinstance(state.get("selfDoctrineRegistry"), dict) else {},
+            organism_identity_state=state.get("organismIdentityState") if isinstance(state.get("organismIdentityState"), dict) else {},
+            operator_memory_write_state=state.get("operatorMemoryWriteState") if isinstance(state.get("operatorMemoryWriteState"), dict) and (state.get("operatorMemoryWriteState") or {}).get("available") else load_operator_memory_write_state(workspace),
+            active_self_workspace=state.get("activeSelfWorkspace") if isinstance(state.get("activeSelfWorkspace"), dict) else {},
+            self_model_state=state.get("selfModel") if isinstance(state.get("selfModel"), dict) else {},
+            operator_relationship_state=state.get("operatorRelationshipState") if isinstance(state.get("operatorRelationshipState"), dict) else {},
+            operator_directives_state=state.get("operatorDirectivesState") if isinstance(state.get("operatorDirectivesState"), dict) else {},
+            runtime_policy_overrides_state=state.get("runtimePolicyOverridesState") if isinstance(state.get("runtimePolicyOverridesState"), dict) else {},
+        )
+    )
+    state["identityDoctrinePromotedFactsState"] = promoted_fact_state
+    state["identityDoctrinePromotedFactsSummary"] = coerce_text(promoted_fact_state.get("summary"))
+    canonical_self_inventory = (
+        state.get("canonicalSelfInventory")
+        if isinstance(state.get("canonicalSelfInventory"), dict) and state.get("canonicalSelfInventory")
+        else me_anna_canonical_self_inventory.compile_canonical_self_inventory(
+            state,
+            workspace=workspace,
+            source_catalog=state.get("sourceCatalog") if isinstance(state.get("sourceCatalog"), dict) else None,
+        )
+    )
+    state["canonicalSelfInventory"] = canonical_self_inventory if isinstance(canonical_self_inventory, dict) else {}
+    state["canonicalSelfInventoryId"] = coerce_text(canonical_self_inventory.get("inventoryId"))
+    state["canonicalSelfInventorySummary"] = coerce_text(canonical_self_inventory.get("summary"))
+    state["canonicalSelfInventoryPath"] = str(workspace / me_anna_canonical_self_inventory.CANONICAL_SELF_INVENTORY_REL)
+    current_operator_context_inventory = me_anna_controller_context_inventory.compile_current_operator_context_inventory(
+        state,
+        workspace=workspace,
+        promoted_state=promoted_fact_state,
+    )
+    state["currentOperatorContextInventory"] = current_operator_context_inventory if isinstance(current_operator_context_inventory, dict) else {}
+    state["currentOperatorContextInventoryId"] = coerce_text(
+        ((current_operator_context_inventory or {}) if isinstance(current_operator_context_inventory, dict) else {}).get("contextInventoryId")
+    )
+    state["currentOperatorContextInventorySummary"] = coerce_text(
+        ((current_operator_context_inventory or {}) if isinstance(current_operator_context_inventory, dict) else {}).get("summary")
+    )
+    state["currentOperatorContextInventoryPath"] = str(
+        workspace / me_anna_controller_context_inventory.CURRENT_OPERATOR_CONTEXT_INVENTORY_REL
+    )
+    me_anna_controller_context_inventory.persist_current_operator_context_inventory(
+        workspace,
+        current_operator_context_inventory if isinstance(current_operator_context_inventory, dict) else {},
+    )
+    compact_self_map = me_anna_ctl_internal_self_introspection.build_compact_self_map(
+        state,
+        workspace=workspace,
+        current_operator_context_inventory=current_operator_context_inventory,
+    )
+    state["compactSelfMap"] = compact_self_map if isinstance(compact_self_map, dict) else {}
+    state["compactSelfMapId"] = coerce_text(
+        ((compact_self_map or {}) if isinstance(compact_self_map, dict) else {}).get("compactSelfMapId")
+    )
+    state["compactSelfMapSummary"] = coerce_text(
+        ((compact_self_map or {}) if isinstance(compact_self_map, dict) else {}).get("summary")
+    )
+    state["compactSelfMapPath"] = str(
+        workspace / me_anna_ctl_internal_self_introspection.COMPACT_SELF_MAP_REL
+    )
+    me_anna_ctl_internal_self_introspection.persist_compact_self_map(
+        workspace,
+        compact_self_map if isinstance(compact_self_map, dict) else {},
+    )
+    return state
+
+
 def load_runtime_state(conn: sqlite3.Connection, policy: dict[str, Any] | None = None) -> dict[str, Any]:
+    workspace_hint = CONNECTION_WORKSPACE_HINTS.get(id(conn))
     row = conn.execute("SELECT state_json FROM runtime_state WHERE state_key = 'me_anna';").fetchone()
     if not row:
-        return default_runtime_state(policy)
+        return enrich_runtime_with_context_maps(workspace_hint, default_runtime_state(policy))
     try:
         parsed = json.loads(str(row["state_json"] or "{}"))
     except Exception:
-        return default_runtime_state(policy)
-    return ensure_runtime_defaults(parsed if isinstance(parsed, dict) else {}, policy)
+        return enrich_runtime_with_context_maps(workspace_hint, default_runtime_state(policy))
+    return enrich_runtime_with_context_maps(
+        workspace_hint,
+        ensure_runtime_defaults(parsed if isinstance(parsed, dict) else {}, policy),
+    )
 
 
 def save_runtime_state(conn: sqlite3.Connection, state: dict[str, Any]) -> None:
@@ -69182,6 +69614,7 @@ def self_turn_facet_to_surface_class(facet: str) -> str:
         "identity_doctrine": "canonical_self_inventory",
         "organ_role_map": "canonical_self_inventory",
         "self_runtime": "current_self_runtime",
+        "operator_context": "current_operator_context",
         "self_update": "current_self_update",
         "mission_posture": "current_mission_posture",
         "operator_relationship": "current_operator_relationship",
@@ -69196,6 +69629,7 @@ def controller_truth_family_class_from_surface(surface_class: Any) -> str:
         "canonical_self_inventory": "self_identity",
         "current_self_identity": "self_identity",
         "current_self_runtime": "self_runtime",
+        "current_operator_context": "operator_context",
         "current_self_topology": "self_topology",
         "current_mission_posture": "mission_posture",
         "current_uncertainty_posture": "uncertainty_posture",
@@ -69217,8 +69651,11 @@ def controller_truth_identity_query_kind(
     direct_turn_interpretation: dict[str, Any] | None = None,
 ) -> str:
     state = runtime if isinstance(runtime, dict) else {}
+    lowered_prompt = ordinary_turn_consult_prompt_text(coerce_text(prompt_text)).lower()
     topic_anchor = normalize_self_topic_anchor(state.get("selfTopicAnchor"))
     if coerce_text(topic_anchor.get("topicId")) == "me_anna_name_meaning":
+        return "name_meaning"
+    if "what does your name mean" in lowered_prompt or "what does the name mean" in lowered_prompt:
         return "name_meaning"
     if prompt_is_name_meaning_memory_question(prompt_text):
         return "name_meaning"
@@ -69233,7 +69670,7 @@ def controller_truth_identity_query_kind(
         return "name_meaning"
     controller_family = controller_truth_family_from_signals(
         state,
-        prompt_text=ordinary_turn_consult_prompt_text(coerce_text(prompt_text)),
+        prompt_text=lowered_prompt,
         consult_class_override=consult_class_override,
         direct_turn_interpretation=direct_turn_interpretation,
     )
@@ -69299,6 +69736,7 @@ def self_answer_surface_to_facet(surface_class: str) -> str:
         "current_self_identity": "identity_doctrine",
         "current_self_topology": "organ_role_map",
         "current_self_runtime": "self_runtime",
+        "current_operator_context": "operator_context",
         "current_self_update": "self_update",
         "current_mission_posture": "mission_posture",
         "current_operator_relationship": "operator_relationship",
@@ -69420,6 +69858,7 @@ def explicit_self_owned_direct_turn_interpretation(item: dict[str, Any] | None) 
         "self_topology",
         "mission_posture",
         "operator_relationship",
+        "operator_context",
         "uncertainty_posture",
         "self_update",
     }
@@ -69441,6 +69880,14 @@ def direct_turn_interpretation_active_referent_label(referent_id: str, interpret
         return "self update"
     if referent_id == "me_anna_identity_current":
         return "ME-ANNA"
+    if referent_id == "pending_operator_directive_current":
+        return "Pending operator directive"
+    if referent_id == "active_operator_directives_current":
+        return "Active operator directives"
+    if referent_id == "runtime_policy_override_current":
+        return "Runtime policy override"
+    if referent_id == "current_operator_context":
+        return "Operator context"
     return coerce_text(item.get("activeReferentId")) or referent_id
 
 
@@ -69837,6 +70284,189 @@ def build_canonical_self_inventory(runtime: dict[str, Any] | None) -> dict[str, 
     )
 
 
+def build_promoted_controller_memory_readback(
+    runtime: dict[str, Any] | None,
+    *,
+    readback_kind: str,
+) -> dict[str, Any]:
+    state = runtime if isinstance(runtime, dict) else {}
+    context_inventory = (
+        state.get("currentOperatorContextInventory")
+        if isinstance(state.get("currentOperatorContextInventory"), dict)
+        else {}
+    )
+    promoted_state = (
+        state.get("identityDoctrinePromotedFactsState")
+        if isinstance(state.get("identityDoctrinePromotedFactsState"), dict)
+        else {}
+    )
+    promoted = me_anna_memory_readback.build_promoted_self_memory_readback(
+        promoted_state=promoted_state,
+        readback_kind=readback_kind,
+    )
+    if bool(promoted.get("available")):
+        return promoted
+    kind = coerce_text(readback_kind).strip().lower()
+    context_directives = context_inventory.get("directives") if isinstance(context_inventory.get("directives"), dict) else {}
+    if kind == "operator_relationship":
+        relationship_inventory = context_inventory.get("operatorRelationship") if isinstance(context_inventory.get("operatorRelationship"), dict) else {}
+        summary = coerce_text(relationship_inventory.get("currentSummary"))
+        if summary:
+            return {
+                "available": True,
+                "readbackKind": kind,
+                "replyText": normalize_visible_reply_text(summary),
+                "summary": normalize_preview(summary, 320),
+                "sourceClass": coerce_text(relationship_inventory.get("sourceClass")) or "current_operator_context_inventory",
+                "sourceSpeakerRole": coerce_text(relationship_inventory.get("sourceSpeakerRole")) or "controller",
+                "factItems": [],
+                "truthRefs": relationship_inventory.get("truthRefs") if isinstance(relationship_inventory.get("truthRefs"), list) else [str(OPERATOR_RECIPROCITY_STATE_REL), str(CONTINUITY_STATE_REL)],
+                "confidence": 0.9,
+                "unresolved": False,
+            }
+    if kind == "operator_relationship":
+        relationship_state = normalize_operator_relationship_state(
+            state.get("operatorRelationshipState") if isinstance(state.get("operatorRelationshipState"), dict) else {}
+        )
+        summary = coerce_text(relationship_state.get("summary")) or coerce_text(((state.get("selfModel") or {}) if isinstance(state.get("selfModel"), dict) else {}).get("operatorRelationshipSummary"))
+        if not summary or summary == "Relationship posture is currently unknown.":
+            return {"available": False, "readbackKind": kind}
+        return {
+            "available": True,
+            "readbackKind": kind,
+            "replyText": normalize_visible_reply_text(summary),
+            "summary": normalize_preview(summary, 320),
+            "sourceClass": "operator_relationship_state",
+            "sourceSpeakerRole": "controller",
+            "factItems": [],
+            "truthRefs": [str(OPERATOR_RECIPROCITY_STATE_REL), str(CONTINUITY_STATE_REL)],
+            "confidence": 0.9,
+            "unresolved": False,
+        }
+    if kind == "pending_operator_directive":
+        pending_inventory = context_directives.get("pendingCurrent") if isinstance(context_directives.get("pendingCurrent"), list) else []
+        if pending_inventory and isinstance(pending_inventory[0], dict) and coerce_text(pending_inventory[0].get("currentSummary")):
+            entry = pending_inventory[0]
+            summary = coerce_text(entry.get("currentSummary"))
+            return {
+                "available": True,
+                "readbackKind": kind,
+                "replyText": normalize_visible_reply_text(summary),
+                "summary": normalize_preview(summary, 320),
+                "sourceClass": coerce_text(entry.get("sourceClass")) or "current_operator_context_inventory",
+                "sourceSpeakerRole": coerce_text(entry.get("sourceSpeakerRole")) or "operator",
+                "factItems": [],
+                "truthRefs": entry.get("truthRefs") if isinstance(entry.get("truthRefs"), list) else [str(OPERATOR_DIRECTIVES_STATE_REL)],
+                "confidence": 0.92,
+                "unresolved": False,
+            }
+        directives_state = normalize_operator_directives_state(
+            state.get("operatorDirectivesState") if isinstance(state.get("operatorDirectivesState"), dict) else {}
+        )
+        pending = directives_state.get("pendingDirective") if isinstance(directives_state.get("pendingDirective"), dict) else {}
+        summary = coerce_text(pending.get("canonicalRestatement")) or coerce_text(pending.get("summary"))
+        if not coerce_text(pending.get("directiveId")) or not summary:
+            return {"available": False, "readbackKind": kind}
+        return {
+            "available": True,
+            "readbackKind": kind,
+            "replyText": normalize_visible_reply_text(summary),
+            "summary": normalize_preview(summary, 320),
+            "sourceClass": "operator_directives_state",
+            "sourceSpeakerRole": "operator",
+            "factItems": [],
+            "truthRefs": [str(OPERATOR_DIRECTIVES_STATE_REL)],
+            "confidence": 0.92,
+            "unresolved": False,
+        }
+    if kind == "active_operator_directives":
+        active_inventory = context_directives.get("activeSummaryCurrent") if isinstance(context_directives.get("activeSummaryCurrent"), list) else []
+        if active_inventory and isinstance(active_inventory[0], dict) and coerce_text(active_inventory[0].get("currentSummary")):
+            entry = active_inventory[0]
+            summary = coerce_text(entry.get("currentSummary"))
+            return {
+                "available": True,
+                "readbackKind": kind,
+                "replyText": normalize_visible_reply_text(summary),
+                "summary": normalize_preview(summary, 320),
+                "sourceClass": coerce_text(entry.get("sourceClass")) or "current_operator_context_inventory",
+                "sourceSpeakerRole": coerce_text(entry.get("sourceSpeakerRole")) or "operator",
+                "factItems": [],
+                "truthRefs": entry.get("truthRefs") if isinstance(entry.get("truthRefs"), list) else [str(OPERATOR_DIRECTIVES_STATE_REL)],
+                "confidence": 0.91,
+                "unresolved": False,
+            }
+        directives_state = normalize_operator_directives_state(
+            state.get("operatorDirectivesState") if isinstance(state.get("operatorDirectivesState"), dict) else {}
+        )
+        active = directives_state.get("activeDirectives") if isinstance(directives_state.get("activeDirectives"), list) else []
+        if not active:
+            return {"available": False, "readbackKind": kind}
+        summary = normalize_preview(
+            " / ".join(
+                [
+                    f"{coerce_text(item.get('domain'))}:{coerce_text(item.get('summary')) or coerce_text(item.get('canonicalRestatement'))}"
+                    for item in active[:3]
+                    if isinstance(item, dict) and (coerce_text(item.get("summary")) or coerce_text(item.get("canonicalRestatement")))
+                ]
+            ),
+            320,
+        ) or coerce_text(directives_state.get("summary"))
+        if not summary or summary == "No operator directives are currently active.":
+            return {"available": False, "readbackKind": kind}
+        return {
+            "available": True,
+            "readbackKind": kind,
+            "replyText": normalize_visible_reply_text(summary),
+            "summary": normalize_preview(summary, 320),
+            "sourceClass": "operator_directives_state",
+            "sourceSpeakerRole": "operator",
+            "factItems": [],
+            "truthRefs": [str(OPERATOR_DIRECTIVES_STATE_REL)],
+            "confidence": 0.91,
+            "unresolved": False,
+        }
+    if kind == "runtime_policy_override":
+        runtime_policy_inventory = context_directives.get("runtimePolicySummaryCurrent") if isinstance(context_directives.get("runtimePolicySummaryCurrent"), list) else []
+        if runtime_policy_inventory and isinstance(runtime_policy_inventory[0], dict) and coerce_text(runtime_policy_inventory[0].get("currentSummary")):
+            entry = runtime_policy_inventory[0]
+            summary = coerce_text(entry.get("currentSummary"))
+            return {
+                "available": True,
+                "readbackKind": kind,
+                "replyText": normalize_visible_reply_text(summary),
+                "summary": normalize_preview(summary, 320),
+                "sourceClass": coerce_text(entry.get("sourceClass")) or "current_operator_context_inventory",
+                "sourceSpeakerRole": coerce_text(entry.get("sourceSpeakerRole")) or "controller",
+                "factItems": [],
+                "truthRefs": entry.get("truthRefs") if isinstance(entry.get("truthRefs"), list) else [str(RUNTIME_POLICY_OVERRIDES_STATE_REL)],
+                "confidence": 0.92,
+                "unresolved": False,
+            }
+        overrides_state = normalize_runtime_policy_overrides_state(
+            state.get("runtimePolicyOverridesState") if isinstance(state.get("runtimePolicyOverridesState"), dict) else {}
+        )
+        active = overrides_state.get("activeOverrides") if isinstance(overrides_state.get("activeOverrides"), list) else []
+        if not active:
+            return {"available": False, "readbackKind": kind}
+        summary = coerce_text(overrides_state.get("summary"))
+        if not summary or summary == "No controller-owned runtime policy overrides are currently active.":
+            return {"available": False, "readbackKind": kind}
+        return {
+            "available": True,
+            "readbackKind": kind,
+            "replyText": normalize_visible_reply_text(summary),
+            "summary": normalize_preview(summary, 320),
+            "sourceClass": "runtime_policy_overrides_state",
+            "sourceSpeakerRole": "controller",
+            "factItems": [],
+            "truthRefs": [str(RUNTIME_POLICY_OVERRIDES_STATE_REL)],
+            "confidence": 0.92,
+            "unresolved": False,
+        }
+    return {"available": False, "readbackKind": kind}
+
+
 def build_identity_doctrine_readback(
     runtime: dict[str, Any] | None,
     *,
@@ -69888,6 +70518,17 @@ def build_identity_doctrine_readback(
             )
         else:
             reply_text = normalize_visible_reply_text(
+                " ".join(
+                    part
+                    for part in [
+                        f"My outward name is {outward_name}.",
+                        f"My core self-handle is {first_what} ({self_handle})." if first_what and self_handle else "",
+                        f"My core self-handle is {self_handle}." if self_handle and not first_what else "",
+                        f"You can call me {', '.join(allowed_call_names)}." if allowed_call_names else "",
+                    ]
+                    if part
+                )
+            ) or normalize_visible_reply_text(
                 coerce_text(inventory.get("identitySummary")) or coerce_text(inventory.get("summary"))
             )
         summary = normalize_preview(reply_text or coerce_text(inventory.get("summary")), 320)
@@ -70140,6 +70781,20 @@ def topic_anchor_from_direct_turn_interpretation(
                 "sourceTurnId": turn_id,
                 "carryPolicy": "follow_until_explicit_shift",
                 "truthRefs": [],
+                "summary": coerce_text(item.get("selfAnswerSurfaceSummary")),
+            }
+        )
+    if surface_class == "current_operator_context":
+        return normalize_self_topic_anchor(
+            {
+                "topicId": referent_id or "current_operator_context",
+                "topicClass": "operator_context",
+                "topicLabel": direct_turn_interpretation_active_referent_label(referent_id or "current_operator_context", item),
+                "facet": "operator_context",
+                "surfaceClass": "current_operator_context",
+                "sourceTurnId": turn_id,
+                "carryPolicy": "follow_until_explicit_shift",
+                "truthRefs": [str(OPERATOR_DIRECTIVES_STATE_REL), str(RUNTIME_POLICY_OVERRIDES_STATE_REL)],
                 "summary": coerce_text(item.get("selfAnswerSurfaceSummary")),
             }
         )
@@ -70401,6 +71056,7 @@ def self_answer_surface_fact_type(surface_class: str) -> str:
     return {
         "canonical_self_inventory": "canonical_self_inventory_fact",
         "current_self_runtime": "self_runtime_fact",
+        "current_operator_context": "operator_context_fact",
         "current_proposal_object": "proposal_object",
         "current_self_identity": "self_identity_fact",
         "current_self_topology": "self_topology_fact",
@@ -70415,6 +71071,7 @@ def self_answer_surface_preferred_key(surface_class: str) -> str:
     return {
         "canonical_self_inventory": "preferredCanonicalSelfInventoryAnswer",
         "current_self_runtime": "preferredCurrentSelfRuntimeAnswer",
+        "current_operator_context": "preferredCurrentOperatorContextAnswer",
         "current_self_identity": "preferredCurrentSelfIdentityAnswer",
         "current_self_topology": "preferredCurrentSelfTopologyAnswer",
         "current_operator_relationship": "preferredCurrentOperatorRelationshipAnswer",
@@ -70669,8 +71326,12 @@ def bound_current_operator_relationship_facts(
     state = runtime if isinstance(runtime, dict) else {}
     self_model = state.get("selfModel") if isinstance(state.get("selfModel"), dict) else {}
     relationship_state = state.get("operatorRelationshipState") if isinstance(state.get("operatorRelationshipState"), dict) else {}
+    promoted_readback = build_promoted_controller_memory_readback(state, readback_kind="operator_relationship")
+    promoted_fact_items = promoted_readback.get("factItems") if isinstance(promoted_readback.get("factItems"), list) else []
     relationship_summary = (
-        coerce_text(relationship_state.get("summary"))
+        coerce_text(promoted_readback.get("summary"))
+        or coerce_text(promoted_readback.get("replyText"))
+        or coerce_text(relationship_state.get("summary"))
         or coerce_text(self_model.get("operatorRelationshipSummary"))
     )
     reciprocity_summary = coerce_text(self_model.get("reciprocityConstitutionSummary")) or coerce_text(state.get("operatorReciprocitySummary"))
@@ -70682,9 +71343,67 @@ def bound_current_operator_relationship_facts(
         entity_label="Operator relationship",
         summary=relationship_summary,
         fact_value_summary=_surface_joined_summary([reciprocity_summary, continuity_summary, consult_summary]),
-        source_class="operator_relationship_state",
+        fact_items=promoted_fact_items,
+        source_class=coerce_text(promoted_readback.get("sourceClass")) or "operator_relationship_state",
+        source_speaker_role=coerce_text(promoted_readback.get("sourceSpeakerRole")) or "controller",
         truth_refs=[str(OPERATOR_RECIPROCITY_STATE_REL), str(CONTINUITY_STATE_REL)],
         confidence=0.95 if relationship_summary else 0.0,
+    )
+    return [fact] if fact else []
+
+
+def bound_current_operator_context_facts(
+    runtime: dict[str, Any] | None,
+    backvoice_consult: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    state = runtime if isinstance(runtime, dict) else {}
+    contract = state.get("turnUnderstandingContract") if isinstance(state.get("turnUnderstandingContract"), dict) else {}
+    answer_seed = contract.get("answerSeed") if isinstance(contract.get("answerSeed"), dict) else {}
+    subtype = canonical_controller_truth_query_subtype(
+        ((state.get("selfIntrospectionSelection") or {}) if isinstance(state.get("selfIntrospectionSelection"), dict) else {}).get("controllerTruthQuerySubtype")
+        or ((state.get("directTurnInterpretation") or {}) if isinstance(state.get("directTurnInterpretation"), dict) else {}).get("controllerTruthQuerySubtype")
+        or answer_seed.get("requiredSubtype")
+        or contract.get("controllerTruthQuerySubtype")
+    )
+    consult_summary = _accepted_backvoice_consult_summary(backvoice_consult)
+    readback_kind = {
+        "pending_operator_directive_query": "pending_operator_directive",
+        "active_operator_directive_query": "active_operator_directives",
+        "runtime_policy_override_query": "runtime_policy_override",
+    }.get(subtype, "")
+    readback = build_promoted_controller_memory_readback(state, readback_kind=readback_kind) if readback_kind else {}
+    summary = coerce_text(readback.get("summary")) or coerce_text(readback.get("replyText"))
+    if not summary:
+        return []
+    entity_id = {
+        "pending_operator_directive_query": "pending_operator_directive_current",
+        "active_operator_directive_query": "active_operator_directives_current",
+        "runtime_policy_override_query": "runtime_policy_override_current",
+    }.get(subtype, "current_operator_context")
+    entity_label = {
+        "pending_operator_directive_query": "Pending operator directive",
+        "active_operator_directive_query": "Active operator directives",
+        "runtime_policy_override_query": "Runtime policy override",
+    }.get(subtype, "Operator context")
+    value_summary = _surface_joined_summary(
+        [
+            summary,
+            consult_summary,
+        ],
+        limit=320,
+    )
+    fact = _build_bound_self_answer_fact(
+        fact_type="operator_context_fact",
+        entity_id=entity_id,
+        entity_label=entity_label,
+        summary=summary,
+        fact_value_summary=value_summary,
+        fact_items=readback.get("factItems") if isinstance(readback.get("factItems"), list) else [],
+        source_class=coerce_text(readback.get("sourceClass")) or "current_operator_context_inventory",
+        source_speaker_role=coerce_text(readback.get("sourceSpeakerRole")) or "controller",
+        source_surface="current_operator_context_inventory",
+        truth_refs=coerce_string_list(readback.get("truthRefs"), max_items=12),
+        confidence=float(readback.get("confidence") or 0.0),
     )
     return [fact] if fact else []
 
@@ -70848,6 +71567,8 @@ def bound_current_self_answer_surface_facts(
         return bound_current_self_topology_facts(runtime, backvoice_consult=backvoice_consult)
     if normalized_surface == "current_operator_relationship":
         return bound_current_operator_relationship_facts(runtime, backvoice_consult=backvoice_consult)
+    if normalized_surface == "current_operator_context":
+        return bound_current_operator_context_facts(runtime, backvoice_consult=backvoice_consult)
     if normalized_surface == "current_mission_posture":
         return bound_current_mission_posture_facts(runtime, backvoice_consult=backvoice_consult)
     if normalized_surface == "current_uncertainty_posture":
@@ -70967,6 +71688,7 @@ def resolve_controller_owned_self_answer_surface(
                 "controllerOwnedSelfTurn": True,
                 "consultClass": normalize_ordinary_turn_consult_class(((authoritative_contract.get("consultPlan") or {}) if isinstance(authoritative_contract.get("consultPlan"), dict) else {}).get("consultClass")),
                 "interpretationFamily": "turn_understanding_contract",
+                "controllerTruthQuerySubtype": canonical_controller_truth_query_subtype(answer_seed.get("requiredSubtype") or authoritative_contract.get("controllerTruthQuerySubtype")),
                 "previousSurfaceClass": normalize_self_answer_surface_class(state.get("lastBoundSelfAnswerSurfaceClass")),
                 "selfTurnFacet": self_answer_surface_to_facet(required_surface_class),
                 "topicAnchor": normalize_self_topic_anchor(state.get("selfTopicAnchor")),
@@ -70999,6 +71721,42 @@ def resolve_controller_owned_self_answer_surface(
             "currentFacts": [],
             "controllerOwnedSelfTurn": False,
         }
+    prompt_text = self_turn_prompt_text(state)
+    selection = me_anna_ctl_internal_self_introspection.build_self_introspection_selection(
+        prompt_text,
+        {**state, "directTurnInterpretation": {}, "turnUnderstandingContract": {}},
+        workspace=pathlib.Path(coerce_text(state.get("workspaceRoot"))).resolve() if coerce_text(state.get("workspaceRoot")) else None,
+        current_operator_context_inventory=state.get("currentOperatorContextInventory") if isinstance(state.get("currentOperatorContextInventory"), dict) else {},
+        compact_self_map=state.get("compactSelfMap") if isinstance(state.get("compactSelfMap"), dict) else {},
+        direct_turn_interpretation={},
+    )
+    if bool(selection.get("available")) and coerce_text(selection.get("requiredSurfaceClass")) not in {"", "none"}:
+        selection_surface_class = normalize_self_answer_surface_class(selection.get("requiredSurfaceClass"))
+        selection_facts = bound_current_self_answer_surface_facts(
+            selection_surface_class,
+            state,
+            backvoice_consult=backvoice_consult,
+        )
+        if selection_facts or selection_surface_class in {"self_turn_unbound", "current_operator_context"}:
+            selection_surface_id = coerce_text(selection.get("requiredSurfaceId"))
+            selection_summary = coerce_text(selection.get("summary"))
+            if selection_facts:
+                first_fact = selection_facts[0] if isinstance(selection_facts[0], dict) else {}
+                selection_surface_id = coerce_text(first_fact.get("entityId")) or selection_surface_id
+                selection_summary = coerce_text(first_fact.get("summary")) or coerce_text(first_fact.get("factValueSummary")) or selection_summary
+            return {
+                "surfaceClass": selection_surface_class,
+                "surfaceId": selection_surface_id,
+                "surfaceSummary": normalize_preview(selection_summary, 220),
+                "currentFacts": selection_facts,
+                "controllerOwnedSelfTurn": True,
+                "consultClass": normalize_ordinary_turn_consult_class(state.get("ordinaryTurnConsultClass")),
+                "interpretationFamily": coerce_text(selection.get("controllerTruthFamilyClass")),
+                "controllerTruthQuerySubtype": canonical_controller_truth_query_subtype(selection.get("controllerTruthQuerySubtype")),
+                "previousSurfaceClass": normalize_self_answer_surface_class(state.get("lastBoundSelfAnswerSurfaceClass")),
+                "selfTurnFacet": self_answer_surface_to_facet(selection_surface_class),
+                "topicAnchor": normalize_self_topic_anchor(state.get("selfTopicAnchor")),
+            }
     if direct_turn_interpretation_is_clear_winner(direct_turn_interpretation):
         interpreted_surface_class = normalize_self_answer_surface_class(direct_turn_interpretation.get("selfAnswerSurfaceClass"))
         if interpreted_surface_class not in {"none"}:
@@ -71026,6 +71784,7 @@ def resolve_controller_owned_self_answer_surface(
                 "controllerOwnedSelfTurn": True,
                 "consultClass": consult_class,
                 "interpretationFamily": "direct_turn_semantic_judge",
+                "controllerTruthQuerySubtype": canonical_controller_truth_query_subtype(direct_turn_interpretation.get("controllerTruthQuerySubtype")),
                 "previousSurfaceClass": normalize_self_answer_surface_class(state.get("lastBoundSelfAnswerSurfaceClass")),
                 "selfTurnFacet": self_answer_surface_to_facet(interpreted_surface_class),
                 "topicAnchor": topic_anchor,
@@ -71191,6 +71950,7 @@ def build_ordinary_turn_answer_binding(
     has_current_self_identity = surface_class == "current_self_identity" and bool(surface_facts)
     has_current_self_topology = surface_class == "current_self_topology" and bool(surface_facts)
     has_current_operator_relationship = surface_class == "current_operator_relationship" and bool(surface_facts)
+    has_current_operator_context = surface_class == "current_operator_context" and bool(surface_facts)
     has_current_mission_posture = surface_class == "current_mission_posture" and bool(surface_facts)
     has_current_uncertainty_posture = surface_class == "current_uncertainty_posture" and bool(surface_facts)
     has_current_self_update = surface_class == "current_self_update" and bool(surface_facts)
@@ -71235,6 +71995,10 @@ def build_ordinary_turn_answer_binding(
     elif reply_choice_authoritative and has_current_operator_relationship:
         binding_class = "runtime_answer_binding"
         binding_mode = "current_operator_relationship"
+        required_sections = ["Current"]
+    elif reply_choice_authoritative and has_current_operator_context:
+        binding_class = "runtime_answer_binding"
+        binding_mode = "current_operator_context"
         required_sections = ["Current"]
     elif reply_choice_authoritative and has_current_mission_posture:
         binding_class = "runtime_answer_binding"
@@ -71297,6 +72061,10 @@ def build_ordinary_turn_answer_binding(
         binding_class = "runtime_answer_binding"
         binding_mode = "current_operator_relationship"
         required_sections = ["Current"]
+    elif has_current_operator_context:
+        binding_class = "runtime_answer_binding"
+        binding_mode = "current_operator_context"
+        required_sections = ["Current"]
     elif has_current_mission_posture:
         binding_class = "runtime_answer_binding"
         binding_mode = "current_mission_posture"
@@ -71352,6 +72120,8 @@ def build_ordinary_turn_answer_binding(
         ambiguity_policy = "State ME-ANNA's current controller-bound identity directly. Do not answer as ChatGPT, generic AI assistant, or provider persona."
     elif binding_mode == "current_operator_relationship":
         ambiguity_policy = "State the current operator-relationship truth directly and do not drift into generic assistant relationship language."
+    elif binding_mode == "current_operator_context":
+        ambiguity_policy = "State the current operator-context truth directly and do not drift into self runtime or generic status language."
     elif binding_mode == "current_mission_posture":
         ambiguity_policy = "State the current mission posture directly and do not collapse it into proposal carry unless the turn is explicitly proposal continuation."
     elif binding_mode == "current_uncertainty_posture":
@@ -71392,6 +72162,8 @@ def build_ordinary_turn_answer_binding(
         summary_parts.append("bound current self-identity fact(s)")
     elif has_current_operator_relationship:
         summary_parts.append("bound current operator-relationship fact(s)")
+    elif has_current_operator_context:
+        summary_parts.append("bound current operator-context fact(s)")
     elif has_current_mission_posture:
         summary_parts.append("bound current mission-posture fact(s)")
     elif has_current_uncertainty_posture:
@@ -71437,6 +72209,7 @@ def final_answer_obedience_scope_class_for_binding_mode(binding_mode: str) -> st
         "canonical_self_inventory": "self_identity_report",
         "current_proposal_object": "proposal_decision_or_drilldown",
         "current_self_runtime": "self_runtime_report",
+        "current_operator_context": "operator_context_report",
         "current_self_topology": "self_topology_report",
         "current_self_update": "self_update_report_or_prioritization",
         "current_self_identity": "self_identity_report",
@@ -71534,6 +72307,7 @@ def final_answer_obedience_explicit_shift_rule(binding_mode: str) -> str:
         "canonical_self_inventory": "only_explicit_non_inventory_shift_replaces_canonical_self_inventory",
         "current_self_update": "only_explicit_non_self_update_shift_replaces_current_self_update",
         "current_self_runtime": "only_explicit_non_runtime_shift_replaces_current_self_runtime",
+        "current_operator_context": "only_explicit_non_operator_context_shift_replaces_current_operator_context",
         "current_self_topology": "only_explicit_non_topology_shift_replaces_current_self_topology",
         "current_self_identity": "only_explicit_non_identity_shift_replaces_current_self_identity",
         "current_mission_posture": "allow_explicit_proposal_or_other_controller_shift",
@@ -71601,6 +72375,8 @@ def final_answer_obedience_subject_from_binding(
             if binding_mode == "current_self_update"
             else "self_runtime"
             if binding_mode == "current_self_runtime"
+            else "operator_context"
+            if binding_mode == "current_operator_context"
             else "self_topology"
             if binding_mode == "current_self_topology"
             else "self_identity"
@@ -71669,6 +72445,11 @@ def build_final_answer_obedience_context_instruction(contract: dict[str, Any]) -
     if scope_class == "self_runtime_report":
         return normalize_preview(
             f"Answer this prompt from the current self-runtime truth for {subject_label}. Do not deny the bound fact, adopt provider persona, fall back to generic identity, or drop the referent. Only explicit non-runtime shift may replace this contract.",
+            520,
+        )
+    if scope_class == "operator_context_report":
+        return normalize_preview(
+            f"Answer this prompt from the current operator-context truth for {subject_label}. Do not drift into self runtime, generic status language, or unsupported directive/policy claims. Only explicit non-operator-context shift may replace this contract.",
             520,
         )
     if scope_class == "self_topology_report":
@@ -79930,13 +80711,22 @@ def render_operator_directive_context_lines(runtime: dict[str, Any], turn_plan: 
     directives_state = normalize_operator_directives_state(
         runtime_state.get("operatorDirectivesState") if isinstance(runtime_state.get("operatorDirectivesState"), dict) else {}
     )
+    pending_readback = build_promoted_controller_memory_readback(runtime_state, readback_kind="pending_operator_directive")
+    active_readback = build_promoted_controller_memory_readback(runtime_state, readback_kind="active_operator_directives")
+    runtime_policy_readback = build_promoted_controller_memory_readback(runtime_state, readback_kind="runtime_policy_override")
     lines: list[str] = []
     pending = directives_state.get("pendingDirective") if isinstance(directives_state.get("pendingDirective"), dict) else {}
     turn_id = coerce_text((turn_plan or {}).get("turnId"))
     if pending and coerce_text(pending.get("directiveId")):
         source_turn_id = coerce_text(pending.get("sourceTurnId"))
         if not source_turn_id or not turn_id or source_turn_id == turn_id:
-            lines.append(f"- Pending operator directive: {coerce_text(pending.get('canonicalRestatement')) or coerce_text(pending.get('summary'))}")
+            pending_summary = (
+                coerce_text(pending_readback.get("replyText"))
+                or coerce_text(pending_readback.get("summary"))
+                or coerce_text(pending.get("canonicalRestatement"))
+                or coerce_text(pending.get("summary"))
+            )
+            lines.append(f"- Pending operator directive: {pending_summary}")
             lines.append(f"- Pending directive domain: {coerce_text(pending.get('domain'))} / {coerce_text(pending.get('subjectKey'))}")
             lines.append(f'- To activate, operator must say exactly: "accept directive {coerce_text(pending.get("directiveId"))}"')
             lines.append('- Natural approval also works while this stays the current pending directive: "I approve", "yes, approve it", or "go ahead".')
@@ -79946,16 +80736,24 @@ def render_operator_directive_context_lines(runtime: dict[str, Any], turn_plan: 
             lines.append("- Do not treat this directive as active until one of those bound approval phrases appears.")
     active = directives_state.get("activeDirectives") if isinstance(directives_state.get("activeDirectives"), list) else []
     contact_directive_active = False
+    active_summary = coerce_text(active_readback.get("replyText")) or coerce_text(active_readback.get("summary"))
+    if active and active_summary:
+        lines.append(f"- Active operator directives: {active_summary}")
+    else:
+        for item in active[:3]:
+            directive = normalize_operator_directive_record(item)
+            summary = coerce_text(directive.get("summary")) or coerce_text(directive.get("canonicalRestatement"))
+            if not summary:
+                continue
+            if coerce_text(directive.get("domain")) == "contact_initiation" and coerce_text(directive.get("subjectKey")) == "contact:operator":
+                contact_directive_active = True
+            lines.append(f"- Active operator directive ({coerce_text(directive.get('domain'))}/{coerce_text(directive.get('subjectKey'))}): {summary}")
+            if coerce_text(directive.get("effectiveState")) == "hard_floor_limited" and coerce_text(directive.get("hardFloorReason")):
+                lines.append(f"- Active directive limitation: {coerce_text(directive.get('hardFloorReason'))}")
     for item in active[:3]:
         directive = normalize_operator_directive_record(item)
-        summary = coerce_text(directive.get("summary")) or coerce_text(directive.get("canonicalRestatement"))
-        if not summary:
-            continue
         if coerce_text(directive.get("domain")) == "contact_initiation" and coerce_text(directive.get("subjectKey")) == "contact:operator":
             contact_directive_active = True
-        lines.append(f"- Active operator directive ({coerce_text(directive.get('domain'))}/{coerce_text(directive.get('subjectKey'))}): {summary}")
-        if coerce_text(directive.get("effectiveState")) == "hard_floor_limited" and coerce_text(directive.get("hardFloorReason")):
-            lines.append(f"- Active directive limitation: {coerce_text(directive.get('hardFloorReason'))}")
     contact_policy = runtime_state.get("operatorDirectiveContactPolicy") if isinstance(runtime_state.get("operatorDirectiveContactPolicy"), dict) else {}
     if bool(contact_policy.get("allowed")) and not contact_directive_active:
         lines.append(f"- Contact permission active: {coerce_text(contact_policy.get('summary'))}")
@@ -79967,7 +80765,12 @@ def render_operator_directive_context_lines(runtime: dict[str, Any], turn_plan: 
         lines.append(f"- Standing behavior directive: {coerce_text(behavior_policy.get('summary'))}")
     runtime_policy = runtime_state.get("operatorDirectiveRuntimePolicy") if isinstance(runtime_state.get("operatorDirectiveRuntimePolicy"), dict) else {}
     if bool(runtime_policy.get("active")):
-        lines.append(f"- Runtime policy directive: {coerce_text(runtime_policy.get('summary'))}")
+        runtime_policy_summary = (
+            coerce_text(runtime_policy_readback.get("replyText"))
+            or coerce_text(runtime_policy_readback.get("summary"))
+            or coerce_text(runtime_policy.get("summary"))
+        )
+        lines.append(f"- Runtime policy directive: {runtime_policy_summary}")
     return lines
 
 
@@ -80642,6 +81445,18 @@ def build_preferred_current_operator_relationship_answer(
     )
 
 
+def build_preferred_current_operator_context_answer(
+    runtime: dict[str, Any] | None,
+    *,
+    backvoice_consult: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    return build_preferred_current_self_answer(
+        runtime,
+        "current_operator_context",
+        backvoice_consult=backvoice_consult,
+    )
+
+
 def build_preferred_current_mission_answer(
     runtime: dict[str, Any] | None,
     *,
@@ -80781,6 +81596,17 @@ def render_canonical_self_inventory_answer(runtime: dict[str, Any] | None, promp
     topic_anchor = normalize_self_topic_anchor(state.get("selfTopicAnchor"))
     controller_truth_family = controller_truth_family_from_signals(state, prompt_text=prompt_text)
     query_kind = controller_truth_identity_query_kind(state, prompt_text=prompt_text)
+    if controller_truth_family in {"mission_posture", "self_purpose"} or "purpose" in prompt_text.lower():
+        return normalize_visible_reply_text(
+            " ".join(
+                part
+                for part in [
+                    coerce_text(inventory.get("missionSummary")),
+                    coerce_text(inventory.get("identityStatement")),
+                ]
+                if part
+            )
+        )
     if (
         prompt_is_name_meaning_memory_question(prompt_text)
         or query_kind in {"full_name", "doctrine_identity", "name_meaning", "alternate_name"}
@@ -80816,17 +81642,6 @@ def render_canonical_self_inventory_answer(runtime: dict[str, Any] | None, promp
         if items:
             return normalize_visible_reply_text("I currently have these organs in canonical self inventory: " + "; ".join(items))
         return normalize_visible_reply_text(coerce_text(inventory.get("organInventorySummary")))
-    if controller_truth_family == "mission_posture":
-        return normalize_visible_reply_text(
-            " ".join(
-                part
-                for part in [
-                    coerce_text(inventory.get("identityStatement")),
-                    coerce_text(inventory.get("missionSummary")),
-                ]
-                if part
-            )
-        )
     return normalize_visible_reply_text(
         coerce_text(inventory.get("identityStatement")) or coerce_text(inventory.get("summary"))
     )
@@ -80847,6 +81662,15 @@ def render_preferred_current_operator_relationship_answer_context_lines(runtime:
         item,
         heading="operator relationship",
         wording_rule="- Answer from this bound operator-relationship surface, not from generic assistant relationship language.",
+    )
+
+
+def render_preferred_current_operator_context_answer_context_lines(runtime: dict[str, Any]) -> list[str]:
+    item = runtime.get("preferredCurrentOperatorContextAnswer") if isinstance(runtime.get("preferredCurrentOperatorContextAnswer"), dict) else {}
+    return render_preferred_current_bound_self_answer_context_lines(
+        item,
+        heading="operator context",
+        wording_rule="- Answer from this bound operator-context surface, not from current self runtime or generic status language.",
     )
 
 
@@ -80920,6 +81744,7 @@ def apply_self_answer_surface_runtime_state(
         backvoice_consult=backvoice_consult,
     )
     preferred_runtime = build_preferred_current_self_runtime_answer(state, backvoice_consult=backvoice_consult)
+    preferred_operator_context = build_preferred_current_operator_context_answer(state, backvoice_consult=backvoice_consult)
     preferred_identity = build_preferred_current_self_identity_answer(state, backvoice_consult=backvoice_consult)
     preferred_topology = build_preferred_current_self_answer(state, "current_self_topology", backvoice_consult=backvoice_consult)
     preferred_relationship = build_preferred_current_operator_relationship_answer(state, backvoice_consult=backvoice_consult)
@@ -80929,6 +81754,8 @@ def apply_self_answer_surface_runtime_state(
     current_self_runtime_explanation = build_current_self_runtime_explanation(state)
     state["preferredCurrentSelfRuntimeAnswer"] = preferred_runtime
     state["preferredCurrentSelfRuntimeAnswerSummary"] = coerce_text(preferred_runtime.get("summary"))
+    state["preferredCurrentOperatorContextAnswer"] = preferred_operator_context
+    state["preferredCurrentOperatorContextAnswerSummary"] = coerce_text(preferred_operator_context.get("summary"))
     state["currentSelfRuntimeExplanation"] = current_self_runtime_explanation
     state["currentSelfRuntimeExplanationSummary"] = coerce_text(current_self_runtime_explanation.get("summary"))
     state["canonicalSelfInventory"] = canonical_inventory if isinstance(canonical_inventory, dict) else {}
@@ -80996,6 +81823,7 @@ def apply_self_answer_surface_runtime_state(
     state["selfSurfaceRelabelPromptPreview"] = normalize_preview(self_turn_prompt_text(state), 220)
     self_model = state.get("selfModel") if isinstance(state.get("selfModel"), dict) else {}
     self_model["preferredCurrentSelfRuntimeAnswerSummary"] = coerce_text(state.get("preferredCurrentSelfRuntimeAnswerSummary"))
+    self_model["preferredCurrentOperatorContextAnswerSummary"] = coerce_text(state.get("preferredCurrentOperatorContextAnswerSummary"))
     self_model["preferredCurrentSelfIdentityAnswerSummary"] = coerce_text(state.get("preferredCurrentSelfIdentityAnswerSummary"))
     self_model["preferredCurrentSelfTopologyAnswerSummary"] = coerce_text(state.get("preferredCurrentSelfTopologyAnswerSummary"))
     self_model["preferredCurrentOperatorRelationshipAnswerSummary"] = coerce_text(state.get("preferredCurrentOperatorRelationshipAnswerSummary"))
@@ -82030,19 +82858,24 @@ def build_turn_prompt_context(
             "Preferred current self-runtime answer basis retained for this turn.",
         ),
         (
+            "preferred_current_operator_context_answer",
+            render_preferred_current_operator_context_answer_context_lines(runtime_state),
+            "Preferred current operator-context answer basis retained for this turn.",
+        ),
+        (
             "preferred_current_self_identity_answer",
             render_preferred_current_self_identity_answer_context_lines(runtime_state),
             "Preferred current self-identity answer basis retained for this turn.",
         ),
         (
-            "preferred_current_self_topology_answer",
-            render_preferred_current_self_topology_answer_context_lines(runtime_state),
-            "Preferred current self-topology answer basis retained for this turn.",
-        ),
-        (
             "preferred_current_operator_relationship_answer",
             render_preferred_current_operator_relationship_answer_context_lines(runtime_state),
             "Preferred current operator-relationship answer basis retained for this turn.",
+        ),
+        (
+            "preferred_current_self_topology_answer",
+            render_preferred_current_self_topology_answer_context_lines(runtime_state),
+            "Preferred current self-topology answer basis retained for this turn.",
         ),
         (
             "preferred_current_mission_answer",
@@ -83682,6 +84515,7 @@ CONTROLLER_SELF_FASTPATH_SURFACES = {
     "canonical_self_inventory",
     "current_self_identity",
     "current_self_runtime",
+    "current_operator_context",
     "current_self_topology",
     "current_operator_relationship",
     "current_mission_posture",
@@ -83904,6 +84738,26 @@ def build_controller_truth_self_fastpath_consult_parse(
         direct_turn_interpretation=interpreted,
     )
     if structured_family:
+        if structured_family == "operator_context":
+            return normalize_semantic_consult_parse(
+                {
+                    "consult_class": "none",
+                    "consult_target": "controller_truth",
+                    "requires_backvoice": False,
+                    "requires_controller_truth": True,
+                    "requires_provenance_explicitness": True,
+                    "requires_action_boundary_check": False,
+                    "confidence": max(0.74, float(parsed.get("confidence") or interpreted.get("confidence") or 0.0)),
+                    "abstain": False,
+                    "abstain_reason": "",
+                    "anchor_text_or_none": "operator_context",
+                    "quoted_support_spans": [],
+                    "source_surface": "controller_local_fastpath",
+                    "parse_input_version": "v1",
+                    "rationale_short": "Controller-owned self fastpath resolved this as current operator-context truth.",
+                    "controllerConsultClassHint": "operator_context",
+                }
+            )
         consult_class, consult_target = direct_turn_interpretation_to_consult_shape({"interpretationClass": structured_family})
         if consult_target == "controller_truth" and consult_class != "none":
             return synthetic_controller_truth_self_consult_parse(
@@ -83936,6 +84790,7 @@ def build_local_controller_truth_route_result(
     consult_parse: dict[str, Any] | None,
 ) -> dict[str, Any]:
     consult_class = coerce_text((consult_parse or {}).get("consult_class")).lower()
+    consult_hint = coerce_text((consult_parse or {}).get("controllerConsultClassHint")).lower()
     primary_family = "awareness_self"
     requested_mode = "report"
     frame = build_route_frame(
@@ -83972,7 +84827,7 @@ def build_local_controller_truth_route_result(
             "subsystems": ["main", "brain"],
             "backvoiceRequirement": {
                 "required": False,
-                "reason": f"ordinary_turn:{consult_class or 'self_identity'}",
+                "reason": f"ordinary_turn:{consult_hint or consult_class or 'self_identity'}",
             },
             "contextSliceIds": ["base", primary_family],
             "rolloutMode": "cutover",
@@ -83987,7 +84842,7 @@ def build_local_controller_truth_route_result(
             },
             "latencyMs": 0,
             "fastpathUsed": True,
-            "fastpathClass": f"ordinary_consult:{consult_class or 'self_identity'}",
+            "fastpathClass": f"ordinary_consult:{consult_hint or consult_class or 'self_identity'}",
             "parserProvenance": "controller_local_fastpath",
             "avoidedSubprocesses": ["codex_semantic_route", "codex_semantic_consult"],
             "selfRoutingShadow": {},
@@ -84119,6 +84974,15 @@ def build_controller_direct_self_reply(
             direct_text = f"Yes. {runtime_value_summary}"
         else:
             direct_text = runtime_value_summary
+    elif surface_class == "current_operator_context":
+        operator_context_text = render_short_current_operator_context_answer(state) or surface_summary
+        if controller_truth_reply_prefers_detail(prompt, state, consult_class_override=consult_class_override):
+            operator_context_value_summary = coerce_text(preferred.get("factValueSummary"))
+            direct_text = normalize_visible_reply_text(
+                " ".join(part for part in [operator_context_text, operator_context_value_summary] if part)
+            ) or operator_context_text
+        else:
+            direct_text = operator_context_text
     elif surface_class == "current_self_topology":
         topology_text = render_short_current_self_topology_answer(state, prompt)
         if topology_text:
@@ -84583,6 +85447,41 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             if isinstance(direct_reply_surface, dict)
             else {}
         )
+        if not coerce_text(item.get("directReplyText")):
+            final_contract = (
+                current_turn_understanding_contract
+                if isinstance(current_turn_understanding_contract, dict) and coerce_text(current_turn_understanding_contract.get("contractId"))
+                else effective_runtime.get("turnUnderstandingContract")
+                if isinstance(effective_runtime.get("turnUnderstandingContract"), dict)
+                else {}
+            )
+            final_answer_seed = final_contract.get("answerSeed") if isinstance(final_contract.get("answerSeed"), dict) else {}
+            final_family = coerce_text(final_contract.get("semanticFamily"))
+            final_subtype = canonical_controller_truth_query_subtype(
+                final_answer_seed.get("requiredSubtype") or final_contract.get("controllerTruthQuerySubtype")
+            )
+            if final_family == "operator_context" and final_subtype != "none":
+                fallback_readback_kind = {
+                    "pending_operator_directive_query": "pending_operator_directive",
+                    "active_operator_directive_query": "active_operator_directives",
+                    "runtime_policy_override_query": "runtime_policy_override",
+                }.get(final_subtype, "")
+                fallback_readback = build_promoted_controller_memory_readback(
+                    effective_runtime,
+                    readback_kind=fallback_readback_kind,
+                ) if fallback_readback_kind else {}
+                fallback_reply_text = coerce_text(fallback_readback.get("replyText")) or coerce_text(fallback_readback.get("summary"))
+                if fallback_reply_text:
+                    item["directReplyText"] = fallback_reply_text
+                    item["directReplySurface"] = {
+                        "surfaceClass": "current_operator_context",
+                        "surfaceId": coerce_text(final_answer_seed.get("requiredSurfaceId")) or {
+                            "pending_operator_directive_query": "pending_operator_directive_current",
+                            "active_operator_directive_query": "active_operator_directives_current",
+                            "runtime_policy_override_query": "runtime_policy_override_current",
+                        }.get(final_subtype, "current_operator_context"),
+                        "surfaceSummary": coerce_text(fallback_readback.get("summary")) or coerce_text(final_answer_seed.get("mustStayAbout")),
+                    }
         item["duplicateSuppressed"] = bool(item.get("duplicateSuppressed"))
         item["duplicateReason"] = coerce_text(item.get("duplicateReason"))
         item["ingressUnderstanding"] = (
@@ -85168,6 +86067,54 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         turn_understanding_rollout_meta,
         prompt_text=prompt,
     )
+    post_contract_consult_class = normalize_ordinary_turn_consult_class(
+        runtime.get("ordinaryTurnConsultClass")
+    )
+    if (
+        not coerce_text(direct_reply_text)
+        and normalize_self_answer_surface_class(runtime.get("selfAnswerSurfaceClass")) == "current_operator_context"
+        and not controller_truth_reply_prefers_detail(
+            prompt,
+            runtime,
+            consult_class_override=post_contract_consult_class,
+            direct_turn_interpretation=direct_turn_interpretation,
+        )
+    ):
+        committed_operator_context_contract = committed_turn_understanding_contract(runtime)
+        committed_answer_seed = committed_operator_context_contract.get("answerSeed") if isinstance(committed_operator_context_contract.get("answerSeed"), dict) else {}
+        committed_subtype = canonical_controller_truth_query_subtype(
+            committed_answer_seed.get("requiredSubtype") or committed_operator_context_contract.get("controllerTruthQuerySubtype")
+        )
+        readback_kind = {
+            "pending_operator_directive_query": "pending_operator_directive",
+            "active_operator_directive_query": "active_operator_directives",
+            "runtime_policy_override_query": "runtime_policy_override",
+        }.get(committed_subtype, "")
+        operator_context_readback = build_promoted_controller_memory_readback(runtime, readback_kind=readback_kind) if readback_kind else {}
+        post_contract_direct_reply_text = coerce_text(operator_context_readback.get("replyText")) or coerce_text(operator_context_readback.get("summary"))
+        post_contract_direct_reply_surface = {
+            "surfaceClass": "current_operator_context",
+            "surfaceId": coerce_text(committed_answer_seed.get("requiredSurfaceId")) or {
+                "pending_operator_directive_query": "pending_operator_directive_current",
+                "active_operator_directive_query": "active_operator_directives_current",
+                "runtime_policy_override_query": "runtime_policy_override_current",
+            }.get(committed_subtype, "current_operator_context"),
+            "surfaceSummary": coerce_text(operator_context_readback.get("summary")) or coerce_text(runtime.get("selfAnswerSurfaceSummary")),
+        }
+        if not post_contract_direct_reply_text:
+            post_contract_direct_reply_text, post_contract_direct_reply_surface = build_controller_direct_self_reply(
+                runtime,
+                prompt,
+                consult_class_override=post_contract_consult_class,
+            )
+        if post_contract_direct_reply_text and controller_direct_self_fastpath_allowed(runtime):
+            direct_reply_text = post_contract_direct_reply_text
+            direct_reply_surface = (
+                post_contract_direct_reply_surface
+                if isinstance(post_contract_direct_reply_surface, dict)
+                else {}
+            )
+            direct_reply_fastpath_eligible = True
     committed_turn_understanding = committed_turn_understanding_contract(runtime)
     turn_understanding_recent_context_override = turn_understanding_contract_to_recent_context_resolution(
         committed_turn_understanding
@@ -85325,8 +86272,13 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             workspace,
             doctrine_registry=runtime.get("selfDoctrineRegistry") if isinstance(runtime.get("selfDoctrineRegistry"), dict) else {},
             organism_identity_state=runtime.get("organismIdentityState") if isinstance(runtime.get("organismIdentityState"), dict) else {},
-            operator_memory_write_state=runtime.get("operatorMemoryWriteState") if isinstance(runtime.get("operatorMemoryWriteState"), dict) else {},
+            operator_memory_write_state=runtime.get("operatorMemoryWriteState") if isinstance(runtime.get("operatorMemoryWriteState"), dict) and (runtime.get("operatorMemoryWriteState") or {}).get("available") else load_operator_memory_write_state(workspace),
             memory_index_state=memory_index_state,
+            active_self_workspace=runtime.get("activeSelfWorkspace") if isinstance(runtime.get("activeSelfWorkspace"), dict) else {},
+            self_model_state=runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+            operator_relationship_state=runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {},
+            operator_directives_state=runtime.get("operatorDirectivesState") if isinstance(runtime.get("operatorDirectivesState"), dict) else {},
+            runtime_policy_overrides_state=runtime.get("runtimePolicyOverridesState") if isinstance(runtime.get("runtimePolicyOverridesState"), dict) else {},
         )
         runtime["identityDoctrinePromotedFactsState"] = promoted_fact_state
         runtime["identityDoctrinePromotedFactsSummary"] = coerce_text(promoted_fact_state.get("summary"))
@@ -87897,7 +88849,10 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         runtime["ordinaryTurnConsultDecisionSource"] = "none"
         runtime["ordinaryTurnConsultModeLabel"] = "none"
         runtime["lastConsultSemanticParse"] = {}
-    if is_direct_telegram_operator_session(session_key) and not controller_truth_reply_prefers_detail(
+    if (
+        is_direct_telegram_operator_session(session_key)
+        or normalize_self_answer_surface_class(runtime.get("selfAnswerSurfaceClass")) == "current_operator_context"
+    ) and not controller_truth_reply_prefers_detail(
         prompt,
         runtime,
         consult_class_override=ordinary_turn_consult_class,
@@ -100867,6 +101822,11 @@ def resolve_memory_index_time_anchor(
 def cmd_memory_index_refresh(args: argparse.Namespace) -> dict[str, Any]:
     payload = parse_json_stdin()
     workspace = pathlib.Path(args.workspace).resolve()
+    conn = connect_db(workspace)
+    try:
+        runtime = load_runtime_state(conn, load_policy(workspace))
+    finally:
+        conn.close()
     anchor = resolve_memory_index_time_anchor(workspace, payload)
     prompt_text = coerce_text(payload.get("promptText"))
     direct_turn_interpretation = normalize_direct_turn_interpretation_payload(
@@ -100905,6 +101865,14 @@ def cmd_memory_index_refresh(args: argparse.Namespace) -> dict[str, Any]:
     promoted_fact_state = me_anna_memory_promotion.refresh_promoted_fact_state(
         workspace,
         memory_index_state=state,
+        doctrine_registry=runtime.get("selfDoctrineRegistry") if isinstance(runtime.get("selfDoctrineRegistry"), dict) else {},
+        organism_identity_state=runtime.get("organismIdentityState") if isinstance(runtime.get("organismIdentityState"), dict) else {},
+        operator_memory_write_state=runtime.get("operatorMemoryWriteState") if isinstance(runtime.get("operatorMemoryWriteState"), dict) and (runtime.get("operatorMemoryWriteState") or {}).get("available") else load_operator_memory_write_state(workspace),
+        active_self_workspace=runtime.get("activeSelfWorkspace") if isinstance(runtime.get("activeSelfWorkspace"), dict) else {},
+        self_model_state=runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else {},
+        operator_relationship_state=runtime.get("operatorRelationshipState") if isinstance(runtime.get("operatorRelationshipState"), dict) else {},
+        operator_directives_state=runtime.get("operatorDirectivesState") if isinstance(runtime.get("operatorDirectivesState"), dict) else {},
+        runtime_policy_overrides_state=runtime.get("runtimePolicyOverridesState") if isinstance(runtime.get("runtimePolicyOverridesState"), dict) else {},
     )
     return {
         "status": "PASS",

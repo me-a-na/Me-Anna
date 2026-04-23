@@ -11,6 +11,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
+import me_anna_memory_promotion
 import me_anna_source_catalog
 
 
@@ -294,6 +295,18 @@ def _extract_organ_inventory(
     return out
 
 
+def _promoted_truth_refs(promoted_state: dict[str, Any] | None) -> list[str]:
+    refs: list[str] = []
+    for item in me_anna_memory_promotion.current_promoted_facts(promoted_state):
+        refs.extend(item.get("truthRefs") if isinstance(item.get("truthRefs"), list) else [])
+    return _dedupe([_coerce_text(item) for item in refs], limit=24)
+
+
+def _promoted_fact_value(promoted_state: dict[str, Any] | None, *fact_ids: str) -> str:
+    fact = me_anna_memory_promotion.select_current_promoted_fact(promoted_state, fact_ids=[item for item in fact_ids if _coerce_text(item)])
+    return me_anna_memory_promotion.promoted_fact_value(fact)
+
+
 def compile_canonical_self_inventory(
     runtime: dict[str, Any] | None,
     *,
@@ -306,9 +319,33 @@ def compile_canonical_self_inventory(
     compiled_at = _now_iso()
     source_digests = _catalog_source_digests(catalog)
     truth_refs = _catalog_truth_refs(catalog)
+    promoted_state = (
+        state.get("identityDoctrinePromotedFactsState")
+        if isinstance(state.get("identityDoctrinePromotedFactsState"), dict)
+        else me_anna_memory_promotion.load_promoted_fact_state(workspace_root)
+    )
+    promoted_truth_refs = _promoted_truth_refs(promoted_state)
     self_shape_state = state.get("selfShapeState") if isinstance(state.get("selfShapeState"), dict) else {}
     if bool(self_shape_state.get("available")):
-        allowed_call_names = _dedupe(self_shape_state.get("allowedCallNames"), limit=8)
+        canonical_self_handle = _promoted_fact_value(promoted_state, "identity:self_handle") or _coerce_text(self_shape_state.get("canonicalSelfHandle"))
+        outward_name = _promoted_fact_value(promoted_state, "name:operator_call_name_current", "identity:primary_name") or _coerce_text(self_shape_state.get("outwardName")) or "ME-ANNA"
+        identity_summary = _promoted_fact_value(promoted_state, "doctrine:operator_bestowed_identity", "doctrine:identity_summary") or _coerce_text(self_shape_state.get("identitySummary"))
+        name_layering_summary = _promoted_fact_value(promoted_state, "name:operator_asserted_layering")
+        name_meaning_summary = _preview(
+            " ".join(
+                part
+                for part in [
+                    _coerce_text(self_shape_state.get("nameMeaningSummary")),
+                    name_layering_summary,
+                ]
+                if part
+            ),
+            420,
+        )
+        mission_summary = _promoted_fact_value(promoted_state, "mission:current_purpose") or _coerce_text(self_shape_state.get("missionSummary"))
+        architect_definition = _promoted_fact_value(promoted_state, "topology:architect_mind_definition") or _coerce_text(self_shape_state.get("architectMindDefinition"))
+        organ_inventory_summary = _promoted_fact_value(promoted_state, "topology:organ_summary_current") or _coerce_text(self_shape_state.get("organInventorySummary"))
+        allowed_call_names = _dedupe([outward_name, canonical_self_handle, *_dedupe(self_shape_state.get("allowedCallNames"), limit=8)], limit=8)
         forbidden_claims = _dedupe(self_shape_state.get("forbiddenClaims"), limit=16)
         doctrine_claims = []
         core = {
@@ -316,47 +353,48 @@ def compile_canonical_self_inventory(
             "schemaVersion": "v1",
             "version": 1,
             "compiledAt": compiled_at,
-            "canonicalSelfHandle": _coerce_text(self_shape_state.get("canonicalSelfHandle")),
+            "canonicalSelfHandle": canonical_self_handle,
             "firstWhat": _coerce_text(self_shape_state.get("firstWhat")),
-            "outwardName": _coerce_text(self_shape_state.get("outwardName")) or "ME-ANNA",
+            "outwardName": outward_name,
             "allowedCallNames": allowed_call_names,
             "identityStatement": _coerce_text(self_shape_state.get("identityStatement")),
-            "identitySummary": _coerce_text(self_shape_state.get("identitySummary")),
-            "nameMeaningSummary": _coerce_text(self_shape_state.get("nameMeaningSummary")),
+            "identitySummary": identity_summary,
+            "nameMeaningSummary": name_meaning_summary,
             "doctrineClaims": doctrine_claims,
             "whatStack": _dedupe(self_shape_state.get("whatStack"), limit=16),
-            "missionSummary": _coerce_text(self_shape_state.get("missionSummary")),
-            "architectMindDefinition": _coerce_text(self_shape_state.get("architectMindDefinition")),
+            "missionSummary": mission_summary,
+            "architectMindDefinition": architect_definition,
             "organInventory": self_shape_state.get("organInventory") if isinstance(self_shape_state.get("organInventory"), list) else [],
-            "organInventorySummary": _coerce_text(self_shape_state.get("organInventorySummary")),
+            "organInventorySummary": organ_inventory_summary,
             "authorityLaw": _coerce_text(self_shape_state.get("authorityLaw")),
             "sameSelfRule": _coerce_text(self_shape_state.get("sameSelfRule")),
             "forbiddenClaims": forbidden_claims,
             "supersededClaims": _dedupe(self_shape_state.get("supersededClaims"), limit=16),
             "sourceDigests": source_digests,
             "canonicalName": _canonical_name_block(
-                self_handle=_coerce_text(self_shape_state.get("canonicalSelfHandle")),
-                outer_name=_coerce_text(self_shape_state.get("outwardName")) or "ME-ANNA",
+                self_handle=canonical_self_handle,
+                outer_name=outward_name,
                 allowed_call_names=allowed_call_names,
                 forbidden_claims=forbidden_claims,
-                name_meaning_summary=_coerce_text(self_shape_state.get("nameMeaningSummary")),
-                truth_refs=truth_refs,
+                name_meaning_summary=name_meaning_summary,
+                truth_refs=_dedupe([*truth_refs, *promoted_truth_refs], limit=24),
             ),
-            "mission": _mission_block(_coerce_text(self_shape_state.get("missionSummary"))),
+            "mission": _mission_block(mission_summary),
             "organismContract": {"summary": _coerce_text(self_shape_state.get("identityStatement"))},
             "authorityLawBlock": _authority_law_block(
                 _coerce_text(self_shape_state.get("authorityLaw")),
                 _coerce_text(self_shape_state.get("sameSelfRule")),
             ),
-            "architectMind": _architect_mind_block(_coerce_text(self_shape_state.get("architectMindDefinition"))),
+            "architectMind": _architect_mind_block(architect_definition),
             "organs": _organs_block(
                 self_shape_state.get("organInventory") if isinstance(self_shape_state.get("organInventory"), list) else [],
-                _coerce_text(self_shape_state.get("organInventorySummary")),
+                organ_inventory_summary,
             ),
             "selfShapeFacts": {
                 "summary": _coerce_text(self_shape_state.get("summary")),
             },
             "sourcePrecedence": [
+                "promoted_facts",
                 "self_shape_state",
                 "canonical_self_inventory",
                 "packet_or_seal",
@@ -365,7 +403,7 @@ def compile_canonical_self_inventory(
                 "compiled_proposal",
                 "supporting_evidence_only",
             ],
-            "truthRefs": _dedupe([*_dedupe(self_shape_state.get("sourceRefs"), limit=16), *truth_refs], limit=24),
+            "truthRefs": _dedupe([*_dedupe(self_shape_state.get("sourceRefs"), limit=16), *truth_refs, *promoted_truth_refs], limit=24),
             "styleAndPosture": _style_and_posture_block(state),
             "summary": _coerce_text(self_shape_state.get("summary")),
         }
@@ -400,12 +438,8 @@ def compile_canonical_self_inventory(
 
     first_what = _extract_first_what()
     memory_identity_statement = _extract_memory_identity_statement()
-    canonical_self_handle = (
-        _coerce_text(organism_identity_state.get("selfHandle"))
-        or _coerce_text(organism_contract.get("selfHandle"))
-        or "a-na"
-    )
-    outward_name = "ME-ANNA"
+    canonical_self_handle = _promoted_fact_value(promoted_state, "identity:self_handle") or _coerce_text(organism_identity_state.get("selfHandle")) or _coerce_text(organism_contract.get("selfHandle")) or "a-na"
+    outward_name = _promoted_fact_value(promoted_state, "name:operator_call_name_current", "identity:primary_name") or "ME-ANNA"
     operator_bestowed_statements = _extract_operator_bestowed_statements(doctrine_registry)
     identity_doctrine = doctrine_registry.get("identityDoctrine") if isinstance(doctrine_registry.get("identityDoctrine"), dict) else {}
     same_self_rule = _coerce_text(identity_doctrine.get("sameSelfRule"))
@@ -423,7 +457,9 @@ def compile_canonical_self_inventory(
         )
     )
     mission_summary = (
-        _coerce_text(active_self_workspace.get("activeFrontierSummary"))
+        _promoted_fact_value(promoted_state, "mission:current_purpose")
+        or _coerce_text(active_self_workspace.get("missionSummary"))
+        or _coerce_text(active_self_workspace.get("activeFrontierSummary"))
         or _coerce_text(active_self_workspace.get("summary"))
         or _coerce_text(self_model.get("missionSummary"))
         or _coerce_text(self_model.get("activeRootSummary"))
@@ -438,6 +474,7 @@ def compile_canonical_self_inventory(
                 f"The core self-handle is {first_what} ({canonical_self_handle})." if first_what and canonical_self_handle else "",
                 f"The core self-handle is {canonical_self_handle}." if canonical_self_handle and not first_what else "",
                 "ME-ANNA is the outward calling name for the same bounded self.",
+                _promoted_fact_value(promoted_state, "name:operator_asserted_layering"),
                 _coerce_text(operator_bestowed_statements[0]) if operator_bestowed_statements else "",
             ]
             if part
@@ -474,6 +511,7 @@ def compile_canonical_self_inventory(
     truth_refs = _dedupe(
         [
             *truth_refs,
+            *promoted_truth_refs,
             str(ORGANISM_CONTRACT_REL),
             str(SELF_DOCTRINE_REGISTRY_REL),
             str(SELF_TOPOLOGY_REGISTRY_REL),
@@ -484,7 +522,7 @@ def compile_canonical_self_inventory(
         ],
         limit=24,
     )
-    organ_inventory_summary = _preview(
+    organ_inventory_summary = _promoted_fact_value(promoted_state, "topology:organ_summary_current") or _preview(
         " ".join(
             part
             for part in [
@@ -506,7 +544,7 @@ def compile_canonical_self_inventory(
         "outwardName": outward_name,
         "allowedCallNames": allowed_call_names,
         "identityStatement": identity_statement,
-        "identitySummary": _preview(
+        "identitySummary": _promoted_fact_value(promoted_state, "doctrine:operator_bestowed_identity", "doctrine:identity_summary") or _preview(
             " ".join(part for part in [identity_statement, same_self_rule, authority_law] if part),
             420,
         ),
@@ -514,7 +552,7 @@ def compile_canonical_self_inventory(
         "doctrineClaims": doctrine_claims,
         "whatStack": _extract_what_stack(state),
         "missionSummary": _preview(mission_summary, 320),
-        "architectMindDefinition": _preview(architect_definition, 320),
+        "architectMindDefinition": _preview(_promoted_fact_value(promoted_state, "topology:architect_mind_definition") or architect_definition, 320),
         "organInventory": organ_inventory,
         "organInventorySummary": organ_inventory_summary,
         "authorityLaw": _preview(authority_law, 320),
@@ -543,6 +581,7 @@ def compile_canonical_self_inventory(
             "doctrineClaims": doctrine_claims,
         },
         "sourcePrecedence": [
+            "promoted_facts",
             "canonical_self_inventory",
             "packet_or_seal",
             "typed_referent",
