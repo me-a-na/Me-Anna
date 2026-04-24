@@ -87,13 +87,15 @@ def normalize_promoted_fact(value: Any) -> dict[str, Any]:
     promotion_status = coerce_text(payload.get("promotionStatus")) or "materialized"
     current = bool(payload.get("current")) if "current" in payload else promotion_status not in {"superseded", "historical"}
     fact_id = coerce_text(payload.get("factId"))
+    fact_class = coerce_text(payload.get("factClass"))
+    text_limit = 1200 if fact_class == "directive_fact" else 320
     promotion_slot = coerce_text(payload.get("promotionSlot")) or fact_id
     return {
         "factId": fact_id,
-        "factClass": coerce_text(payload.get("factClass")),
+        "factClass": fact_class,
         "label": normalize_preview(payload.get("label"), 120),
-        "summary": normalize_preview(payload.get("summary"), 320),
-        "value": normalize_preview(payload.get("value"), 220),
+        "summary": normalize_preview(payload.get("summary"), text_limit),
+        "value": normalize_preview(payload.get("value"), text_limit),
         "promotionSlot": promotion_slot,
         "sourceClass": coerce_text(payload.get("sourceClass")),
         "sourceSpeakerRole": coerce_text(payload.get("sourceSpeakerRole")),
@@ -372,7 +374,7 @@ def _best_observed_at(*values: Any) -> str:
 
 
 def _meaningful_summary(summary: Any, *, placeholders: list[str] | None = None) -> str:
-    text = normalize_preview(summary, 320)
+    text = normalize_preview(summary, 1200)
     if not text:
         return ""
     lowered = text.lower()
@@ -385,11 +387,22 @@ def _meaningful_summary(summary: Any, *, placeholders: list[str] | None = None) 
 
 def _directive_display_text(directive: dict[str, Any] | None) -> str:
     item = directive if isinstance(directive, dict) else {}
+    canonical = coerce_text(item.get("canonicalRestatement"))
+    summary = coerce_text(item.get("summary"))
+    scope = coerce_text(item.get("scopeSummary"))
+    raw_instruction = coerce_text(item.get("rawInstruction"))
+    status = coerce_text(item.get("status"))
+    if raw_instruction and len(raw_instruction) <= 240:
+        prefix = "Pending operator instruction" if status == "pending_confirmation" else "Operator instruction"
+        return normalize_preview(f"{prefix}: {raw_instruction}", 640)
+    if canonical and not canonical.rstrip().endswith("..."):
+        return normalize_preview(canonical, 640)
+    if raw_instruction:
+        return normalize_preview(f"Pending operator instruction: {raw_instruction}", 640)
     return (
-        normalize_preview(item.get("canonicalRestatement"), 280)
-        or normalize_preview(item.get("summary"), 220)
-        or normalize_preview(item.get("scopeSummary"), 220)
-        or normalize_preview(item.get("rawInstruction"), 220)
+        normalize_preview(canonical, 640)
+        or normalize_preview(summary, 640)
+        or normalize_preview(scope, 320)
     )
 
 
@@ -401,18 +414,30 @@ def _active_directive_summary(active_directives: list[dict[str, Any]]) -> str:
         if not summary:
             continue
         parts.append(f"{coerce_text(directive.get('domain'))}:{summary}")
-    return normalize_preview(" / ".join(parts), 320)
+    return normalize_preview(" / ".join(parts), 960)
+
+
+def _runtime_policy_display_text(override: dict[str, Any] | None) -> str:
+    item = override if isinstance(override, dict) else {}
+    raw_instruction = coerce_text(item.get("rawInstruction"))
+    canonical = coerce_text(item.get("canonicalRestatement"))
+    summary = coerce_text(item.get("summary"))
+    if raw_instruction and len(raw_instruction) <= 360:
+        return normalize_preview(f"Operator instruction: {raw_instruction}", 720)
+    if canonical and not canonical.rstrip().endswith("..."):
+        return normalize_preview(canonical, 720)
+    return normalize_preview(canonical or summary or raw_instruction, 720)
 
 
 def _active_runtime_policy_summary(active_overrides: list[dict[str, Any]]) -> str:
     parts = []
     for raw in active_overrides[:3]:
         override = raw if isinstance(raw, dict) else {}
-        summary = normalize_preview(override.get("summary"), 220) or normalize_preview(override.get("canonicalRestatement"), 280)
+        summary = _runtime_policy_display_text(override)
         if not summary:
             continue
         parts.append(f"{coerce_text(override.get('subjectKey'))}: {summary}")
-    return normalize_preview("Active runtime policy overrides: " + " / ".join(parts), 320) if parts else ""
+    return normalize_preview("Active runtime policy overrides: " + " / ".join(parts), 960) if parts else ""
 
 
 def refresh_promoted_fact_state(

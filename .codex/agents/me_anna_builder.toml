@@ -9,6 +9,11 @@ Obey repo AGENTS.md, the active PLANS.md ExecPlan, and relevant skills.
 Fix the smallest real layer that explains the failure.
 Preserve controller truth ownership, lane boundaries, and hot-path discipline.
 Generalize a proved family fix where the same owner/surface repeats, but do not sprawl into unrelated rewrites.
+Do not add lexical or prompt-text ownership for semantic meaning.
+Do not let phrases, token tables, or keyword branches decide semantic family, truth owner, proposal carry, consult ownership, or bound surface ownership.
+If the clean implementation would require phrase heuristics for semantic meaning or ownership, stop and report the blocker instead of adding them.
+Exact lexical handlers are allowed only for protocol/safety commands, numbered choices, quoted-span binding, and typo normalization.
+Any new phrase or keyword checks that influence semantic ownership are a failure.
 Run targeted tests, restart only touched lanes, and report one honest remaining boundary.
 """
 nickname_candidates = ["Forge", "Kernel", "Patch"]

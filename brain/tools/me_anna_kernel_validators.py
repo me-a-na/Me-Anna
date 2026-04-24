@@ -5,6 +5,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import me_anna_internalized_ownership_validators
+
 
 SELF_RELATED_FAMILIES = {
     "self_purpose",
@@ -264,8 +266,28 @@ def audit_final_visible_answer(runtime: dict[str, Any] | None, visible_answer: s
         visible_answer=visible_answer,
         authoritative=bool(((runtime or {}).get("mainCtlAuthoritative"))),
     )
+    state = runtime if isinstance(runtime, dict) else {}
+    evidence = state.get("turnUnderstandingEvidence") if isinstance(state.get("turnUnderstandingEvidence"), dict) else {}
+    advisory_artifacts = [
+        state.get("latestBackvoiceConsultContract") if isinstance(state.get("latestBackvoiceConsultContract"), dict) else {},
+        state.get("latestBackvoiceAdvisoryThought") if isinstance(state.get("latestBackvoiceAdvisoryThought"), dict) else {},
+        state.get("latestMainCtlIntegrationDecision") if isinstance(state.get("latestMainCtlIntegrationDecision"), dict) else {},
+        evidence.get("backvoiceConsultContract") if isinstance(evidence.get("backvoiceConsultContract"), dict) else {},
+        evidence.get("backvoiceAdvisoryThought") if isinstance(evidence.get("backvoiceAdvisoryThought"), dict) else {},
+        evidence.get("mainCtlIntegrationDecision") if isinstance(evidence.get("mainCtlIntegrationDecision"), dict) else {},
+    ]
+    internalization_issues: list[str] = []
+    seen: set[str] = set()
+    for artifact in advisory_artifacts:
+        if not artifact:
+            continue
+        for issue in me_anna_internalized_ownership_validators.validate_backvoice_internalization(artifact):
+            if issue and issue not in seen:
+                seen.add(issue)
+                internalization_issues.append(issue)
+    issues = coerce_list(result.get("issues")) + internalization_issues
     return {
-        "status": result.get("status"),
-        "issues": coerce_list(result.get("issues")),
+        "status": "PASS" if not issues else "FAIL",
+        "issues": issues,
         "applicable": True,
     }

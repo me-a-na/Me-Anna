@@ -1110,6 +1110,9 @@ def dispatch_request(
                 "headvoiceLatest": {},
             }
         visible_tools = extract_visible_tools_from_direct_payload(parsed if isinstance(parsed, dict) else {})
+        structured_payload = request.get("structuredPayload") if isinstance(request.get("structuredPayload"), dict) else {}
+        if coerce_text(request.get("requestKind")) == "backvoice_internal_advisory" and isinstance(parsed, dict):
+            structured_payload = parsed
         tool_contract = headvoice_direct_router.evaluate_tool_contract(
             visible_tools=visible_tools,
             allow_read_tools=list(policy_details.get("allowReadTools") or []),
@@ -1162,7 +1165,7 @@ def dispatch_request(
             "artifactPaths": artifact_paths,
             "evidencePaths": artifact_paths,
             "requestKind": coerce_text(request.get("requestKind")),
-            "structuredPayload": request.get("structuredPayload") if isinstance(request.get("structuredPayload"), dict) else {},
+            "structuredPayload": structured_payload,
             "advisoryText": advisory_text,
             "toolContract": tool_contract,
             "visibleTools": visible_tools,
@@ -1203,6 +1206,9 @@ def dispatch_request(
         ],
         max_items=12,
     )
+    structured_payload = request.get("structuredPayload") if isinstance(request.get("structuredPayload"), dict) else {}
+    if coerce_text(request.get("requestKind")) == "backvoice_internal_advisory" and isinstance(parsed, dict):
+        structured_payload = parsed
     return {
         "kind": WORKER_REPLY_KIND,
         "requestId": coerce_text(request.get("requestId")),
@@ -1227,7 +1233,7 @@ def dispatch_request(
         "artifactPaths": artifact_paths,
         "evidencePaths": artifact_paths,
         "requestKind": coerce_text(request.get("requestKind")),
-        "structuredPayload": request.get("structuredPayload") if isinstance(request.get("structuredPayload"), dict) else {},
+        "structuredPayload": structured_payload,
         "advisoryText": advisory_text_raw,
         "router": parsed,
         "headvoiceLatest": latest_payload,

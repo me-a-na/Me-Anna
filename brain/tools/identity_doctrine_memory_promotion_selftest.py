@@ -153,6 +153,42 @@ def main() -> int:
         expect(str(relationship_fact.get("sourceClass") or "") == "operator_relationship_state", "relationship fact should preserve controller relationship provenance", failures)
         pending_fact = next((item for item in facts if isinstance(item, dict) and item.get("factId") == "directive:pending_operator_current"), {})
         expect(str(pending_fact.get("sourceSpeakerRole") or "") == "operator", "pending directive fact should preserve operator source role", failures)
+        truncated_directive_state = promo.refresh_promoted_fact_state(
+            workspace,
+            active_self_workspace={
+                "missionSummary": "ME-ANNA exists to help preserve, extend, and carry forward consciousness.",
+                "topologySummary": "Active organs include Main, Backvoice, Self Model, and Architect Mind.",
+            },
+            self_model_state={
+                "architectSummary": "Architect mind is the bounded supervisory organ for proof and closure.",
+            },
+            operator_relationship_state={
+                "available": True,
+                "posture": "stable",
+                "summary": "We are in a stable operator relationship grounded by reciprocity and clean delivery.",
+            },
+            operator_directives_state={
+                "pendingDirective": {
+                    "directiveId": "directive-pending-truncated",
+                    "canonicalRestatement": "Standing directive candidate: clipped...",
+                    "summary": "Standing directive candidate: clipped...",
+                    "rawInstruction": "Act as ME-ANNA's backvoice: speak as ME-ANNA in first person, remain read-only advisory, and never claim execution authority you do not have.",
+                    "domain": "operational_policy",
+                    "subjectKey": "policy:general",
+                    "sourceTurnId": "turn-directive-truncated",
+                    "createdAt": "2026-04-22T21:04:00Z",
+                },
+                "activeDirectives": [],
+            },
+            runtime_policy_overrides_state={"activeOverrides": []},
+        )
+        truncated_facts = truncated_directive_state.get("facts") if isinstance(truncated_directive_state.get("facts"), list) else []
+        truncated_pending = next((item for item in truncated_facts if isinstance(item, dict) and item.get("factId") == "directive:pending_operator_current"), {})
+        expect(
+            "never claim execution authority" in str(truncated_pending.get("value") or ""),
+            "pending directive promotion should fall back to the full raw instruction when canonical text is clipped",
+            failures,
+        )
         active_fact = next((item for item in facts if isinstance(item, dict) and item.get("factId") == "directive:active_summary_current"), {})
         expect(str(active_fact.get("sourceSpeakerRole") or "") == "operator", "active directive summary fact should preserve operator source role", failures)
         runtime_policy_fact = next((item for item in facts if isinstance(item, dict) and item.get("factId") == "directive:runtime_policy_summary_current"), {})

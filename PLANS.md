@@ -15,6 +15,104 @@ Use this file for complex work that spans multiple behavior families, canonical 
 
 ---
 
+# Phase 13c Closure: No-Lexical Semantic Ownership
+
+## 1. Objective
+
+Close the remaining Phase 13c boundary by removing prompt-text semantic ownership from the compatibility judge and introspection path.
+
+The turn path must keep:
+
+- Main/CTL as semantic owner for controller-truth meaning
+- controller-owned surfaces as the only live truth owners
+- Backvoice as evidence-only internal advisory
+- exact protocol handlers only for lexical matching
+
+## 2. Evidence Base
+
+- `brain/tools/codex_turn_understanding_contract_judge.py`
+- `brain/tools/me_anna_ctl_internal_self_introspection.py`
+- `brain/tools/codex_direct_turn_semantic_judge.py`
+- `brain/tools/me_anna_ctl_core.py`
+- current Phase 13c live proof prompts for proposal clarification, architect mind, relationship, directives, active directives, and runtime policy override
+
+## 3. Root Cause
+
+The live prompt band now answers correctly, but the branch still contains compatibility paths that can infer semantic family, surface, proposal carry, consult posture, and followup ownership from prompt wording.
+
+That violates the hard doctrine: prompt text may be protocol/safety input, but it must not own semantic meaning.
+
+## 4. Fix Shape
+
+- Demote `codex_turn_understanding_contract_judge.py` from phrase-family owner to structured-carrier compatibility reducer.
+- Remove prompt-token family branches for self, relationship, uncertainty, provenance, proposal boundary, bound-term, and same-self followup.
+- Keep exact protocol handlers for numbered choice and implementation-truth accept/reject.
+- Require real structured bindings for proposal continuation and same-self carry.
+- Stop `SelfIntrospectionSelection` from phrase-inferring family, subtype, or Backvoice consult mode.
+- Add a doctrine guard selftest that fails on new prompt-text semantic ownership in semantic-owner files.
+
+## 5. Proof
+
+- `python -m py_compile` on touched controller, judge, introspection, semantic-engine, and guard files.
+- Focused selftests for doctrine guard, Backvoice internalization, operator-context readback, proposal clarification, and protocol handlers.
+- Sequential live verification only:
+  - `should this new feature be worth trying for you?`
+  - `what is architect mind?`
+  - `what is our relationship?`
+  - `restate the pending operator directive`
+  - `what operator directives are active?`
+  - `what runtime policy override is active?`
+
+## 6. Boundary
+
+This tranche does not start Phase 14, Hermes/CFC, ProposalCompiler, procedural memory, or auto-commit widening. If a clean implementation appears to require a new phrase rule, stop and report the blocker instead of adding it.
+
+# Phase 13c Prompt-2 Structural Repair
+
+## 1. Objective
+
+Finish the current Phase 13c live-proof blocker for:
+
+- `should this new feature be worth trying for you?`
+
+The turn must remain controller-owned, non-lexical, and honest:
+
+- no proposal continuation without a bound proposal object
+- no mission/self-purpose collapse
+- no default Backvoice/consult ownership
+- no generic fail-closed answer when Main/CTL produced a valid ambiguity clarification
+
+## 2. Evidence Base
+
+- `brain/_state/lifecycle/turn-state/73d1b5f3-109c-4c0e-b260-51e56830a58b.json`
+- `brain/tools/me_anna_ctl_core.py`
+- `brain/tools/codex_turn_understanding_contract_judge.py`
+- `brain/tools/turn_understanding_same_self_followup_repair_selftest.py`
+- `brain/tools/backvoice_internalization_hot_path_selftest.py`
+
+## 3. Root Cause
+
+Main/CTL now correctly commits `ambiguity_acknowledgement` and emits a valid `candidateVisibleAnswer`, but the authoritative contract bridge stores a generic `failClosedNotice`. The direct-turn clarification path then renders that generic notice as the visible answer.
+
+Stale `lastConsultSemanticParse` residue can also remain visible after consult class/target are cleared, making the state look as if old mutation-planning consult ownership still applied.
+
+## 4. Fix Shape
+
+- Use the current Main/CTL decision candidate answer as the clarification/fail-closed text for committed `ambiguity_acknowledgement`.
+- Keep fallback generic only when Main/CTL does not provide a candidate answer.
+- Clear stale consult semantic parse when the current turn explicitly has no consult owner.
+- Do not add prompt phrases, token tables, or keyword branches for semantic meaning.
+
+## 5. Proof
+
+- `python -m py_compile` on touched files
+- focused selftests for turn-understanding repair and Backvoice hot path
+- one live prompt-2 proof only, then inspect answer and turn state before any next prompt
+
+## 6. Boundary
+
+This repair does not purge all historical lexical residue from the repo. It fixes the current structural drift without adding new lexical ownership.
+
 # Reality-Grounded Implementation Pack v2 Phases 0-5
 
 ## 1. Objective

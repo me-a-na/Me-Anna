@@ -70,6 +70,12 @@ Shared self-awareness does not widen authority.
   - active self workspace visibility
   - proof coverage
 - On Windows in this repo, WinSW is the default service supervision model. Treat guardian-era code as fallback, residue, or rollback surface unless current evidence proves live ownership.
+- Do not add lexical or prompt-text ownership for semantic meaning.
+- Do not let phrases, token tables, or keyword branches decide semantic family, truth owner, proposal carry, consult ownership, or bound surface ownership.
+- If a clean implementation would require phrase heuristics for semantic meaning or ownership, stop and report the blocker instead of adding them.
+- Exact lexical handling is allowed only for protocol/safety commands, numbered choices, quoted-span binding, and typo normalization.
+- Any new phrase or keyword checks that influence semantic ownership are a failure.
+- Every implementation report must disclose whether any new lexical checks were added and exactly where.
 
 ## ExecPlans
 

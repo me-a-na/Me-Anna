@@ -199,6 +199,7 @@
     "history_recall",
     "self_runtime_introspection",
     "operator_relationship",
+    "operator_context",
     "operator_reciprocity_resolution",
     "historical_plus_current_split",
     "memory_readback",

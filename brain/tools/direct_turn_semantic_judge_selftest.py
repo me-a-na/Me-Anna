@@ -52,6 +52,9 @@ def main() -> int:
         **parse_input,
         "raw_utterance": "do you remember what I told you your name means?",
         "message_id": "3",
+        "recall_review": {
+            "recallQueryClass": "durable_semantic",
+        },
     }
     fallback_durable = codex_direct_turn_semantic_judge.derive_direct_turn_interpretation_from_raw(
         durable_parse_input["raw_utterance"],
@@ -59,7 +62,7 @@ def main() -> int:
     )
     assert_true(
         fallback_durable["interpretation_class"] == "durable_semantic",
-        "name-meaning memory prompt should resolve to durable_semantic fallback",
+        "structured recall_review should resolve to durable_semantic fallback",
     )
 
     identity_parse_input = {
@@ -142,8 +145,8 @@ def main() -> int:
         continuation_parse_input,
     )
     assert_true(
-        continuation_fallback["interpretation_class"] == "needs_clarification",
-        "same-session continuation follow-up should stay available for higher-level routing instead of collapsing to ordinary/history fallback",
+        continuation_fallback["interpretation_class"] == "safe_abstain",
+        "same-session continuation wording must not create a clarification/followup bind without structured recent-context evidence",
     )
 
     recent_context_parse_input = {

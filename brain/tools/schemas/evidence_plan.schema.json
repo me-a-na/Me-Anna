@@ -9,7 +9,8 @@
     "evidenceRequests",
     "visibleAnswerScopeHint",
     "backvoiceMayBeUseful",
-    "backvoiceReasonIfUseful"
+    "backvoiceReasonIfUseful",
+    "consultDecision"
   ],
   "properties": {
     "semanticOwner": { "const": "main_ctl" },
@@ -59,6 +60,26 @@
     },
     "visibleAnswerScopeHint": { "type": "string" },
     "backvoiceMayBeUseful": { "type": "boolean" },
-    "backvoiceReasonIfUseful": { "type": "string" }
+    "backvoiceReasonIfUseful": { "type": "string" },
+    "consultDecision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "consultDecision",
+        "consultMode",
+        "consultReason",
+        "consultQuestion",
+        "maxConsults",
+        "timeoutSeconds"
+      ],
+      "properties": {
+        "consultDecision": { "type": "string" },
+        "consultMode": { "type": "string" },
+        "consultReason": { "type": "string" },
+        "consultQuestion": { "type": "string" },
+        "maxConsults": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "timeoutSeconds": { "type": "integer", "minimum": 0, "maximum": 300 }
+      }
+    }
   }
 }

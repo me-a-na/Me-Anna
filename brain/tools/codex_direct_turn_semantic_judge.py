@@ -7,13 +7,11 @@ import argparse
 import hashlib
 import json
 import pathlib
-import re
 import tempfile
 from typing import Any
 
 import codex_cli_common
 import me_anna_reasoning_tiers
-import me_anna_recall_family
 import me_anna_self_unification
 
 SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
@@ -62,6 +60,15 @@ def parse_args() -> argparse.Namespace:
 
 def coerce_text(value: Any) -> str:
     return str(value or "").strip()
+
+
+def normalize_preview(value: Any, max_chars: int = 220) -> str:
+    text = " ".join(coerce_text(value).split())
+    if not text:
+        return ""
+    if len(text) <= max_chars:
+        return text
+    return text[: max_chars - 3] + "..."
 
 
 def clamp01(value: Any) -> float:
@@ -223,14 +230,13 @@ def build_prompt(parse_input: dict[str, Any]) -> str:
             "",
             "Recall-review input:",
             "- PARSE_INPUT_JSON.recall_review is the controller-owned recall-intent owner for this turn.",
-            "- If recall_review says controller_truth_only, do not force durable_semantic or history_archive unless the prompt itself clearly overrides that judgment.",
-            "- If recall_review says durable_semantic or history_archive, prefer that unless the prompt clearly belongs to a stronger present-tense self/relationship/topology class.",
+            "- If recall_review says controller_truth_only, do not force durable_semantic or history_archive without a stronger structured carrier.",
+            "- If recall_review says durable_semantic or history_archive, prefer that unless a stronger typed controller-truth carrier is present.",
             "- If recent_context_referent_resolution clearly says the prompt primarily points to an immediately previous assistant item, do not seize ownership as generic self_identity, operator_relationship, or ordinary_execute.",
             "- If operator_sovereignty_decision contains an operator_sovereign_doctrine contract for self_identity/doctrine, do not flatten the turn into ordinary identity chat; keep it on present self-identity truth.",
             "",
             "Depth policy:",
-            "- wants_depth=true for 'in detail', 'explain', broad explanatory asks like 'tell me about', or similarly long-form requests.",
-            "- wants_depth=false for short direct questions.",
+            "- wants_depth should follow explicit structured depth metadata when present; otherwise leave it false in deterministic fallback.",
             "",
             "Clarification policy:",
             "- If more than one interpretation is plausible and the winner is not clear, set interpretation_class=needs_clarification and return one short clarification question.",
@@ -266,145 +272,17 @@ def repair_support_spans(raw_utterance: str, spans: Any) -> list[dict[str, Any]]
     return out[:4]
 
 
-def prompt_requests_depth(prompt: str) -> bool:
-    lowered = normalized_prompt_text(prompt).lower()
-    if not lowered:
-        return False
-    return any(
-        token in lowered
-        for token in (
-            "in detail",
-            "more detail",
-            "tell me more",
-            "elaborate",
-            "long answer",
-            "technical detail",
-            "technically",
-            "explain",
-            "why ",
-            "how ",
-            "tell me about",
-        )
-    )
-
-
-def prompt_is_provenance_audit(prompt: str) -> bool:
-    lowered = normalized_prompt_text(prompt).lower()
-    return any(
-        marker in lowered
-        for marker in (
-            "did you inspect",
-            "did you infer",
-            "did you scrap info",
-            "did you check the actual implementation",
-            "how did you come up with this",
-            "how did you come up with that",
-        )
-    )
-
-
-def prompt_is_advisory_plan(prompt: str) -> bool:
-    lowered = normalized_prompt_text(prompt).lower()
-    return any(
-        marker in lowered
-        for marker in (
-            "what's next",
-            "whats next",
-            "what should we fix",
-            "what should we upgrade",
-            "what do you suggest",
-            "implementation plan",
-            "rollout",
-            "upgrade for you",
-            "fix or upgrade",
-        )
-    )
-
-
-def prompt_looks_like_self_continuation_followup(prompt: str) -> bool:
-    normalized = normalized_prompt_text(prompt).lower()
-    if not normalized:
-        return False
-    if re.search(r"\boption\s+\d{1,2}\b", normalized):
-        return True
-    if re.search(r"\b(?:the\s+)?(?:first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\s+one\b", normalized):
-        return True
-    return normalized in {
-        "what did you mean?",
-        "what did you mean",
-        "what did you mean there?",
-        "what did you mean there",
-        "what about that?",
-        "what about that",
-        "how about now, do you know?",
-        "how about now do you know",
-        "try again",
-        "try again?",
-        "check again",
-        "check again?",
-        "try now",
-        "try now?",
-        "which four?",
-        "which four",
-        "what are their names?",
-        "what are their names",
-    } or "what did you mean by what you just said" in normalized
-
-
-def tokenize_words(text: str) -> list[str]:
-    return [item for item in re.findall(r"[a-z0-9]+", coerce_text(text).lower()) if item]
-
-
-def levenshtein_with_limit(left: str, right: str, limit: int = 2) -> int:
-    if left == right:
-        return 0
-    if abs(len(left) - len(right)) > limit:
-        return limit + 1
-    previous = list(range(len(right) + 1))
-    for i, left_ch in enumerate(left, start=1):
-        current = [i]
-        row_min = current[0]
-        for j, right_ch in enumerate(right, start=1):
-            cost = 0 if left_ch == right_ch else 1
-            current.append(min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost))
-            row_min = min(row_min, current[j])
-        if row_min > limit:
-            return limit + 1
-        previous = current
-    return previous[-1]
-
-
-def contains_fuzzy_keyword(prompt: str, keyword: str, *, max_distance: int = 2) -> bool:
-    target = coerce_text(keyword).lower()
-    if not target:
-        return False
-    for token in tokenize_words(prompt):
-        if token == target:
-            return True
-        if len(token) < 5 or abs(len(token) - len(target)) > max_distance:
-            continue
-        if levenshtein_with_limit(token, target, max_distance) <= max_distance:
-            return True
-    return False
-
-
 def default_clarification_question(prompt: str) -> str:
-    lowered = normalized_prompt_text(prompt).lower()
-    if contains_fuzzy_keyword(lowered, "temporal"):
-        return "Do you mean what Temporal is currently doing for me, or how Temporal fits into my runtime/topology?"
-    return "Do you mean a self/runtime question, a memory question, or a general explanation?"
+    return "I need a stronger current-turn carrier before I bind this as controller truth."
 
 
 def derive_direct_turn_interpretation_from_raw(raw_utterance: str, parse_input: dict[str, Any]) -> dict[str, Any]:
     raw = normalized_prompt_text(raw_utterance)
-    wants_depth = prompt_requests_depth(raw)
+    wants_depth = bool(parse_input.get("wants_depth") or parse_input.get("wantsDepth"))
     review_payload = parse_input.get("recall_review") if isinstance(parse_input.get("recall_review"), dict) else {}
     recent_context = parse_input.get("recent_context_referent_resolution") if isinstance(parse_input.get("recent_context_referent_resolution"), dict) else {}
     operator_sovereignty = parse_input.get("operator_sovereignty_decision") if isinstance(parse_input.get("operator_sovereignty_decision"), dict) else {}
     recall_query_class = coerce_text(review_payload.get("recallQueryClass"))
-    if not recall_query_class:
-        heuristic_review = me_anna_recall_family.review_recall_family(prompt_text=raw, prompt_flags={})
-        recall_query_class = coerce_text(heuristic_review.get("recallQueryClass"))
     chosen_recent = recent_context.get("chosenReferent") if isinstance(recent_context.get("chosenReferent"), dict) else {}
     recent_context_primary = (
         coerce_text(chosen_recent.get("referentClass")) in {"assistant_list_item", "assistant_answer_object_item", "prior_turn_subject"}
@@ -428,9 +306,6 @@ def derive_direct_turn_interpretation_from_raw(raw_utterance: str, parse_input: 
     elif recall_query_class == "durable_semantic":
         interpretation_class = "durable_semantic"
         confidence = 0.9
-    elif prompt_looks_like_self_continuation_followup(raw):
-        interpretation_class = "needs_clarification"
-        confidence = 0.55
     else:
         interpretation_class = "safe_abstain"
         confidence = 0.0

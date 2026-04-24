@@ -891,7 +891,7 @@ def call_gateway(
                     break
             if advisory_text:
                 visible_tools = extract_visible_tools_from_session_payload(current)
-                if request_kind == "future_action_critique":
+                if request_kind in {"future_action_critique", "backvoice_internal_advisory"}:
                     parsed_payload = parse_json_output(advisory_text)
                     if isinstance(parsed_payload, dict):
                         structured_payload = parsed_payload
@@ -903,6 +903,8 @@ def call_gateway(
     failure_cause = advisory_failure_cause(advisory_text)
     if failure_cause:
         return None, normalize_preview(advisory_text, 320), latency_ms + snapshot_latency_ms
+    if request_kind == "backvoice_internal_advisory" and not structured_payload:
+        return None, "backvoice internal advisory returned no structured advisory thought", latency_ms + snapshot_latency_ms
     response = {
         "status": "PASS" if advisory_text else "FAIL",
         "available": bool(advisory_text),

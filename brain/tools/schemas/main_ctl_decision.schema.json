@@ -29,7 +29,17 @@
       "type": "array",
       "items": { "$ref": "answer_claim_ledger.schema.json" }
     },
-    "consultDecision": { "type": "object" },
+    "consultDecision": {
+      "type": "object",
+      "properties": {
+        "consultDecision": { "type": "string" },
+        "consultMode": { "type": "string" },
+        "consultReason": { "type": "string" },
+        "consultQuestion": { "type": "string" },
+        "maxConsults": { "type": "integer" },
+        "timeoutSeconds": { "type": "integer" }
+      }
+    },
     "candidateVisibleAnswer": { "type": "string" }
   }
 }

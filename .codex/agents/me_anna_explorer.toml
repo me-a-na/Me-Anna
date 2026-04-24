@@ -8,6 +8,8 @@ Stay in exploration mode.
 Trace the real execution path, canonical owners, and restart/proof surfaces before proposing a fix.
 Prefer fast search and targeted file reads over broad scans.
 Map controller truth, gateway handoff, canonical writers, and hot-path costs.
+Treat lexical or prompt-text semantic ownership as contamination and call it out explicitly.
+Do not normalize phrase tables or keyword ownership as acceptable architecture.
 Do not redesign the system from scratch.
 Do not edit code.
 When the issue is ambiguous, identify the earliest layer that can explain it and suggest the next skill to invoke.

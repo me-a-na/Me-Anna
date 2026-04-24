@@ -202,6 +202,40 @@ def test_normalize_decision_maps_claim_rows_and_fact_refs(failures: list[str]) -
     _assert(first.get("status") == "supported", "claim row should preserve status", failures)
 
 
+def test_evidence_plan_includes_base_controller_facts_without_requests(failures: list[str]) -> None:
+    deck = engine.resolve_evidence_plan(
+        {
+            "turnId": "t-architect",
+            "canonicalSelfInventory": {
+                "available": True,
+                "inventoryId": "canonical_self_inventory_test",
+                "architectMind": {
+                    "summary": "Architect mind is ME-ANNA's bounded supervisory organ for proof, invariants, and closure.",
+                },
+            },
+        },
+        {"semanticOwner": "main_ctl", "evidenceRequests": []},
+    )
+    fact_ids = [fact.fact_id for fact in deck.facts]
+    _assert(
+        "canonical_self_inventory:architect_mind" in fact_ids,
+        "base controller facts must be available to Main/CTL validation even when planner requested no extra evidence",
+        failures,
+    )
+    result = engine.validate_decision(
+        {
+            "semanticOwner": "main_ctl",
+            "inventoryId": "canonical_self_inventory_test",
+            "semanticFamily": "self_topology",
+            "requiredFactsForAnswer": ["canonical_self_inventory:architect_mind"],
+            "candidateVisibleAnswer": "Architect mind is ME-ANNA's bounded supervisory organ for proof, invariants, and closure.",
+            "answerClaimLedger": [],
+        },
+        deck,
+    )
+    _assert(result.get("status") == "PASS", "Main/CTL validation should accept base-deck architect fact references", failures)
+
+
 def test_normalize_operator_context_decision_uses_subtype_and_surface(failures: list[str]) -> None:
     deck = engine.EvidenceDeck(
         turn_id="tctx",
@@ -233,6 +267,65 @@ def test_normalize_operator_context_decision_uses_subtype_and_surface(failures: 
     _assert(str(decision.get("controllerTruthQuerySubtype") or "") == "pending_operator_directive_query", "operator-context decision should preserve controllerTruthQuerySubtype", failures)
     _assert(str(decision.get("finalAnswerOwnerSurface") or "") == "current_operator_context", "operator-context decision should set finalAnswerOwnerSurface", failures)
     _assert(str(decision.get("contextInventoryId") or "") == "current_operator_context_inventory_live", "operator-context decision should preserve contextInventoryId", failures)
+    active_override = engine.normalize_main_ctl_decision(
+        {
+            "semanticOwner": "main_ctl",
+            "semanticFamily": "operator_context",
+            "controllerTruthQuerySubtype": "pending_operator_directive_query",
+            "requiredSurfaceClass": "current_operator_context",
+            "requiredFactsForAnswer": [
+                {"factId": "current_operator_context_inventory:activeSummaryCurrent:1"},
+                {"factId": "current_operator_context_inventory:pendingCurrent:1"},
+            ],
+            "candidateVisibleAnswer": "Active directives are listed first.",
+        },
+        base_deck={
+            "inventoryId": "canonical_self_inventory_live",
+            "contextInventoryId": "current_operator_context_inventory_live",
+            "turnId": "tctx",
+            "selfIntrospectionSelection": {
+                "requiredSurfaceClass": "current_operator_context",
+                "controllerTruthQuerySubtype": "pending_operator_directive_query",
+            },
+        },
+        evidence_deck=deck,
+    )
+    _assert(
+        str(active_override.get("controllerTruthQuerySubtype") or "") == "active_operator_directive_query",
+        "operator-context subtype should follow current decision fact-slot order, not stale selection subtype",
+        failures,
+    )
+
+
+def test_evidence_plan_normalizes_internal_backvoice_consult_decision(failures: list[str]) -> None:
+    evidence_plan = engine.normalize_evidence_plan(
+        {
+            "semanticOwner": "main_ctl",
+            "initialUnderstanding": {
+                "primaryQuestion": "what does your name mean in ancient sumer?",
+                "secondaryQuestionParts": [],
+                "likelyFamilies": ["name_doctrine"],
+                "uncertainty": 0.2,
+            },
+            "evidenceRequests": [],
+            "visibleAnswerScopeHint": "answer from doctrine and durable semantic memory",
+            "backvoiceMayBeUseful": True,
+            "backvoiceReasonIfUseful": "A mythic internal reading may help widen the meaning while keeping truth grounded.",
+            "consultDecision": {
+                "consultDecision": "backvoice",
+                "consultMode": "mythic",
+                "consultReason": "A mythic reading may help.",
+                "consultQuestion": "What deeper symbolic meaning is safe to surface?",
+                "maxConsults": 1,
+                "timeoutSeconds": 90,
+            },
+        }
+    )
+    consult = evidence_plan.get("consultDecision") if isinstance(evidence_plan.get("consultDecision"), dict) else {}
+    _assert(str(consult.get("consultDecision") or "") == "backvoice", "evidence plan should preserve explicit consultDecision", failures)
+    _assert(str(consult.get("consultMode") or "") == "mythic", "evidence plan should preserve consultMode", failures)
+    _assert(str(consult.get("consultQuestion") or "") == "What deeper symbolic meaning is safe to surface?", "evidence plan should preserve consultQuestion", failures)
+    _assert(int(consult.get("maxConsults") or 0) == 1, "evidence plan should preserve maxConsults", failures)
 
 
 def test_normalize_unresolved_history_evidence_shapes(failures: list[str]) -> None:
@@ -676,6 +769,14 @@ def test_hidden_main_structured_retry_retries_once_on_retryable_failure(failures
             "visibleAnswerScopeHint": "mission posture",
             "backvoiceMayBeUseful": False,
             "backvoiceReasonIfUseful": "",
+            "consultDecision": {
+                "consultDecision": "none",
+                "consultMode": "none",
+                "consultReason": "",
+                "consultQuestion": "",
+                "maxConsults": 0,
+                "timeoutSeconds": 0,
+            },
         }
         return True, {
             "httpStatus": 200,
@@ -753,6 +854,14 @@ def test_resolver_normalizes_controller_runtime_roles_for_self_updates(failures:
         "visibleAnswerScopeHint": "two current self updates",
         "backvoiceMayBeUseful": False,
         "backvoiceReasonIfUseful": "",
+        "consultDecision": {
+            "consultDecision": "none",
+            "consultMode": "none",
+            "consultReason": "",
+            "consultQuestion": "",
+            "maxConsults": 0,
+            "timeoutSeconds": 0,
+        },
     }
     deck = engine.resolve_evidence_plan(base_deck, evidence_plan)
     fact_ids = {fact.fact_id for fact in deck.facts}
@@ -771,7 +880,9 @@ def main() -> int:
     test_unresolved_required_evidence_fails(failures)
     test_operator_claim_requires_operator_fact(failures)
     test_normalize_decision_maps_claim_rows_and_fact_refs(failures)
+    test_evidence_plan_includes_base_controller_facts_without_requests(failures)
     test_normalize_operator_context_decision_uses_subtype_and_surface(failures)
+    test_evidence_plan_normalizes_internal_backvoice_consult_decision(failures)
     test_normalize_unresolved_history_evidence_shapes(failures)
     test_authoritative_unresolved_history_limitation_can_pass(failures)
     test_authoritative_unresolved_history_rich_limitation_can_pass(failures)

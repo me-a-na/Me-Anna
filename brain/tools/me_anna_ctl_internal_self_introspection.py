@@ -30,6 +30,18 @@ QUERY_SUBTYPES = (
     "active_operator_directive_query",
     "runtime_policy_override_query",
 )
+CONSULT_MODES = (
+    "none",
+    "reflective",
+    "imaginarium",
+    "counterfactual",
+    "adversarial",
+    "mythic",
+    "architectural",
+    "evolutionary",
+    "quote-proof",
+    "self-critique",
+)
 
 
 def coerce_text(value: Any) -> str:
@@ -80,6 +92,11 @@ def _normalize_depth_level(value: Any) -> str:
 def _normalize_query_subtype(value: Any) -> str:
     normalized = coerce_text(value)
     return normalized if normalized in QUERY_SUBTYPES else "none"
+
+
+def _normalize_consult_mode(value: Any) -> str:
+    normalized = coerce_text(value)
+    return normalized if normalized in CONSULT_MODES else "none"
 
 
 def _canonical_inventory(
@@ -249,16 +266,43 @@ def build_compact_self_map(
 
 
 def _prompt_depth_level(prompt: str, interpreted: dict[str, Any]) -> str:
-    lowered = coerce_text(prompt).lower()
-    if any(token in lowered for token in ("proposal", "evolution", "cfc", "hermes", "learn", "self evolve")):
-        return "self_evolution_detail"
-    if any(token in lowered for token in ("why did", "prove", "audit", "quote", "source", "evidence", "frame", "bound to")):
-        return "proof_audit_detail"
-    if any(token in lowered for token in ("code", "mechanic", "mechanism", "implementation", "how does it work", "gateway", "transport", "protocol", "file", "module")):
-        return "mechanism_detail"
-    if bool((interpreted if isinstance(interpreted, dict) else {}).get("wantsDepth")) or any(token in lowered for token in ("in detail", "tell me about", "explain", "how are", "how does")):
+    structured = interpreted if isinstance(interpreted, dict) else {}
+    declared = _normalize_depth_level(
+        structured.get("requiredDepthLevel")
+        or structured.get("depthLevel")
+        or structured.get("requiredDepth")
+    )
+    if declared != "surface_truth":
+        return declared
+    if bool((interpreted if isinstance(interpreted, dict) else {}).get("wantsDepth")):
         return "structural_detail"
     return "surface_truth"
+
+
+def _extract_planner_consult_decision(runtime: dict[str, Any] | None) -> tuple[str, str]:
+    state = runtime if isinstance(runtime, dict) else {}
+    candidates: list[dict[str, Any]] = []
+    for key in ("mainCtlPlannerDecision", "mainCtlEvidencePlan", "evidencePlan"):
+        item = state.get(key)
+        if isinstance(item, dict):
+            candidates.append(item)
+    shadow = state.get("mainCtlShadow") if isinstance(state.get("mainCtlShadow"), dict) else {}
+    for key in ("evidencePlan", "semanticDraft", "mainCtlDecision"):
+        item = shadow.get(key)
+        if isinstance(item, dict):
+            candidates.append(item)
+    for candidate in candidates:
+        decision = candidate.get("consultDecision") if isinstance(candidate.get("consultDecision"), dict) else candidate
+        if not isinstance(decision, dict):
+            continue
+        consult_owner = coerce_text(decision.get("consultDecision") or decision.get("decision")).lower()
+        if consult_owner != "backvoice":
+            continue
+        mode = _normalize_consult_mode(decision.get("consultMode") or decision.get("mode"))
+        if mode == "none":
+            continue
+        return mode, coerce_text(decision.get("consultReason") or decision.get("reason"))
+    return "none", ""
 
 
 def _family_from_runtime(
@@ -278,58 +322,29 @@ def _family_from_runtime(
     return coerce_text(contract.get("semanticFamily"))
 
 
-def _infer_family_from_compact_self_map(prompt_text: str, compact_self_map: dict[str, Any]) -> str:
-    prompt_tokens = set(_tokenize(prompt_text))
-    if not prompt_tokens:
-        return ""
-    best_domain = ""
-    best_score = 0
-    for item in compact_self_map.get("selfTags") if isinstance(compact_self_map.get("selfTags"), list) else []:
-        if not isinstance(item, dict):
-            continue
-        domain = coerce_text(item.get("domain"))
-        if not domain:
-            continue
-        tag_tokens = set(
-            _tokenize(item.get("title"))
-            + _tokenize(item.get("tagId"))
-            + _tokenize(item.get("whatItIs"))
-            + _tokenize(item.get("whatItDoes"))
-            + _tokenize(item.get("howItCanMatter"))
-        )
-        score = len(prompt_tokens & tag_tokens)
-        if score > best_score:
-            best_score = score
-            best_domain = domain
-    mapping = {
-        "self_identity": "self_identity",
-        "mission_posture": "mission_posture",
-        "self_shape": "self_topology",
-        "operator_relationship": "operator_relationship",
-        "operator_context": "operator_context",
-    }
-    return mapping.get(best_domain, "")
-
-
-def _infer_operator_context_query_subtype(prompt_text: str, context_inventory: dict[str, Any], family: str) -> str:
-    lowered = coerce_text(prompt_text).lower()
-    directives = context_inventory.get("directives") if isinstance(context_inventory.get("directives"), dict) else {}
-    if family == "operator_relationship":
-        return "operator_relationship_query"
-    if family != "operator_context":
-        return "none"
-    if any(token in lowered for token in ("runtime policy", "policy override", "runtime override", "thinking default", "xhigh")):
-        return "runtime_policy_override_query"
-    if "directive" in lowered and any(token in lowered for token in ("active", "currently active", "are active", "which directives")):
-        return "active_operator_directive_query"
-    if any(token in lowered for token in ("pending directive", "restate the pending", "pending operator directive", "current pending directive", "restate")):
-        return "pending_operator_directive_query"
-    if isinstance(directives.get("pendingCurrent"), list) and directives.get("pendingCurrent"):
-        return "pending_operator_directive_query"
-    if isinstance(directives.get("runtimePolicySummaryCurrent"), list) and directives.get("runtimePolicySummaryCurrent"):
-        return "runtime_policy_override_query"
-    if isinstance(directives.get("activeSummaryCurrent"), list) and directives.get("activeSummaryCurrent"):
-        return "active_operator_directive_query"
+def _query_subtype_from_runtime(
+    runtime: dict[str, Any] | None,
+    direct_turn_interpretation: dict[str, Any] | None,
+) -> str:
+    state = runtime if isinstance(runtime, dict) else {}
+    interpreted = direct_turn_interpretation if isinstance(direct_turn_interpretation, dict) else state.get("directTurnInterpretation")
+    carriers: list[Any] = []
+    if isinstance(interpreted, dict):
+        carriers.append(interpreted.get("controllerTruthQuerySubtype"))
+    contract = state.get("turnUnderstandingContract") if isinstance(state.get("turnUnderstandingContract"), dict) else {}
+    if isinstance(contract, dict):
+        carriers.append(contract.get("controllerTruthQuerySubtype"))
+        answer_seed = contract.get("answerSeed") if isinstance(contract.get("answerSeed"), dict) else {}
+        carriers.append(answer_seed.get("requiredSubtype"))
+    shadow = state.get("mainCtlShadow") if isinstance(state.get("mainCtlShadow"), dict) else {}
+    for key in ("mainCtlDecision", "semanticDraft"):
+        item = shadow.get(key) if isinstance(shadow.get(key), dict) else {}
+        carriers.append(item.get("controllerTruthQuerySubtype"))
+        carriers.append(item.get("requiredSubtype"))
+    for candidate in carriers:
+        normalized = _normalize_query_subtype(candidate)
+        if normalized != "none":
+            return normalized
     return "none"
 
 
@@ -362,9 +377,7 @@ def build_self_introspection_selection(
     )
     interpreted = direct_turn_interpretation if isinstance(direct_turn_interpretation, dict) else state.get("directTurnInterpretation")
     family = _family_from_runtime(state, interpreted)
-    if not family:
-        family = _infer_family_from_compact_self_map(prompt_text, compact_map)
-    query_subtype = _infer_operator_context_query_subtype(prompt_text, context_inventory, family)
+    query_subtype = _query_subtype_from_runtime(state, interpreted)
     depth_level = _prompt_depth_level(prompt_text, interpreted if isinstance(interpreted, dict) else {})
     primary_domains: list[str] = []
     secondary_domains: list[str] = []
@@ -447,6 +460,10 @@ def build_self_introspection_selection(
         relevant_postures.extend(["architect_mind"])
         optional_truth_surfaces.extend(["current_operator_context_inventory", "promoted_memory_facts", "self_shape_state"])
         consult_may_be_useful = True
+    recommended_backvoice_mode, consult_reason = _extract_planner_consult_decision(state)
+    if recommended_backvoice_mode != "none":
+        consult_may_be_useful = True
+        relevant_organs.append("codex_backvoice")
 
     for organ in compact_map.get("organSummaries") if isinstance(compact_map.get("organSummaries"), list) else []:
         item = organ if isinstance(organ, dict) else {}
@@ -476,6 +493,8 @@ def build_self_introspection_selection(
         "depthLevel": _normalize_depth_level(depth_level),
         "needsDeeperMechanics": depth_level in {"mechanism_detail", "proof_audit_detail", "self_evolution_detail"},
         "consultMayBeUseful": consult_may_be_useful,
+        "recommendedBackvoiceMode": _normalize_consult_mode(recommended_backvoice_mode),
+        "backvoiceMayBeUsefulReason": consult_reason if consult_may_be_useful else "",
         "inventoryId": coerce_text(compact_map.get("inventoryId")),
         "contextInventoryId": coerce_text(context_inventory.get("contextInventoryId")),
     }

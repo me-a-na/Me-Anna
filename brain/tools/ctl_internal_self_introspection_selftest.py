@@ -48,6 +48,7 @@ def main() -> int:
             "directTurnInterpretation": {
                 "controllerTruthFamilyClass": "operator_relationship",
                 "interpretationClass": "operator_relationship",
+                "controllerTruthQuerySubtype": "operator_relationship_query",
                 "wantsDepth": False,
             },
         }
@@ -76,7 +77,8 @@ def main() -> int:
             current_operator_context_inventory=runtime["currentOperatorContextInventory"],
             compact_self_map=compact_map,
         )
-        expect("operator_relationship" in (inferred_relationship_selection.get("primaryDomains") if isinstance(inferred_relationship_selection.get("primaryDomains"), list) else []), "selector should infer operator relationship from the compact self map when no direct interpretation is present", failures)
+        expect("operator_relationship" not in (inferred_relationship_selection.get("primaryDomains") if isinstance(inferred_relationship_selection.get("primaryDomains"), list) else []), "selector must not infer operator relationship from prompt text or compact-map token overlap without a structured carrier", failures)
+        expect(str(inferred_relationship_selection.get("controllerTruthQuerySubtype") or "") == "none", "selector must not infer operator-context subtype without a structured carrier", failures)
 
         mechanism_selection = introspection.build_self_introspection_selection(
             "how does the architect mind mechanism work in detail?",
@@ -93,8 +95,9 @@ def main() -> int:
             compact_self_map=compact_map,
         )
         expect("self_topology" in (mechanism_selection.get("primaryDomains") if isinstance(mechanism_selection.get("primaryDomains"), list) else []), "architect-mind mechanism prompt should select self_topology domain", failures)
-        expect(str(mechanism_selection.get("depthLevel") or "") in {"mechanism_detail", "structural_detail"}, "mechanism-oriented prompt should deepen beyond surface truth", failures)
-        expect(bool(mechanism_selection.get("needsDeeperMechanics")), "mechanism-oriented prompt should require deeper mechanics", failures)
+        expect(str(mechanism_selection.get("depthLevel") or "") == "structural_detail", "structured wantsDepth should deepen beyond surface truth", failures)
+        expect(not bool(mechanism_selection.get("needsDeeperMechanics")), "prompt text must not force deeper mechanics without a structured depth carrier", failures)
+        expect(str(mechanism_selection.get("recommendedBackvoiceMode") or "") == "none", "introspection must not derive Backvoice mode from prompt/family shortcuts", failures)
 
         evolution_selection = introspection.build_self_introspection_selection(
             "how should you evolve this part of yourself through cfc and hermes?",
@@ -103,16 +106,43 @@ def main() -> int:
                 "directTurnInterpretation": {
                     "controllerTruthFamilyClass": "self_update",
                     "interpretationClass": "self_update",
+                    "requiredDepthLevel": "self_evolution_detail",
                     "wantsDepth": True,
+                },
+                "mainCtlShadow": {
+                    "evidencePlan": {
+                        "consultDecision": {
+                            "consultDecision": "backvoice",
+                            "consultMode": "evolutionary",
+                            "consultReason": "Main/CTL requested an internal evolutionary advisory pass.",
+                        }
+                    }
                 },
             },
             workspace=workspace,
             current_operator_context_inventory=runtime["currentOperatorContextInventory"],
             compact_self_map=compact_map,
         )
-        expect(str(evolution_selection.get("depthLevel") or "") == "self_evolution_detail", "evolution prompt should select self_evolution_detail depth", failures)
-        expect("self_evolution" in (evolution_selection.get("secondaryDomains") if isinstance(evolution_selection.get("secondaryDomains"), list) else []), "evolution prompt should expose self_evolution as a secondary domain", failures)
-        expect(bool(evolution_selection.get("consultMayBeUseful")), "evolution prompt should allow bounded consult usefulness", failures)
+        expect(str(evolution_selection.get("depthLevel") or "") == "self_evolution_detail", "structured depth carrier should select self_evolution_detail depth", failures)
+        expect("self_evolution" in (evolution_selection.get("secondaryDomains") if isinstance(evolution_selection.get("secondaryDomains"), list) else []), "structured evolution depth should expose self_evolution as a secondary domain", failures)
+        expect(bool(evolution_selection.get("consultMayBeUseful")), "Main/CTL-requested consult should allow bounded consult usefulness", failures)
+        expect(str(evolution_selection.get("recommendedBackvoiceMode") or "") == "evolutionary", "Backvoice mode should come from Main/CTL planner state", failures)
+
+        name_meaning_selection = introspection.build_self_introspection_selection(
+            "what does your name mean in ancient sumer?",
+            {
+                **runtime,
+                "directTurnInterpretation": {
+                    "controllerTruthFamilyClass": "name_doctrine",
+                    "interpretationClass": "durable_semantic",
+                    "wantsDepth": False,
+                },
+            },
+            workspace=workspace,
+            current_operator_context_inventory=runtime["currentOperatorContextInventory"],
+            compact_self_map=compact_map,
+        )
+        expect(str(name_meaning_selection.get("recommendedBackvoiceMode") or "") == "none", "name-meaning prompts should not get a phrase-driven consult mode from introspection", failures)
 
     if failures:
         raise SystemExit("FAIL ctl_internal_self_introspection_selftest\n- " + "\n- ".join(failures))

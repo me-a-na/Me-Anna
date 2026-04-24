@@ -108,6 +108,7 @@
         "frameSource": { "type": "string" },
         "consultClass": { "type": "string" },
         "consultTarget": { "type": "string" },
+        "controllerTruthQuerySubtype": { "type": "string" },
         "requiredSubject": { "type": "string" },
         "requiredSurfaceClass": { "type": "string" },
         "requiredSurfaceId": { "type": "string" },

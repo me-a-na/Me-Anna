@@ -109,10 +109,11 @@ def _context_entry(
 ) -> dict[str, Any]:
     item = fact if isinstance(fact, dict) else {}
     fact_id = coerce_text(item.get("factId"))
+    summary_limit = 1200 if label in {"pending_operator_directive", "active_operator_directives", "runtime_policy_override"} else 320
     return {
         "available": bool(summary),
         "label": label,
-        "currentSummary": normalize_preview(summary, 320),
+        "currentSummary": normalize_preview(summary, summary_limit),
         "supportingFactIds": [fact_id] if fact_id else [],
         "sourceClass": coerce_text(item.get("sourceClass")) or source_class_fallback,
         "sourceSpeakerRole": coerce_text(item.get("sourceSpeakerRole")) or source_role_fallback,

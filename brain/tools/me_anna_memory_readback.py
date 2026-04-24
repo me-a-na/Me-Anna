@@ -136,11 +136,18 @@ def build_promoted_self_memory_readback(
     if not fact:
         return {"available": False, "readbackKind": kind}
     reply_text = me_anna_memory_promotion.promoted_fact_value(fact)
+    operator_context_readback = kind in {
+        "pending_operator_directive",
+        "active_operator_directives",
+        "runtime_policy_override",
+    }
+    reply_limit = 1200 if operator_context_readback else 500
+    summary_limit = 1200 if operator_context_readback else 320
     return {
         "available": bool(reply_text),
         "readbackKind": kind,
-        "replyText": normalize_preview(reply_text, 500),
-        "summary": normalize_preview(reply_text, 320),
+        "replyText": normalize_preview(reply_text, reply_limit),
+        "summary": normalize_preview(reply_text, summary_limit),
         "sourceClass": coerce_text(fact.get("sourceClass")),
         "sourceSpeakerRole": coerce_text(fact.get("sourceSpeakerRole")),
         "factItems": [fact],

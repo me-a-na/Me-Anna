@@ -141,6 +141,70 @@ def main() -> int:
         readback_kind="runtime_policy_override",
     )
     require("runtime:general" in str(runtime_policy.get("replyText") or ""), "controller runtime-policy readback should prefer promoted fact")
+    require(
+        me_anna_ctl_core.controller_truth_surface_known("current_operator_context"),
+        "current_operator_context must be accepted as a registered controller truth surface",
+    )
+    long_context_summary = "Active operator directives: " + " / ".join(
+        f"directive_{index}: keep controller truth bounded and explicit"
+        for index in range(1, 12)
+    )
+    preferred_context = me_anna_ctl_core.build_preferred_current_operator_context_answer(
+        {
+            "ordinaryTurnAnswerBinding": {
+                "answerBindingMode": "current_operator_context",
+                "boundCurrentFacts": [
+                    {
+                        "factType": "operator_context_fact",
+                        "entityId": "active_operator_directives_current",
+                        "entityLabel": "Active operator directives",
+                        "summary": long_context_summary,
+                        "factValueSummary": long_context_summary,
+                    }
+                ],
+            }
+        }
+    )
+    require(
+        "..." not in str(preferred_context.get("summary") or ""),
+        "preferred operator-context summaries must not be clipped into ellipsis residue",
+    )
+    long_promoted_runtime = {
+        "identityDoctrinePromotedFactsState": {
+            "available": True,
+            "facts": [
+                {
+                    "factId": "directive:active_summary_current",
+                    "promotionSlot": "directive:active_summary_current",
+                    "factClass": "directive_fact",
+                    "summary": long_context_summary,
+                    "value": long_context_summary,
+                    "sourceClass": "operator_directives_state",
+                    "sourceSpeakerRole": "operator",
+                    "current": True,
+                    "confidence": 0.99,
+                }
+            ],
+        },
+        "turnUnderstandingContract": {
+            "controllerTruthQuerySubtype": "active_operator_directive_query",
+            "answerSeed": {
+                "requiredSubtype": "active_operator_directive_query",
+                "requiredSurfaceClass": "current_operator_context",
+                "requiredSurfaceId": "active_operator_directives_current",
+            },
+        },
+    }
+    long_bound_facts = me_anna_ctl_core.bound_current_operator_context_facts(long_promoted_runtime)
+    require(long_bound_facts, "operator-context bound facts should materialize from promoted facts")
+    require(
+        "..." not in str(long_bound_facts[0].get("summary") or ""),
+        "operator-context bound fact summaries must not be clipped before surface assignment",
+    )
+    require(
+        "..." not in str(long_bound_facts[0].get("factValueSummary") or ""),
+        "operator-context bound fact value summaries must not be clipped before surface assignment",
+    )
 
     fallback_runtime = {
         "operatorRelationshipState": {
@@ -203,6 +267,41 @@ def main() -> int:
         readback_kind="operator_relationship",
     )
     require("Fallback controller relationship summary." in str(fallback_relationship.get("replyText") or ""), "controller relationship readback should fall back cleanly when no promoted fact exists")
+    parked_challenge_relationship = me_anna_ctl_core.build_operator_relationship_runtime(
+        {
+            "available": True,
+            "presenceState": "dormant",
+            "silenceClass": "challenge_parked",
+            "activeChallenge": {
+                "questionKey": "challenge-parked",
+                "summary": "A high-risk clarification is parked.",
+                "shouldPause": True,
+                "nextEligibleAt": "2099-01-01T00:00:00Z",
+            },
+        },
+        {},
+        {},
+        {
+            "operatorRelationshipSummary": "Stale selfModel challenge text must not win.",
+        },
+    )
+    parked_incident = (
+        parked_challenge_relationship.get("activeIncident")
+        if isinstance(parked_challenge_relationship.get("activeIncident"), dict)
+        else {}
+    )
+    require(
+        parked_incident.get("primaryForRelationshipSummary") is False,
+        "parked challenge should remain incident evidence, not primary relationship summary",
+    )
+    require(
+        "parked" not in str(parked_challenge_relationship.get("summary") or "").lower(),
+        "parked challenge residue must not become the promoted operator relationship summary",
+    )
+    require(
+        "repairing" in str(parked_challenge_relationship.get("summary") or "").lower(),
+        "parked challenge should still keep the relationship posture in bounded repair",
+    )
 
     directive_lines = me_anna_ctl_core.render_operator_directive_context_lines(
         promoted_runtime,

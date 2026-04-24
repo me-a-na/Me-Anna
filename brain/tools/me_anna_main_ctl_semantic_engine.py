@@ -517,6 +517,7 @@ def evidence_plan_instructions() -> str:
             "If operator-history proof is needed, require sourceRole=operator and exclude assistant/controller/codex/internal sources.",
             "If no extra evidence is needed, evidenceRequests may be empty, but still fill initialUnderstanding and scope hints.",
             "Backvoice may be useful only if Main/CTL itself would want a bounded second opinion; do not make it the default owner.",
+            "If a bounded Backvoice consult would help, fill consultDecision with decision=backvoice and choose one consultMode grounded in the turn.",
         ]
     )
 
@@ -551,14 +552,14 @@ def build_main_ctl_shadow_prompt(*, instructions: str, context_pack: dict[str, A
             '{"semanticOwner":"main_ctl","initialUnderstanding":'
             '{"primaryQuestion":"","secondaryQuestionParts":[],"likelyFamilies":[],"uncertainty":0.0},'
             '"evidenceRequests":[{"requestId":"","intent":"","whyNeeded":"","query":"","semanticQuery":"","allowedSources":[],"requiredSourceRoles":[],"excludedSourceRoles":[],"requiredForCommit":true,"optionalForVisibleAnswer":false,"maxResults":12}],'
-            '"visibleAnswerScopeHint":"","backvoiceMayBeUseful":false,"backvoiceReasonIfUseful":""}'
+            '"visibleAnswerScopeHint":"","backvoiceMayBeUseful":false,"backvoiceReasonIfUseful":"","consultDecision":{"consultDecision":"none","consultMode":"none","consultReason":"","consultQuestion":"","maxConsults":0,"timeoutSeconds":0}}'
         )
     elif schema_title == "MainCTLDecision" or schema_title == "ME-ANNA Main CTL Semantic Draft":
         shape_brief = (
             '{"semanticOwner":"main_ctl","inventoryId":"","primaryQuestion":"","secondaryQuestionParts":[],"semanticFamily":"",'
             '"controllerTruthQuerySubtype":"none","requiredSurfaceClass":"",'
             '"requiredSurfaces":[],"requiredFactsForAnswer":[],"supportingFacts":[],"relatedButOptionalFacts":[],"excludedFacts":[],"ambiguities":[],"unresolvedRequiredEvidence":[],"answerScope":"",'
-            '"forbiddenDrift":[],"styleObligations":[],"frameBinding":{},"sourceClaimLaw":{},"consultDecision":{"consultDecision":"none","consultReason":"","consultQuestion":"","maxConsults":0,"timeoutSeconds":0},'
+            '"forbiddenDrift":[],"styleObligations":[],"frameBinding":{},"sourceClaimLaw":{},"consultDecision":{"consultDecision":"none","consultMode":"none","consultReason":"","consultQuestion":"","maxConsults":0,"timeoutSeconds":0},'
             '"provisionalAnswerContract":{},"answerClaimLedger":[],"candidateVisibleAnswer":""}'
         )
     else:
@@ -895,6 +896,7 @@ def normalize_evidence_plan(value: Any) -> dict[str, Any]:
                 "maxResults": max(1, min(50, coerce_int(raw.get("maxResults"), 12))),
             }
         )
+    consult_decision = item.get("consultDecision") if isinstance(item.get("consultDecision"), dict) else {}
     return {
         "semanticOwner": coerce_text(item.get("semanticOwner")) or "main_ctl",
         "initialUnderstanding": item.get("initialUnderstanding") if isinstance(item.get("initialUnderstanding"), dict) else {
@@ -907,6 +909,14 @@ def normalize_evidence_plan(value: Any) -> dict[str, Any]:
         "visibleAnswerScopeHint": coerce_text(item.get("visibleAnswerScopeHint")),
         "backvoiceMayBeUseful": bool(item.get("backvoiceMayBeUseful")),
         "backvoiceReasonIfUseful": coerce_text(item.get("backvoiceReasonIfUseful")),
+        "consultDecision": {
+            "consultDecision": coerce_text(consult_decision.get("consultDecision")) or ("backvoice" if bool(item.get("backvoiceMayBeUseful")) else "none"),
+            "consultMode": coerce_text(consult_decision.get("consultMode")) or "none",
+            "consultReason": coerce_text(consult_decision.get("consultReason")) or coerce_text(item.get("backvoiceReasonIfUseful")),
+            "consultQuestion": coerce_text(consult_decision.get("consultQuestion")) or coerce_text(((item.get("initialUnderstanding") or {}) if isinstance(item.get("initialUnderstanding"), dict) else {}).get("primaryQuestion")),
+            "maxConsults": max(0, min(3, coerce_int(consult_decision.get("maxConsults"), 1 if bool(item.get("backvoiceMayBeUseful")) else 0))),
+            "timeoutSeconds": max(0, min(300, coerce_int(consult_decision.get("timeoutSeconds"), 90 if bool(item.get("backvoiceMayBeUseful")) else 0))),
+        },
     }
 
 
@@ -921,6 +931,14 @@ def call_main_ctl_evidence_planner(workspace: Path, base_deck: dict[str, Any]) -
     )
     payload = result.get("contractPayload") if isinstance(result.get("contractPayload"), dict) else {}
     evidence_plan = normalize_evidence_plan(payload)
+    if evidence_plan:
+        selection = base_deck.get("selfIntrospectionSelection") if isinstance(base_deck.get("selfIntrospectionSelection"), dict) else {}
+        consult_decision = evidence_plan.get("consultDecision") if isinstance(evidence_plan.get("consultDecision"), dict) else {}
+        if coerce_text(consult_decision.get("consultMode")) in {"", "none"}:
+            consult_decision["consultMode"] = coerce_text(selection.get("recommendedBackvoiceMode")) or "none"
+        if not coerce_text(consult_decision.get("consultReason")):
+            consult_decision["consultReason"] = coerce_text(selection.get("backvoiceMayBeUsefulReason")) or coerce_text(evidence_plan.get("backvoiceReasonIfUseful"))
+        evidence_plan["consultDecision"] = consult_decision
     schema_ok, schema_error = transport.validate_contract_payload(evidence_plan, schema) if evidence_plan else (False, "evidence plan missing")
     transport_failure_class = coerce_text(result.get("failureClass"))
     route_ok = transport_failure_class not in {"main_hidden_structured_route_unavailable", "main_hidden_structured_timeout", "main_hidden_structured_json_not_found"}
@@ -1381,7 +1399,11 @@ def resolve_evidence_plan(base_deck: dict[str, Any], evidence_plan: dict[str, An
             )
         )
 
-    facts: list[EvidenceFact] = []
+    facts: list[EvidenceFact] = [
+        *canonical_inventory_facts(base_deck),
+        *current_operator_context_inventory_facts(base_deck),
+        *compact_self_map_facts(base_deck),
+    ]
     excluded: list[EvidenceFact] = []
     unresolved: list[EvidenceRequest] = []
 
@@ -1476,8 +1498,85 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
     item["contextInventoryId"] = context_inventory_id
     semantic_family = coerce_text(item.get("semanticFamily"))
     selection = base_deck.get("selfIntrospectionSelection") if isinstance(base_deck.get("selfIntrospectionSelection"), dict) else {}
-    item["controllerTruthQuerySubtype"] = coerce_text(item.get("controllerTruthQuerySubtype")) or coerce_text(selection.get("controllerTruthQuerySubtype")) or "none"
+    item["controllerTruthQuerySubtype"] = coerce_text(item.get("controllerTruthQuerySubtype")) or "none"
     item["requiredSurfaceClass"] = coerce_text(item.get("requiredSurfaceClass")) or coerce_text(selection.get("requiredSurfaceClass"))
+    if item["requiredSurfaceClass"] == "current_operator_context":
+        semantic_family = "operator_context"
+        item["semanticFamily"] = semantic_family
+    if item["controllerTruthQuerySubtype"] == "none":
+        required_surface_id = coerce_text(item.get("requiredSurfaceId"))
+        if semantic_family == "operator_relationship" or item["requiredSurfaceClass"] == "current_operator_relationship":
+            item["controllerTruthQuerySubtype"] = "operator_relationship_query"
+        elif semantic_family == "operator_context" or item["requiredSurfaceClass"] == "current_operator_context":
+            frame_binding = item.get("frameBinding") if isinstance(item.get("frameBinding"), dict) else {}
+            fact_refs = [
+                coerce_text((ref.get("factId") or ref.get("id") or ref.get("ref")) if isinstance(ref, dict) else ref)
+                for values in (item.get("requiredFactsForAnswer"), item.get("supportingFacts"))
+                for ref in (values if isinstance(values, list) else [])
+                if coerce_text((ref.get("factId") or ref.get("id") or ref.get("ref")) if isinstance(ref, dict) else ref)
+            ]
+            first_slot_subtype = "none"
+            for ref in fact_refs:
+                if ":pendingCurrent:" in ref:
+                    first_slot_subtype = "pending_operator_directive_query"
+                    break
+                if ":activeSummaryCurrent:" in ref:
+                    first_slot_subtype = "active_operator_directive_query"
+                    break
+                if ":runtimePolicySummaryCurrent:" in ref:
+                    first_slot_subtype = "runtime_policy_override_query"
+                    break
+            if bool(frame_binding.get("boundToPendingDirective")):
+                item["controllerTruthQuerySubtype"] = "pending_operator_directive_query"
+            elif bool(frame_binding.get("boundToActiveDirective")):
+                item["controllerTruthQuerySubtype"] = "active_operator_directive_query"
+            elif bool(frame_binding.get("boundToRuntimePolicy")):
+                item["controllerTruthQuerySubtype"] = "runtime_policy_override_query"
+            elif first_slot_subtype != "none":
+                item["controllerTruthQuerySubtype"] = first_slot_subtype
+            else:
+                item["controllerTruthQuerySubtype"] = {
+                    "pending_operator_directive_current": "pending_operator_directive_query",
+                    "active_operator_directives_current": "active_operator_directive_query",
+                    "runtime_policy_override_current": "runtime_policy_override_query",
+                }.get(required_surface_id, "none")
+    if item["requiredSurfaceClass"] == "current_operator_context":
+        frame_binding = item.get("frameBinding") if isinstance(item.get("frameBinding"), dict) else {}
+        fact_refs = [
+            coerce_text((ref.get("factId") or ref.get("id") or ref.get("ref")) if isinstance(ref, dict) else ref)
+            for values in (item.get("requiredFactsForAnswer"), item.get("supportingFacts"))
+            for ref in (values if isinstance(values, list) else [])
+            if coerce_text((ref.get("factId") or ref.get("id") or ref.get("ref")) if isinstance(ref, dict) else ref)
+        ]
+        structured_slot_subtype = "none"
+        if bool(frame_binding.get("boundToPendingDirective")):
+            structured_slot_subtype = "pending_operator_directive_query"
+        elif bool(frame_binding.get("boundToActiveDirective")):
+            structured_slot_subtype = "active_operator_directive_query"
+        elif bool(frame_binding.get("boundToRuntimePolicy")):
+            structured_slot_subtype = "runtime_policy_override_query"
+        else:
+            for ref in fact_refs:
+                if ":pendingCurrent:" in ref:
+                    structured_slot_subtype = "pending_operator_directive_query"
+                    break
+                if ":activeSummaryCurrent:" in ref:
+                    structured_slot_subtype = "active_operator_directive_query"
+                    break
+                if ":runtimePolicySummaryCurrent:" in ref:
+                    structured_slot_subtype = "runtime_policy_override_query"
+                    break
+        if structured_slot_subtype != "none":
+            item["controllerTruthQuerySubtype"] = structured_slot_subtype
+    consult_decision = item.get("consultDecision") if isinstance(item.get("consultDecision"), dict) else {}
+    item["consultDecision"] = {
+        "consultDecision": coerce_text(consult_decision.get("consultDecision")) or "none",
+        "consultMode": coerce_text(consult_decision.get("consultMode")) or "none",
+        "consultReason": coerce_text(consult_decision.get("consultReason")),
+        "consultQuestion": coerce_text(consult_decision.get("consultQuestion")),
+        "maxConsults": max(0, min(3, coerce_int(consult_decision.get("maxConsults"), 0))),
+        "timeoutSeconds": max(0, min(300, coerce_int(consult_decision.get("timeoutSeconds"), 0))),
+    }
     deck = evidence_deck if isinstance(evidence_deck, EvidenceDeck) else EvidenceDeck(
         turn_id=coerce_text(base_deck.get("turnId")) or "",
         base_deck_ref=coerce_text(base_deck.get("turnId")) or "",

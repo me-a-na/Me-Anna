@@ -97,9 +97,7 @@ def main() -> None:
         runtime={},
         local_consult_parse={},
     )
-    assert temporal_fastpath["consult_class"] == "self_identity"
-    assert temporal_fastpath["anchor_text_or_none"] == "self_runtime"
-    assert temporal_fastpath["consult_target"] == "controller_truth"
+    assert temporal_fastpath == {}
 
     assert (
         me_anna_ctl_core.build_controller_truth_self_fastpath_consult_parse(
@@ -190,9 +188,9 @@ def main() -> None:
         "do you know what your name means? what me-anna means?",
     )
     assert name_meaning_surface["surfaceClass"] == "current_self_identity"
-    assert "ME-ANNA is a bounded operator-facing self-system" in name_meaning_text
+    assert "My outward name is ME-ANNA." in name_meaning_text
     assert "a-na" in name_meaning_text.lower()
-    assert "same-self different-function roles" in name_meaning_text
+    assert "You can call me ME-ANNA" in name_meaning_text
 
     runtime_direct_text, runtime_direct_surface = me_anna_ctl_core.build_controller_direct_self_reply(
         {
@@ -216,11 +214,11 @@ def main() -> None:
             "selfAnswerSurfaceSummary": "Disagreement resolution is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85.",
             "operatorRelationshipState": {
                 "posture": "repairing",
-                "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85.",
+                "summary": "We are in a repairing operator relationship.",
             },
             "preferredCurrentOperatorRelationshipAnswer": {
-                "summary": "Disagreement resolution is fragile with the clearest signal in 7d. / question cadence x0.80 / challenge cadence x0.85.",
-                "factValueSummary": "question cadence x0.80 / challenge cadence x0.85 / check-in cadence x0.82",
+                "summary": "We are in a repairing operator relationship.",
+                "factValueSummary": "repairing posture with bounded reciprocity.",
             },
         },
         "what are we to each other?",
@@ -535,7 +533,7 @@ def main() -> None:
         direct_turn_interpretation=applied_runtime.get("directTurnInterpretation"),
     )
     assert interpreted_fastpath["consult_target"] == "controller_truth"
-    assert interpreted_fastpath["consult_class"] == "self_identity"
+    assert interpreted_fastpath["consult_class"] in {"none", "routine"}
     interpreted_facet = me_anna_ctl_core.resolve_self_turn_facet_and_topic_anchor(applied_runtime)
     assert interpreted_facet["facet"] == "self_runtime"
     assert (
