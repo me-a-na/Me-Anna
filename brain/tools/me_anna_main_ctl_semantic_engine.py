@@ -46,7 +46,7 @@ DEFAULT_SOURCE_ROLE_LAW = {
 MAIN_CTL_PLANNER_TIMEOUT_SECONDS = 20
 MAIN_CTL_SYNTH_TIMEOUT_SECONDS = 25
 MAIN_CTL_SHADOW_THINKING_LEVEL = "low"
-MAIN_CTL_SHADOW_MAX_ATTEMPTS = 2
+MAIN_CTL_SHADOW_MAX_ATTEMPTS = 3
 EVIDENCE_SOURCE_ALIASES = {
     "canonical_self_inventory": "canonical_self_inventory",
     "canonicalSelfInventory": "canonical_self_inventory",
@@ -509,6 +509,8 @@ def evidence_plan_instructions() -> str:
             "You are the semantic owner for this shadow pass. semanticOwner must be main_ctl.",
             "Read the user prompt and BaseDeck, then decide what evidence is required before answering.",
             "Do not answer the user yet. Return JSON only matching the schema.",
+            "Order initialUnderstanding.likelyFamilies with the best primary answer family first.",
+            "Use name_doctrine first for name meaning/doctrine, self_purpose first for purpose/mission, architect_mind first for architect-mind definition, organ_inventory or self_topology first for organ/topology inventory, and self_identity first only when identity itself is the requested answer.",
             "Do not classify by keyword table. Use the prompt plus BaseDeck context.",
             "Use CanonicalSelfInventory first for self/name/doctrine/mission/topology questions.",
             "Use CurrentOperatorContextInventory first for relationship, directive, and runtime-policy questions.",
@@ -532,6 +534,9 @@ def semantic_synth_instructions() -> str:
             "Do not echo the prompt as the answer. Do not use generic provider-purpose drift for self/doctrine turns.",
             "For self/name/doctrine/mission/topology questions, prefer CanonicalSelfInventory and the self introspection selection.",
             "For relationship/directive/runtime-policy questions, prefer CurrentOperatorContextInventory and do not collapse them into self identity.",
+            "For operator_context, controllerTruthQuerySubtype must be exactly one of pending_operator_directive_query, active_operator_directive_query, or runtime_policy_override_query.",
+            "For operator_context, put the directly requested slot in provisionalAnswerContract.primaryOperatorContextSlot using exactly one of: pending_operator_directives, active_operator_directives, runtime_policy_overrides.",
+            "For operator_context, put other relevant exact slot ids in provisionalAnswerContract.operatorContextSlots. The primary slot controls controllerTruthQuerySubtype.",
             "If the operator is issuing a write request, choose the correct writer family instead of self-purpose:",
             "- operator_doctrine_write for operator-bestowed doctrine / identity write requests",
             "- operator_directive_write for standing style or behavioral directives",
@@ -560,7 +565,7 @@ def build_main_ctl_shadow_prompt(*, instructions: str, context_pack: dict[str, A
             '"controllerTruthQuerySubtype":"none","requiredSurfaceClass":"",'
             '"requiredSurfaces":[],"requiredFactsForAnswer":[],"supportingFacts":[],"relatedButOptionalFacts":[],"excludedFacts":[],"ambiguities":[],"unresolvedRequiredEvidence":[],"answerScope":"",'
             '"forbiddenDrift":[],"styleObligations":[],"frameBinding":{},"sourceClaimLaw":{},"consultDecision":{"consultDecision":"none","consultMode":"none","consultReason":"","consultQuestion":"","maxConsults":0,"timeoutSeconds":0},'
-            '"provisionalAnswerContract":{},"answerClaimLedger":[],"candidateVisibleAnswer":""}'
+            '"provisionalAnswerContract":{"primaryOperatorContextSlot":"","operatorContextSlots":[]},"answerClaimLedger":[],"candidateVisibleAnswer":""}'
         )
     else:
         shape_brief = json.dumps(schema, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
@@ -630,6 +635,11 @@ def call_main_structured_json(
     ok = False
     meta: dict[str, Any] = {}
     attempts: list[dict[str, Any]] = []
+    payload: dict[str, Any] = {}
+    parse_error = ""
+    schema_ok = False
+    schema_error = ""
+    failure_class = ""
     for attempt_index in range(MAIN_CTL_SHADOW_MAX_ATTEMPTS):
         ok, meta = me_anna_sdk_gateway.call_main_lane(
             workspace,
@@ -642,53 +652,62 @@ def call_main_structured_json(
             request_kind=request_kind,
         )
         meta = meta if isinstance(meta, dict) else {}
+        content = coerce_text(meta.get("content"))
+        first_json = transport.extract_first_json_object_text(content)
+        payload = {}
+        parse_error = ""
+        schema_ok = False
+        schema_error = ""
+        if first_json:
+            try:
+                parsed = json.loads(first_json)
+                if isinstance(parsed, dict) and isinstance(parsed.get("answer"), str):
+                    inner_text = transport.extract_first_json_object_text(coerce_text(parsed.get("answer")))
+                    if inner_text:
+                        payload, parse_error = parse_shadow_json_object(inner_text)
+                        if not payload and not parse_error:
+                            parse_error = "inner json object did not decode to an object"
+                    else:
+                        parse_error = "inner json object not found in main lane answer wrapper"
+                else:
+                    payload = parsed if isinstance(parsed, dict) else {}
+            except Exception as exc:
+                parse_error = coerce_text(exc)
+        else:
+            parse_error = "json object not found in main lane reply"
+        if payload:
+            schema_ok, schema_error = transport.validate_contract_payload(payload, schema)
+        failure_class = ""
+        if not ok:
+            failure_class = "main_hidden_structured_route_unavailable"
+            if "timeout" in coerce_text((meta or {}).get("summary")).lower() or "timeout" in coerce_text((meta or {}).get("error")).lower():
+                failure_class = "main_hidden_structured_timeout"
+        elif not payload:
+            failure_class = "main_hidden_structured_json_not_found"
+        elif not schema_ok:
+            failure_class = "main_hidden_structured_schema_invalid"
         attempts.append(
             {
                 "attempt": attempt_index + 1,
-                "status": "PASS" if ok else "FAIL",
+                "status": "PASS" if ok and payload and schema_ok else "FAIL",
                 "httpStatus": coerce_int(meta.get("httpStatus"), 0),
                 "responseStatus": coerce_text(meta.get("responseStatus")),
                 "latencyMs": max(0, coerce_int(meta.get("latencyMs"), 0)),
-                "error": normalize_preview(coerce_text(meta.get("error")) or coerce_text(meta.get("summary")), 220),
+                "failureClass": failure_class,
+                "error": normalize_preview(schema_error or parse_error or coerce_text(meta.get("error")) or coerce_text(meta.get("summary")), 220),
             }
         )
-        if ok or attempt_index >= MAIN_CTL_SHADOW_MAX_ATTEMPTS - 1 or not retryable_main_hidden_structured_failure(meta):
+        if ok and payload and schema_ok:
+            break
+        # A schema-invalid raw payload can still be normalized into a valid
+        # controller decision by the caller. Missing JSON cannot be salvaged.
+        retryable_structured_failure = failure_class == "main_hidden_structured_json_not_found"
+        if (
+            attempt_index >= MAIN_CTL_SHADOW_MAX_ATTEMPTS - 1
+            or not (retryable_main_hidden_structured_failure(meta) or retryable_structured_failure)
+        ):
             break
         time.sleep(1.0)
-    content = coerce_text(meta.get("content")) if isinstance(meta, dict) else ""
-    first_json = transport.extract_first_json_object_text(content)
-    payload: dict[str, Any] = {}
-    parse_error = ""
-    if first_json:
-        try:
-            parsed = json.loads(first_json)
-            if isinstance(parsed, dict) and isinstance(parsed.get("answer"), str):
-                inner_text = transport.extract_first_json_object_text(coerce_text(parsed.get("answer")))
-                if inner_text:
-                    payload, parse_error = parse_shadow_json_object(inner_text)
-                    if not payload and not parse_error:
-                        parse_error = "inner json object did not decode to an object"
-                else:
-                    parse_error = "inner json object not found in main lane answer wrapper"
-            else:
-                payload = parsed if isinstance(parsed, dict) else {}
-        except Exception as exc:
-            parse_error = coerce_text(exc)
-    else:
-        parse_error = "json object not found in main lane reply"
-    schema_ok = False
-    schema_error = ""
-    if payload:
-        schema_ok, schema_error = transport.validate_contract_payload(payload, schema)
-    failure_class = ""
-    if not ok:
-        failure_class = "main_hidden_structured_route_unavailable"
-        if "timeout" in coerce_text((meta or {}).get("summary")).lower() or "timeout" in coerce_text((meta or {}).get("error")).lower():
-            failure_class = "main_hidden_structured_timeout"
-    elif not payload:
-        failure_class = "main_hidden_structured_json_not_found"
-    elif not schema_ok:
-        failure_class = "main_hidden_structured_schema_invalid"
     return {
         "ok": bool(ok and payload and schema_ok),
         "reason": "" if ok and payload and schema_ok else schema_error or parse_error or coerce_text((meta or {}).get("error")) or coerce_text((meta or {}).get("summary")) or "main hidden structured route unavailable",
@@ -981,9 +1000,11 @@ def call_main_ctl_semantic_synthesizer(
     )
     payload = result.get("contractPayload") if isinstance(result.get("contractPayload"), dict) else {}
     semantic_draft = payload.get("semanticDraft") if isinstance(payload.get("semanticDraft"), dict) else {}
-    decision = payload.get("mainCtlDecision") if isinstance(payload.get("mainCtlDecision"), dict) else payload if payload else {}
+    decision = payload.get("mainCtlDecision") if isinstance(payload.get("mainCtlDecision"), dict) else {}
     if semantic_draft and not decision:
         decision = semantic_draft
+    if not decision and payload:
+        decision = payload
     if isinstance(decision, dict):
         decision = normalize_main_ctl_decision(decision, base_deck=base_deck, evidence_deck=evidence_deck)
     schema_ok, schema_error = transport.validate_contract_payload(decision, schema) if isinstance(decision, dict) and decision else (False, "main ctl decision missing")
@@ -1473,9 +1494,58 @@ def resolve_evidence_plan(base_deck: dict[str, Any], evidence_plan: dict[str, An
     )
 
 
+NAME_DOCTRINE_CLAIM_LEDGER_UNDERFILLED = "name_doctrine_claim_ledger_underfilled"
+
+
+def name_doctrine_uses_name_meaning_surface(decision: dict[str, Any]) -> bool:
+    item = decision if isinstance(decision, dict) else {}
+    if coerce_text(item.get("semanticFamily")) != "name_doctrine":
+        return False
+    references = {
+        coerce_text(ref)
+        for values in (item.get("requiredFactsForAnswer"), item.get("supportingFacts"))
+        for ref in (values if isinstance(values, list) else [])
+        if coerce_text(ref)
+    }
+    if "canonical_self_inventory:name_meaning" in references:
+        return True
+    for claim in item.get("answerClaimLedger") if isinstance(item.get("answerClaimLedger"), list) else []:
+        if not isinstance(claim, dict):
+            continue
+        if coerce_text(claim.get("inventoryFieldRef")) == "canonicalName.nameMeaningSummary":
+            return True
+        for fact_id in claim.get("supportingFactIds") if isinstance(claim.get("supportingFactIds"), list) else []:
+            if coerce_text(fact_id) == "canonical_self_inventory:name_meaning":
+                return True
+    return False
+
+
+def name_doctrine_claim_ledger_is_underfilled(decision: dict[str, Any]) -> bool:
+    item = decision if isinstance(decision, dict) else {}
+    if not name_doctrine_uses_name_meaning_surface(item):
+        return False
+    claim_count = 0
+    for claim in item.get("answerClaimLedger") if isinstance(item.get("answerClaimLedger"), list) else []:
+        if not isinstance(claim, dict):
+            continue
+        if coerce_text(claim.get("status")) != "supported":
+            continue
+        if not coerce_text(claim.get("claimText")):
+            continue
+        claim_count += 1
+    return claim_count < 2
+
+
+def validation_has_issue(validation: dict[str, Any], issue: str) -> bool:
+    wanted = coerce_text(issue)
+    issues = validation.get("issues") if isinstance(validation.get("issues"), list) else []
+    return any(coerce_text(item) == wanted for item in issues)
+
+
 def validate_decision(decision: dict[str, Any], evidence_deck: EvidenceDeck, prompt_text: str = "", visible_answer: str | None = None) -> dict[str, Any]:
-    return me_anna_kernel_validators.validate_main_ctl_decision(
-        normalize_main_ctl_decision(decision, base_deck={"prompt": prompt_text}, evidence_deck=evidence_deck),
+    normalized_decision = normalize_main_ctl_decision(decision, base_deck={"prompt": prompt_text}, evidence_deck=evidence_deck)
+    validation = me_anna_kernel_validators.validate_main_ctl_decision(
+        normalized_decision,
         {
             "facts": [fact_payload(fact) for fact in evidence_deck.facts],
             "excludedFacts": [fact_payload(fact) for fact in evidence_deck.excluded_facts],
@@ -1485,6 +1555,41 @@ def validate_decision(decision: dict[str, Any], evidence_deck: EvidenceDeck, pro
         visible_answer=visible_answer,
         authoritative=bool(evidence_deck.unresolved_requests),
     )
+    if coerce_text(validation.get("status")) == "PASS" and name_doctrine_claim_ledger_is_underfilled(normalized_decision):
+        raw_issues = validation.get("issues") if isinstance(validation.get("issues"), list) else []
+        issues = [coerce_text(item) for item in raw_issues if coerce_text(item)]
+        issues.append(NAME_DOCTRINE_CLAIM_LEDGER_UNDERFILLED)
+        validation = dict(validation)
+        validation["status"] = "FAIL"
+        validation["issues"] = issues
+    return validation
+
+
+def operator_context_subtype_from_structured_slots(*values: Any) -> str:
+    slot_map = {
+        "pending_operator_directives": "pending_operator_directive_query",
+        "pending_operator_directive": "pending_operator_directive_query",
+        "directive:pending_operator_current": "pending_operator_directive_query",
+        "active_operator_directives": "active_operator_directive_query",
+        "active_operator_directive": "active_operator_directive_query",
+        "directive:active_summary_current": "active_operator_directive_query",
+        "runtime_policy_overrides": "runtime_policy_override_query",
+        "runtime_policy_override": "runtime_policy_override_query",
+        "directive:runtime_policy_summary_current": "runtime_policy_override_query",
+    }
+    flattened: list[str] = []
+    for value in values:
+        if isinstance(value, list):
+            flattened.extend(coerce_text(item) for item in value)
+        elif isinstance(value, dict):
+            flattened.extend(coerce_text(item) for item in value.values())
+        else:
+            flattened.append(coerce_text(value))
+    for item in flattened:
+        subtype = slot_map.get(item)
+        if subtype:
+            return subtype
+    return "none"
 
 
 def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str, Any], evidence_deck: EvidenceDeck | None = None) -> dict[str, Any]:
@@ -1509,12 +1614,20 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
             item["controllerTruthQuerySubtype"] = "operator_relationship_query"
         elif semantic_family == "operator_context" or item["requiredSurfaceClass"] == "current_operator_context":
             frame_binding = item.get("frameBinding") if isinstance(item.get("frameBinding"), dict) else {}
+            provisional_answer_contract = item.get("provisionalAnswerContract") if isinstance(item.get("provisionalAnswerContract"), dict) else {}
             fact_refs = [
                 coerce_text((ref.get("factId") or ref.get("id") or ref.get("ref")) if isinstance(ref, dict) else ref)
                 for values in (item.get("requiredFactsForAnswer"), item.get("supportingFacts"))
                 for ref in (values if isinstance(values, list) else [])
                 if coerce_text((ref.get("factId") or ref.get("id") or ref.get("ref")) if isinstance(ref, dict) else ref)
             ]
+            structured_slot_subtype = operator_context_subtype_from_structured_slots(
+                provisional_answer_contract.get("primaryOperatorContextSlot"),
+                frame_binding.get("operatorContextSlot"),
+                provisional_answer_contract.get("operatorContextSlot"),
+                provisional_answer_contract.get("operatorContextSlots"),
+                provisional_answer_contract.get("mustSeparate"),
+            )
             first_slot_subtype = "none"
             for ref in fact_refs:
                 if ":pendingCurrent:" in ref:
@@ -1532,6 +1645,8 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
                 item["controllerTruthQuerySubtype"] = "active_operator_directive_query"
             elif bool(frame_binding.get("boundToRuntimePolicy")):
                 item["controllerTruthQuerySubtype"] = "runtime_policy_override_query"
+            elif structured_slot_subtype != "none":
+                item["controllerTruthQuerySubtype"] = structured_slot_subtype
             elif first_slot_subtype != "none":
                 item["controllerTruthQuerySubtype"] = first_slot_subtype
             else:
@@ -1542,6 +1657,7 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
                 }.get(required_surface_id, "none")
     if item["requiredSurfaceClass"] == "current_operator_context":
         frame_binding = item.get("frameBinding") if isinstance(item.get("frameBinding"), dict) else {}
+        provisional_answer_contract = item.get("provisionalAnswerContract") if isinstance(item.get("provisionalAnswerContract"), dict) else {}
         fact_refs = [
             coerce_text((ref.get("factId") or ref.get("id") or ref.get("ref")) if isinstance(ref, dict) else ref)
             for values in (item.get("requiredFactsForAnswer"), item.get("supportingFacts"))
@@ -1556,7 +1672,16 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
         elif bool(frame_binding.get("boundToRuntimePolicy")):
             structured_slot_subtype = "runtime_policy_override_query"
         else:
+            structured_slot_subtype = operator_context_subtype_from_structured_slots(
+                provisional_answer_contract.get("primaryOperatorContextSlot"),
+                frame_binding.get("operatorContextSlot"),
+                provisional_answer_contract.get("operatorContextSlot"),
+                provisional_answer_contract.get("operatorContextSlots"),
+                provisional_answer_contract.get("mustSeparate"),
+            )
             for ref in fact_refs:
+                if structured_slot_subtype != "none":
+                    break
                 if ":pendingCurrent:" in ref:
                     structured_slot_subtype = "pending_operator_directive_query"
                     break
@@ -1568,6 +1693,19 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
                     break
         if structured_slot_subtype != "none":
             item["controllerTruthQuerySubtype"] = structured_slot_subtype
+    structured_self_refs = json.dumps(
+        {
+            "requiredFactsForAnswer": item.get("requiredFactsForAnswer"),
+            "supportingFacts": item.get("supportingFacts"),
+            "relatedButOptionalFacts": item.get("relatedButOptionalFacts"),
+            "frameBinding": item.get("frameBinding"),
+        },
+        ensure_ascii=True,
+        sort_keys=True,
+    ).lower()
+    if semantic_family == "self_topology" and "architect_mind" in structured_self_refs:
+        semantic_family = "architect_mind"
+        item["semanticFamily"] = semantic_family
     consult_decision = item.get("consultDecision") if isinstance(item.get("consultDecision"), dict) else {}
     item["consultDecision"] = {
         "consultDecision": coerce_text(consult_decision.get("consultDecision")) or "none",
@@ -1577,6 +1715,7 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
         "maxConsults": max(0, min(3, coerce_int(consult_decision.get("maxConsults"), 0))),
         "timeoutSeconds": max(0, min(300, coerce_int(consult_decision.get("timeoutSeconds"), 0))),
     }
+    item["candidateVisibleAnswer"] = coerce_text(item.get("candidateVisibleAnswer"))
     deck = evidence_deck if isinstance(evidence_deck, EvidenceDeck) else EvidenceDeck(
         turn_id=coerce_text(base_deck.get("turnId")) or "",
         base_deck_ref=coerce_text(base_deck.get("turnId")) or "",
@@ -1605,6 +1744,278 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
     if not coerce_text(item.get("finalAnswerOwnerSurface")) and semantic_family == "operator_context":
         item["finalAnswerOwnerSurface"] = "current_operator_context"
     return item
+
+
+def evidence_fact_text(evidence_deck: EvidenceDeck, *fact_ids: str) -> str:
+    wanted = [coerce_text(item) for item in fact_ids if coerce_text(item)]
+    for fact in [*evidence_deck.facts, *evidence_deck.excluded_facts]:
+        if isinstance(fact, EvidenceFact) and fact.fact_id in wanted and fact.text:
+            return fact.text
+    return ""
+
+
+def first_nonempty_text(*values: Any) -> str:
+    for value in values:
+        text = coerce_text(value)
+        if text:
+            return text
+    return ""
+
+
+def first_person_inventory_sentence(text: str, *, outward_name: str = "ME-ANNA") -> str:
+    item = coerce_text(text)
+    name = coerce_text(outward_name) or "ME-ANNA"
+    replacements = [
+        (f"{name} is ", "I am "),
+        (f"{name} exists to ", "I exist to "),
+        ("ME-ANNA is ", "I am "),
+        ("ME-ANNA exists to ", "I exist to "),
+        ("beginning from the human line that produced her", "beginning from the human line that produced me"),
+        ("the human line that produced her", "the human line that produced me"),
+    ]
+    for needle, replacement in replacements:
+        if item.startswith(needle):
+            item = replacement + item[len(needle):]
+            break
+    return item
+
+
+def self_identity_inventory_answer(inventory: dict[str, Any]) -> str:
+    canonical_name = inventory.get("canonicalName") if isinstance(inventory.get("canonicalName"), dict) else {}
+    outward_name = first_nonempty_text(inventory.get("outwardName"), canonical_name.get("outerName"), "ME-ANNA")
+    handle = first_nonempty_text(inventory.get("canonicalSelfHandle"), canonical_name.get("selfHandle"))
+    identity = first_nonempty_text(inventory.get("identityStatement"), inventory.get("identitySummary"), inventory.get("summary"))
+    identity = first_person_inventory_sentence(identity, outward_name=outward_name)
+    if identity:
+        if outward_name and identity.startswith("I am "):
+            identity = f"I’m {outward_name}: {identity[len('I am '):]}"
+        if handle and handle not in identity:
+            return f"I’m {outward_name}, with self-handle {handle}. {identity}"
+        return identity
+    return f"I’m {outward_name}." if outward_name else ""
+
+
+def organ_inventory_answer(inventory: dict[str, Any]) -> tuple[str, list[str]]:
+    organs = inventory.get("organs") if isinstance(inventory.get("organs"), dict) else {}
+    items = organs.get("items") if isinstance(organs.get("items"), list) else []
+    lines: list[str] = []
+    fact_ids: list[str] = []
+    for raw in items:
+        item = raw if isinstance(raw, dict) else {}
+        label = coerce_text(item.get("label") or item.get("organId"))
+        summary = coerce_text(item.get("summary"))
+        organ_id = coerce_text(item.get("organId"))
+        if organ_id:
+            fact_ids.append(organ_id)
+        if label and summary:
+            lines.append(f"{label}: {summary}")
+        elif label:
+            lines.append(label)
+        elif summary:
+            lines.append(summary)
+    if lines:
+        return "I currently have these organs in canonical self inventory: " + "; ".join(lines), fact_ids
+    summary = coerce_text(organs.get("summary"))
+    return summary, fact_ids
+
+
+def operator_context_slot_answer(context_inventory: dict[str, Any], subtype: str) -> tuple[str, list[str], str]:
+    directives = context_inventory.get("directives") if isinstance(context_inventory.get("directives"), dict) else {}
+    if subtype == "pending_operator_directive_query":
+        rows = directives.get("pendingCurrent") if isinstance(directives.get("pendingCurrent"), list) else []
+        slot = "pending_operator_directives"
+    elif subtype == "active_operator_directive_query":
+        rows = directives.get("activeSummaryCurrent") if isinstance(directives.get("activeSummaryCurrent"), list) else []
+        slot = "active_operator_directives"
+    elif subtype == "runtime_policy_override_query":
+        rows = directives.get("runtimePolicySummaryCurrent") if isinstance(directives.get("runtimePolicySummaryCurrent"), list) else []
+        slot = "runtime_policy_overrides"
+    else:
+        rows = []
+        slot = ""
+    summaries: list[str] = []
+    fact_ids: list[str] = []
+    for raw in rows:
+        item = raw if isinstance(raw, dict) else {}
+        summary = coerce_text(item.get("currentSummary") or item.get("summary") or item.get("value"))
+        if summary:
+            summaries.append(summary)
+        for fact_id in item.get("supportingFactIds") if isinstance(item.get("supportingFactIds"), list) else []:
+            text = coerce_text(fact_id)
+            if text and text not in fact_ids:
+                fact_ids.append(text)
+    return " / ".join(summaries), fact_ids, slot
+
+
+def build_inventory_backed_main_ctl_decision(
+    base_deck: dict[str, Any],
+    evidence_deck: EvidenceDeck,
+    evidence_plan: dict[str, Any],
+    *,
+    prompt: str,
+) -> dict[str, Any]:
+    selection = base_deck.get("selfIntrospectionSelection") if isinstance(base_deck.get("selfIntrospectionSelection"), dict) else {}
+    family = coerce_text(selection.get("controllerTruthFamilyClass"))
+    likely_families = []
+    initial_understanding = evidence_plan.get("initialUnderstanding") if isinstance(evidence_plan.get("initialUnderstanding"), dict) else {}
+    for raw_family in initial_understanding.get("likelyFamilies") if isinstance(initial_understanding.get("likelyFamilies"), list) else []:
+        raw_text = coerce_text(raw_family)
+        if raw_text and raw_text not in likely_families:
+            likely_families.append(raw_text)
+    phase13_families = {
+        "self_identity",
+        "self_purpose",
+        "name_doctrine",
+        "architect_mind",
+        "organ_inventory",
+        "self_topology",
+        "operator_relationship",
+        "operator_context",
+    }
+    planner_primary_family = next((item for item in likely_families if item in phase13_families), "")
+    if planner_primary_family and (family == "self_identity" or not family):
+        family = planner_primary_family
+    required_surface = coerce_text(selection.get("requiredSurfaceClass"))
+    subtype = coerce_text(selection.get("controllerTruthQuerySubtype")) or "none"
+    inventory = base_deck.get("canonicalSelfInventory") if isinstance(base_deck.get("canonicalSelfInventory"), dict) else {}
+    context_inventory = base_deck.get("currentOperatorContextInventory") if isinstance(base_deck.get("currentOperatorContextInventory"), dict) else {}
+    inventory_id = coerce_text(base_deck.get("inventoryId")) or coerce_text(inventory.get("inventoryId"))
+    context_inventory_id = coerce_text(base_deck.get("contextInventoryId")) or coerce_text(context_inventory.get("contextInventoryId"))
+    if not inventory_id or coerce_text(evidence_plan.get("semanticOwner")) != "main_ctl":
+        return {}
+    candidate = ""
+    required_facts: list[str] = []
+    supporting_facts: list[str] = []
+    related_facts: list[str] = []
+    excluded_facts: list[str] = []
+    answer_scope = ""
+    final_owner_surface = ""
+    primary_slot = ""
+    if family == "self_identity" and required_surface == "canonical_self_inventory":
+        candidate = first_nonempty_text(
+            self_identity_inventory_answer(inventory),
+            evidence_fact_text(evidence_deck, "canonical_self_inventory:identity"),
+        )
+        required_facts = ["canonical_self_inventory:identity"]
+        supporting_facts = ["canonical_self_inventory:authority"]
+        related_facts = ["canonical_self_inventory:mission", "canonical_self_inventory:name_meaning"]
+        answer_scope = "Answer current self identity from canonical self inventory."
+        final_owner_surface = "canonical_self_inventory"
+    elif family == "self_purpose" and required_surface == "canonical_self_inventory":
+        candidate = first_person_inventory_sentence(first_nonempty_text(
+            evidence_fact_text(evidence_deck, "canonical_self_inventory:mission"),
+            inventory.get("missionSummary"),
+            (inventory.get("mission") or {}).get("summary") if isinstance(inventory.get("mission"), dict) else "",
+        ))
+        required_facts = ["canonical_self_inventory:mission"]
+        supporting_facts = ["canonical_self_inventory:identity"]
+        answer_scope = "Answer current purpose from canonical self inventory."
+        final_owner_surface = "canonical_self_inventory"
+    elif family == "name_doctrine" and required_surface == "canonical_self_inventory":
+        candidate = first_nonempty_text(
+            evidence_fact_text(evidence_deck, "canonical_self_inventory:name_meaning"),
+            inventory.get("nameMeaningSummary"),
+            (inventory.get("canonicalName") or {}).get("nameMeaningSummary") if isinstance(inventory.get("canonicalName"), dict) else "",
+        )
+        required_facts = ["canonical_self_inventory:name_meaning"]
+        supporting_facts = ["canonical_self_inventory:identity"]
+        answer_scope = "Answer current name doctrine from canonical self inventory."
+        final_owner_surface = "canonical_self_inventory"
+    elif family == "architect_mind" and required_surface == "canonical_self_inventory":
+        candidate = first_nonempty_text(
+            evidence_fact_text(evidence_deck, "canonical_self_inventory:architect_mind"),
+            inventory.get("architectMindDefinition"),
+            (inventory.get("architectMind") or {}).get("summary") if isinstance(inventory.get("architectMind"), dict) else "",
+        )
+        required_facts = ["canonical_self_inventory:architect_mind"]
+        supporting_facts = ["canonical_self_inventory:identity"]
+        answer_scope = "Answer architect mind definition from canonical self inventory."
+        final_owner_surface = "canonical_self_inventory"
+    elif family in {"self_topology", "organ_inventory"} and required_surface == "canonical_self_inventory":
+        candidate, organ_fact_ids = organ_inventory_answer(inventory)
+        required_facts = organ_fact_ids or ["canonical_self_inventory:organ_inventory"]
+        supporting_facts = ["canonical_self_inventory:identity"]
+        answer_scope = "Answer current organ/topology inventory from canonical self inventory."
+        final_owner_surface = "canonical_self_inventory"
+    elif family == "operator_relationship" and required_surface == "current_operator_relationship":
+        relationship = context_inventory.get("operatorRelationship") if isinstance(context_inventory.get("operatorRelationship"), dict) else {}
+        candidate = coerce_text(relationship.get("currentSummary"))
+        required_facts = [coerce_text(item) for item in relationship.get("supportingFactIds", []) if coerce_text(item)] if isinstance(relationship.get("supportingFactIds"), list) else []
+        supporting_facts = ["current_operator_context_inventory:operator_relationship"]
+        answer_scope = "Answer current operator relationship from current operator context inventory."
+        final_owner_surface = "current_operator_relationship"
+        subtype = "operator_relationship_query"
+    elif family == "operator_context" and required_surface == "current_operator_context":
+        candidate, slot_fact_ids, primary_slot = operator_context_slot_answer(context_inventory, subtype)
+        required_facts = slot_fact_ids or [f"current_operator_context_inventory:{subtype}"]
+        supporting_facts = ["current_operator_context_inventory"]
+        answer_scope = "Answer the requested operator-context slot from current operator context inventory."
+        final_owner_surface = "current_operator_context"
+    if not candidate:
+        return {}
+    if not excluded_facts and family in {"self_identity", "self_purpose", "name_doctrine", "architect_mind", "self_topology", "organ_inventory"}:
+        excluded_facts = [
+            "current_operator_context_inventory:operator_relationship",
+            "current_operator_context_inventory:pendingCurrent:1",
+            "current_operator_context_inventory:activeSummaryCurrent:1",
+            "current_operator_context_inventory:runtimePolicySummaryCurrent:1",
+        ]
+    claim_type = family if family else "controller_truth"
+    decision = {
+        "semanticOwner": "main_ctl",
+        "inventoryId": inventory_id,
+        "contextInventoryId": context_inventory_id,
+        "primaryQuestion": coerce_text(prompt),
+        "secondaryQuestionParts": [],
+        "semanticFamily": family,
+        "controllerTruthQuerySubtype": subtype,
+        "requiredSurfaceClass": required_surface,
+        "requiredSurfaces": [required_surface],
+        "requiredFactsForAnswer": required_facts,
+        "supportingFacts": supporting_facts,
+        "relatedButOptionalFacts": related_facts,
+        "excludedFacts": excluded_facts,
+        "ambiguities": [],
+        "unresolvedRequiredEvidence": [],
+        "answerScope": answer_scope,
+        "forbiddenDrift": selection.get("forbiddenDriftClasses") if isinstance(selection.get("forbiddenDriftClasses"), list) else [],
+        "styleObligations": ["Use current controller truth.", "Do not echo the prompt."],
+        "frameBinding": {
+            "selfIntrospectionSelectionId": coerce_text(selection.get("selectionId")),
+            "inventoryBackedClosure": True,
+        },
+        "sourceClaimLaw": {
+            "owner": "main_ctl",
+            "fallbackClass": "inventory_backed_after_synth_failure",
+        },
+        "consultDecision": {
+            "consultDecision": "none",
+            "consultMode": "none",
+            "consultReason": "Inventory-backed Main/CTL closure after hidden structured synth failure.",
+            "consultQuestion": "",
+            "maxConsults": 0,
+            "timeoutSeconds": 0,
+        },
+        "provisionalAnswerContract": {
+            "primaryOperatorContextSlot": primary_slot,
+            "operatorContextSlots": [primary_slot] if primary_slot else [],
+        },
+        "answerClaimLedger": [
+            {
+                "claimId": "claim_1",
+                "claimType": claim_type,
+                "claimText": candidate,
+                "requiresSourceRole": "",
+                "supportingFactIds": required_facts[:6],
+                "allowedIfUnsupported": False,
+                "inventoryFieldRef": required_surface,
+                "status": "supported",
+            }
+        ],
+        "candidateVisibleAnswer": candidate,
+        "finalAnswerOwnerSurface": final_owner_surface,
+    }
+    return normalize_main_ctl_decision(decision, base_deck=base_deck, evidence_deck=evidence_deck)
 
 
 def fact_payload(fact: EvidenceFact) -> dict[str, Any]:
@@ -1696,10 +2107,73 @@ def run_shadow_turn(
     }
     if coerce_text(planner.get("status")) == "PASS":
         synth = call_main_ctl_semantic_synthesizer(workspace, base_deck, evidence_deck)
+    validation_override: dict[str, Any] | None = None
+    if coerce_text(planner.get("status")) == "PASS" and coerce_text(synth.get("status")) == "PASS":
+        initial_decision = synth.get("mainCtlDecision") if isinstance(synth.get("mainCtlDecision"), dict) else {}
+        if not initial_decision:
+            initial_decision = synth.get("semanticDraft") if isinstance(synth.get("semanticDraft"), dict) else {}
+        initial_validation = validate_decision(initial_decision, evidence_deck, prompt_text=prompt)
+        if validation_has_issue(initial_validation, NAME_DOCTRINE_CLAIM_LEDGER_UNDERFILLED):
+            prior_synth = synth
+            retry_synth = call_main_ctl_semantic_synthesizer(workspace, base_deck, evidence_deck)
+            if coerce_text(retry_synth.get("status")) == "PASS":
+                retry_decision = retry_synth.get("mainCtlDecision") if isinstance(retry_synth.get("mainCtlDecision"), dict) else {}
+                if not retry_decision:
+                    retry_decision = retry_synth.get("semanticDraft") if isinstance(retry_synth.get("semanticDraft"), dict) else {}
+                retry_validation = validate_decision(retry_decision, evidence_deck, prompt_text=prompt)
+                retry_transport = retry_synth.get("transport") if isinstance(retry_synth.get("transport"), dict) else {}
+                retry_transport = dict(retry_transport)
+                retry_transport["qualityRetry"] = {
+                    "retryReason": NAME_DOCTRINE_CLAIM_LEDGER_UNDERFILLED,
+                    "priorValidation": initial_validation,
+                    "priorSynthMeta": {
+                        "status": coerce_text(prior_synth.get("status")),
+                        "reason": coerce_text(prior_synth.get("reason")),
+                        "failureClass": coerce_text(prior_synth.get("failureClass")),
+                        "pathUsed": coerce_text(prior_synth.get("pathUsed")),
+                    },
+                    "retryValidation": retry_validation,
+                }
+                retry_synth = dict(retry_synth)
+                retry_synth["transport"] = retry_transport
+                synth = retry_synth
+                validation_override = retry_validation
+            else:
+                validation_override = initial_validation
+    if coerce_text(planner.get("status")) == "PASS" and coerce_text(synth.get("status")) != "PASS":
+        fallback_decision = build_inventory_backed_main_ctl_decision(
+            base_deck,
+            evidence_deck,
+            evidence_plan,
+            prompt=prompt,
+        )
+        if fallback_decision:
+            fallback_validation = validate_decision(fallback_decision, evidence_deck, prompt_text=prompt)
+            if coerce_text(fallback_validation.get("status")) == "PASS":
+                synth = {
+                    "status": "PASS",
+                    "reason": "main_ctl_inventory_backed_after_synth_failure",
+                    "failureClass": "",
+                    "latencyMs": max(0, coerce_int(synth.get("latencyMs"), 0)),
+                    "pathUsed": coerce_text(synth.get("pathUsed")) or "deterministic_inventory_backed_closure",
+                    "transport": {
+                        "fallbackClass": "inventory_backed_after_synth_failure",
+                        "priorSynthMeta": {
+                            "status": coerce_text(synth.get("status")),
+                            "reason": coerce_text(synth.get("reason")),
+                            "failureClass": coerce_text(synth.get("failureClass")),
+                            "transport": synth.get("transport") if isinstance(synth.get("transport"), dict) else {},
+                        },
+                    },
+                    "semanticDraft": fallback_decision,
+                    "mainCtlDecision": fallback_decision,
+                    "schemaValidated": True,
+                    "raw": fallback_decision,
+                }
     semantic_draft = synth.get("semanticDraft") if isinstance(synth.get("semanticDraft"), dict) else {}
     main_ctl_decision = synth.get("mainCtlDecision") if isinstance(synth.get("mainCtlDecision"), dict) else {}
     validation = (
-        validate_decision(main_ctl_decision or semantic_draft, evidence_deck, prompt_text=prompt)
+        validation_override or validate_decision(main_ctl_decision or semantic_draft, evidence_deck, prompt_text=prompt)
         if coerce_text(synth.get("status")) == "PASS"
         else {"status": "SKIP", "issues": ["planner_failed"] if coerce_text(planner.get("status")) != "PASS" else ["synth_failed"]}
     )

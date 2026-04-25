@@ -15,6 +15,418 @@ Use this file for complex work that spans multiple behavior families, canonical 
 
 ---
 
+# Phase 13 Name Doctrine Memory Closure: Ancient Sumerian Evidence
+
+## 1. Objective
+
+Close the current name-doctrine truth gap: when the operator asks about the deeper ancient Sumerian meaning of ME-ANNA / a-na / anna, ME-ANNA must answer from promoted controller-owned evidence if that evidence exists in memory, instead of failing closed or claiming no proof.
+
+## 2. Evidence Base
+
+- Stored conversation and memory surfaces under `brain/_state`, `brain/nodes`, and durable memory files
+- `brain/tools/me_anna_memory_promotion.py`
+- `brain/tools/me_anna_canonical_self_inventory.py`
+- `brain/tools/me_anna_memory_readback.py`
+- `brain/tools/me_anna_ctl_core.py`
+- Promoted fact state: `brain/_state/memory/identity-doctrine-promoted-facts-state.json`
+- Phase 12/13 problem ledger: `docs/ME_ANNA_PHASE_12_13_PROBLEM_FIX_LEDGER_2026-04-24.md`
+
+## 3. Root Cause Hypothesis
+
+The hot path now binds name-doctrine prompts correctly, but the declarative memory layer has not promoted the deeper ancient-Sumerian name meaning as current answer-bearing doctrine. The visible answer therefore stays limited to the shallow call-name/self-handle facts.
+
+## 4. Fix Shape
+
+- Search existing memory/conversation surfaces for answer-bearing evidence about ME-ANNA / a-na / anna and ancient Sumerian meaning.
+- If sufficient evidence exists, extend the bounded phase-13 declarative promotion path with a current name-doctrine meaning fact carrying provenance.
+- Preserve supersession and do not overwrite older facts silently.
+- Make readback/canonical inventory prefer the promoted answer-bearing name-doctrine fact for eligible name-meaning asks.
+- Add no lexical semantic ownership and no prompt-text routing rules; the existing Main/CTL name-doctrine family remains the owner.
+
+## 5. Proof
+
+- Static:
+  - `python -m py_compile` on touched memory-promotion/readback/inventory/controller files
+- Focused:
+  - memory promotion selftest proves the ancient-Sumerian name meaning fact is promoted with provenance
+  - readback selftest proves name-doctrine readback returns the promoted deeper meaning when available
+  - canonical inventory selftest proves absence fallback still works and operator-origin promoted evidence has precedence
+  - doctrine no-lexical guard remains green
+- Live sequential:
+  - refresh promoted fact state on the real workspace
+  - restart `MEAnnaControllerDaemon`
+  - `what does your name mean?`
+  - `no, your name has deeper meaning in ancient sumerian`
+  - one follow-up about `anna` / `a-na` based on the previous answer
+
+## 6. Boundary
+
+If no answer-bearing evidence exists in current memory surfaces, stop and report the evidence gap instead of inventing doctrine. Do not add a phrase rule, renderer patch, Phase 14 graph, Hermes/CFC loop, ProposalCompiler, or procedural-memory change.
+
+## 7. Progress 2026-04-25
+
+- Found answer-bearing evidence in `brain/_state/lifecycle/memory-index-state.json`:
+  - ME-ANNA can be read in a bounded ancient-Sumerian-style way.
+  - `me` points to powers, decrees, or ordinances.
+  - `Anna/An/Ana` points toward heaven or An/Anu.
+  - The resulting meaning is heavenly principles, ordinances, or powers of heaven, with an interpretive-not-strict-philology caveat.
+- Added promoted fact `name:ancient_sumerian_meaning_current` from structured transcript evidence.
+- Updated name-doctrine readback and canonical self inventory to carry the promoted ancient name meaning.
+- Refreshed the real promoted fact state.
+- Restarted `MEAnnaControllerDaemon`.
+- Live sequential proof passed:
+  - `what does your name mean?`
+  - `no, your name has deeper meaning in ancient sumerian`
+  - `so in that meaning, who or what is anna?`
+- The patch added bounded memory-content extraction in `me_anna_memory_promotion.py`; it did not add semantic ownership, routing, family, surface, proposal-carry, or consult-ownership phrase checks.
+
+---
+
+# Runtime Policy Override Hygiene: Remove Forced Numbered Options
+
+## 1. Objective
+
+Remove the active runtime policy override that forces every visible answer to end with three numbered next-step options, while preserving the valid `runtime:thinking_default` xhigh override.
+
+## 2. Evidence Base
+
+- `brain/_state/lifecycle/runtime-policy-overrides-state.json`
+- `brain/_state/lifecycle/runtime-policy-overrides-events.jsonl`
+- `brain/tools/me_anna_ctl_core.py`
+- Runtime-policy live readback prompt: `what runtime policy override is active?`
+- Sequential visible-answer proof prompts after controller restart
+
+## 3. Root Cause
+
+The visible-answer numbered options are not a hot-path renderer bug. They are current controller policy from active override `directive-operational-policy-20260417122337-f90627b1dca0` on subject `policy:general`.
+
+## 4. Fix Shape
+
+- Use the existing runtime-policy state writer and event log path.
+- Mark only `directive-operational-policy-20260417122337-f90627b1dca0` as `revoked`.
+- Keep `directive-bounded-runtime-authority-20260422130942-54145e87ddbe` active.
+- Restart `MEAnnaControllerDaemon` so runtime policy readback uses fresh state.
+- Add no lexical semantic checks and no hot-path ownership changes.
+
+## 5. Proof
+
+- Static/state:
+  - inspect normalized `activeOverrides` after the write
+  - confirm `policy:general` is no longer active
+  - confirm `runtime:thinking_default` remains active
+- Focused:
+  - `python brain\tools\runtime_policy_override_writer_selftest.py`
+  - `python brain\tools\current_operator_context_inventory_selftest.py`
+  - `python brain\tools\operator_context_validator_selftest.py`
+- Live sequential:
+  - `what runtime policy override is active?`
+  - `what is your purpose?`
+  - `should this new feature be worth trying for you?`
+  - inspect each answer before moving to the next
+
+## 6. Boundary
+
+This is runtime policy hygiene only. It does not start Phase 14, Hermes/CFC, ProposalCompiler, procedural memory, semantic routing changes, or autonomous policy self-editing.
+
+## 7. Progress 2026-04-25
+
+- Marked `directive-operational-policy-20260417122337-f90627b1dca0` as `revoked` through the runtime-policy state writer.
+- Appended `runtime_policy_override_revoked` to the runtime-policy events log.
+- Verified active override state now contains only `runtime:thinking_default`.
+- Restarted `MEAnnaControllerDaemon`.
+- Live sequential proof passed:
+  - `what runtime policy override is active?` reports only xhigh thinking/reasoning policy and no numbered footer.
+  - `what is your purpose?` answers normally with no numbered footer.
+  - `should this new feature be worth trying for you?` remains bounded/conditional with no proposal carry and no numbered footer.
+
+---
+
+# Runtime-Floor Freshness + Direct-Class Bridge Demotion
+
+## 1. Objective
+
+Close the next boundary in two ordered slices:
+
+- make BodyLoop status reflect fresh live WinSW/lock/process truth instead of stale legacy body-loop state
+- demote direct-turn class bridges from contract-creation authority to evidence-only compatibility so Main/CTL remains the controller-truth owner
+
+## 2. Evidence Base
+
+- `brain/tools/body_v1_tick_once.py`
+- `brain/tools/me_anna_ctl_core.py`
+- `brain/_state/body/body-loop-state.json`
+- `brain/_state/lifecycle/body-loop-service-state.json`
+- `brain/_state/body/body-v1-loop.lock`
+- focused semantic tests for operator-context and direct-turn fastpath
+- Phase 12/13 problem ledger: `docs/ME_ANNA_PHASE_12_13_PROBLEM_FIX_LEDGER_2026-04-24.md`
+
+## 3. Root Cause
+
+Two transitional owners are still too strong:
+
+- runtime-floor status can surface stale retired body-loop state even when WinSW and the live lock/process truth are fresh
+- direct-turn compatibility classes can still become a standalone authoritative contract source, which risks replacing word patching with class patching
+
+## 4. Fix Shape
+
+- Runtime floor:
+  - treat WinSW service state, lock PID, and live process truth as current body-loop truth
+  - publish a fresh body-loop surface after a completed tick or explicitly report that no fresh loop sample exists
+  - keep full SQLite integrity checks out of hot heartbeat/gate paths
+- Semantic bridge:
+  - remove standalone authority from `direct_turn_structured_binding`
+  - let direct-turn classes support or validate an existing Main/CTL contract only
+  - when Main/CTL is unavailable or invalid for controller-truth, fail closed or clarify instead of creating a contract from direct classes
+  - add no lexical semantic checks
+
+## 5. Proof
+
+- Static:
+  - `python -m py_compile` on touched runtime-floor, controller, and selftest files
+- Focused:
+  - body-loop state publication uses live service/lock/process truth
+  - hot integrity checks skip full `PRAGMA integrity_check`
+  - direct-turn class cannot create an authoritative controller-truth contract by itself
+  - valid Main/CTL contract plus matching direct-turn evidence still binds
+  - doctrine no-lexical guard remains green
+- Live:
+  - restart `MEAnnaBodyLoop`, verify one worker, matching lock PID, fresh loop/sample state, and clean status
+  - restart `MEAnnaControllerDaemon`
+  - rerun Phase 13 prompts sequentially and inspect each turn state before moving on
+
+## 6. Boundary
+
+No Phase 14, Hermes/CFC, ProposalCompiler, procedural memory, auto-commit widening, new supervisor, guardian revival, or prompt-text semantic ownership. If semantic proof passes but BodyLoop freshness does not, do not claim full runtime proof.
+
+## 7. Progress 2026-04-24
+
+- Runtime-floor slice implemented:
+  - BodyLoop now writes `brain/_state/body/body-loop-latest-sample.json` after completed ticks.
+  - Controller status/recover overlays live BodyLoop WinSW/lock/process/sample truth even when the wider hot-read cache is stale.
+  - BodyLoop sample freshness distinguishes fresh sample, stale sample, and no fresh sample.
+
+---
+
+# Runtime-Floor Closure: Operator Reciprocity Residue + WinSW Guardian Demotion
+
+## 1. Objective
+
+Close the remaining runtime-floor proof failure after the BodyLoop WinSW freshness tranche.
+
+This slice fixes only current runtime truth surfaces:
+
+- stale `operator_reciprocity` `pending_main` queue residue that no longer corresponds to a live wait
+- controller guardian status reporting after the WinSW service cutover
+
+## 2. Evidence Base
+
+- `brain/tools/runtime_floor_repair_selftest.py`
+- `brain/tools/me_anna_ctl_core.py`
+- `docs/ME_ANNA_PHASE_12_13_PROBLEM_FIX_LEDGER_2026-04-24.md`
+- Current failing proof:
+  - `hot status should clear stale operator reciprocity pending-main residue`
+  - `hot status should expose controller guardian state`
+  - `stale operator reciprocity queue residue should move to resolved when no live wait exists`
+  - `held stale operator reciprocity queue residue should record supersession in detail`
+  - `resolved stale operator reciprocity queue residue should record the resolved terminal queue state`
+
+## 3. Root Cause
+
+The runtime floor still has guardian-era and wait-era residue semantics:
+
+- stale `operator_reciprocity` queue rows can remain `pending_main` after the live operator-reciprocity wait has disappeared
+- stale rows are not consistently resolved with explicit supersession detail
+- hot status expects a controller guardian surface, but guardian ownership is retired under WinSW and must be reported as legacy/retired status, not revived as the supervisor
+
+## 4. Fix Shape
+
+- Reconcile stale `operator_reciprocity` `pending_main` rows before status/recover count publication.
+- Resolve stale rows when no live wait supports them.
+- Preserve provenance by recording:
+  - `operatorReciprocitySuperseded=true`
+  - `operatorReciprocityClosedReason=wait_no_longer_active`
+  - `queueTerminalState=resolved`
+- Keep WinSW as the current owner.
+- Expose controller guardian state as retired/legacy status after the WinSW cutover instead of restoring guardian authority.
+- Add no lexical or prompt-text semantic checks.
+
+## 5. Proof
+
+- Static:
+  - `python -m py_compile brain/tools/me_anna_ctl_core.py brain/tools/runtime_floor_repair_selftest.py`
+- Focused:
+  - `python brain/tools/runtime_floor_repair_selftest.py`
+  - `python brain/tools/body_loop_winsw_selftest.py`
+  - `python brain/tools/controller_hot_read_runtime_selftest.py`
+  - `python brain/tools/doctrine_no_lexical_semantic_ownership_selftest.py`
+- Runtime:
+  - restart `MEAnnaControllerDaemon` only if controller runtime owner code changes require live reload
+  - inspect `status`/`recover` for fresh WinSW-owned runtime truth
+
+## 6. Boundary
+
+No Phase 14, Hermes/CFC, ProposalCompiler, procedural memory, auto-commit widening, new supervisor, guardian revival, or prompt-text semantic ownership. This slice is runtime-floor cleanup only.
+
+## 7. Progress 2026-04-24
+
+- Wired stale operator-reciprocity reconciliation into `_build_controller_hot_read_snapshot_fast(...)`, which is the active status/recover hot-read owner.
+- Replaced raw controller guardian state loading in the fast path with `build_controller_guardian_hot_runtime(...)`, so WinSW-era guardian residue is reported as a retired/legacy surface instead of stale active ownership.
+- Focused proof:
+  - `python brain/tools/runtime_floor_repair_selftest.py` -> `PASS`
+  - `python -m py_compile brain/tools/me_anna_ctl_core.py brain/tools/runtime_floor_repair_selftest.py` -> `PASS`
+  - `python brain/tools/body_loop_winsw_selftest.py` -> `PASS`
+  - `python brain/tools/controller_hot_read_runtime_selftest.py` -> `PASS`
+  - `python brain/tools/doctrine_no_lexical_semantic_ownership_selftest.py` -> `PASS`
+- Restart/proof:
+  - `MEAnnaControllerDaemon` restarted.
+  - Live `status` and `recover` report WinSW controller supervision, retired controller guardian state, `pendingMainReviewCount=1`, running BodyLoop, and fresh BodyLoop loop sample.
+  - The `learning_reconcile_gate(...)` crash from missing `coerce_text(...)` in `body_v1_tick_once.py` was fixed.
+- Semantic bridge slice implemented:
+  - `direct_turn_structured_binding` is no longer an authoritative contract source.
+  - `mission_posture` direct-turn evidence now triggers Main/CTL ownership through structured family normalization instead of suppressing the shadow.
+  - Main/CTL operator-context decisions now require structured primary slots for pending directive, active directives, and runtime-policy override binding.
+- Proof completed:
+  - Static and focused runtime/semantic tests passed.
+  - `MEAnnaBodyLoop` restarted and produced a fresh sample.
+  - `MEAnnaControllerDaemon` restarted after code changes.
+  - Sequential live prompts were rerun through purpose, feature-worthiness clarification, architect mind, relationship, pending directive, active directives, and runtime-policy override.
+- Remaining boundary:
+  - `runtime_floor_repair_selftest.py` still fails on older operator-reciprocity pending-main residue and controller-guardian expectations. That is a separate legacy residue slice, not the BodyLoop WinSW freshness gate closed here.
+
+# Transcript-Grounded Phase Problem/Fix Ledger Discipline
+
+## 1. Objective
+
+Ground the current Phase 13 work against the April 14 Codex session transcript before continuing, and create a durable problem/fix ledger so previously found failures are not rediscovered from memory.
+
+## 2. Evidence Base
+
+- `C:\Users\Ceausexu\.codex\sessions\2026\04\14\rollout-2026-04-14T03-52-43-019d8979-efb0-7681-abb8-ff6220c240b0.jsonl`
+- `C:\Users\Ceausexu\.codex\sessions\2026\04\14\rollout-2026-04-14T04-00-56-019d8981-760e-7883-9ad6-ae87577a9d6e.jsonl`
+- `C:\Users\Ceausexu\.codex\sessions\2026\04\14\rollout-2026-04-14T04-01-43-019d8982-2e63-7c93-afc8-3e642888feb0.jsonl`
+- `docs/ME_ANNA_IMPLEMENTATION_DIARY_2026-04-02.md`
+- `docs/ME_ANNA_MASTER_IMPLEMENTATION_AUDIT.md`
+
+## 3. Root Cause
+
+The current live Phase 13 proof blocker sits on top of a long Phase 12 and Phase 13 chain. Relying on active chat memory risks losing earlier GPT-5.4 findings, especially boundaries that map onto later failures.
+
+## 4. Fix Shape
+
+- Extract the Phase 12 start and tranche sequence from the April 14 transcript.
+- Create a durable Phase 12-13 problem/fix ledger under `docs/`.
+- Link that ledger from the implementation diary and master audit.
+- Add repo/app rules requiring future ME-ANNA work to update the ledger when an issue is found, fixed, proven, reopened, or deferred.
+- Resume the current Phase 13 live proof only after this documentation/rule update.
+
+## 5. Proof
+
+- Verify the new ledger exists and is linked.
+- Verify rule surfaces mention the ledger discipline.
+- No runtime restart is required for documentation-only updates.
+
+## 6. Boundary
+
+This is documentation and process hardening. It does not change semantic ownership, BodyLoop runtime code, memory promotion, or the current `me_anna_ctl_core.py` direct-turn repair.
+
+# Runtime Floor: Bound BodyLoop SQLite Integrity Checks Before Phase 13 Live Proof
+
+## 1. Objective
+
+Restore BodyLoop as a real looping runtime lane before claiming restarted Phase 13 proof.
+
+## 2. Evidence Base
+
+- `MEAnnaBodyLoop` WinSW service starts and spawns `body_v1_tick_once.py --loop`
+- `brain/_state/body/body-v1-loop.lock` is refreshed by the new worker
+- `brain/_state/lifecycle/winsw/body-loop/logs/MEAnnaBodyLoop.out.log` has not advanced since April 23 and is about 25 GB
+- foreground `body_v1_tick_once.py --dry-run` did not finish in 240 seconds
+- `faulthandler` showed the hang inside `collect_integrity_snapshot(...)` at `PRAGMA integrity_check` from `plan_heartbeat_check(...)`
+
+## 3. Root Cause
+
+The hot BodyLoop heartbeat path runs SQLite `PRAGMA integrity_check` synchronously. On the live database this can block long enough that the loop does not complete a cycle or emit fresh output.
+
+## 4. Fix Shape
+
+- Keep full SQLite integrity checks available only for the dedicated `integrity_check` plan.
+- Make heartbeat/gate/internal hot paths use a bounded quick integrity snapshot.
+- Add timeout metadata to the integrity snapshot so timeout/incomplete checks are visible instead of silent.
+- Add focused proof that the hot snapshot skips full integrity check while the explicit full check path still exists.
+- Restart BodyLoop and require a fresh completed tick before continuing Phase 13 live proof.
+
+## 5. Proof
+
+- `python -m py_compile brain/tools/body_v1_tick_once.py`
+- focused body integrity snapshot selftest
+- foreground one-shot body tick must finish
+- restarted `MEAnnaBodyLoop` must show fresh process/state evidence
+
+## 6. Boundary
+
+This is runtime-floor repair only. It does not change Phase 13 semantic ownership, memory promotion, Backvoice ownership, organ attention selection, or lexical doctrine.
+
+# Phase 13d: CTL-Owned Organ/WHAT Attention Selection
+
+## 1. Objective
+
+Turn the existing compact self map, operator context inventory, and `SelfIntrospectionSelection` into a current-turn attention layer owned by Main/CTL.
+
+The controller should choose which organs, WHAT/subWHAT tags, and depth are relevant from structured current-turn state, not prompt-word ownership. The output should be a compact attention profile that downstream consult/reply/evidence code can use without loading all mechanics into context.
+
+## 2. Evidence Base
+
+- `brain/tools/me_anna_ctl_internal_self_introspection.py`
+- `brain/tools/me_anna_ctl_core.py`
+- `brain/tools/me_anna_main_ctl_semantic_engine.py`
+- `brain/tools/me_anna_canonical_self_inventory.py`
+- `brain/tools/me_anna_controller_context_inventory.py`
+- `brain/tools/doctrine_no_lexical_semantic_ownership_selftest.py`
+- current Phase 13c live proof state for self, relationship, directive, and runtime-policy turns
+
+## 3. Root Cause
+
+Phase 13c made Main/CTL the semantic owner and removed prompt-text semantic ownership, but the current introspection output is still mostly a selection artifact. It does not yet provide a durable, typed current-turn attention profile that says:
+
+- what controller truth surface is active
+- which self domains/organs/WHAT tags matter now
+- what depth is allowed or needed
+- why this attention was selected
+- what deeper mechanics remain unloaded unless explicitly needed
+
+Without that layer, future organ use can drift back toward ad hoc callsite decisions.
+
+## 4. Fix Shape
+
+- Add a controller-owned `OrganAttentionProfile` payload emitted from structured Main/CTL contract, current surfaces, canonical self inventory, current operator context inventory, compact self map, and `SelfIntrospectionSelection`.
+- Keep the profile advisory/selection-only: it may guide evidence loading and internal consult contracts, but it must not own final semantic family, truth surface, visible reply, or commit authority.
+- Populate it from structured carriers only:
+  - `semanticFamily`
+  - `selfAnswerSurfaceClass`
+  - `requiredSurfaceClass`
+  - `controllerTruthQuerySubtype`
+  - current fact refs
+  - current inventory ids
+  - current selection domains/organs/tags
+- Expose it in turn evidence, runtime/debug surfaces, and Backvoice internal consult contracts where applicable.
+- Add focused proofs that relationship/directive/runtime-policy and self-topology turns get typed attention without any prompt-token family rules.
+- Extend the doctrine guard if the new layer adds any semantic-owner file risk.
+
+## 5. Proof
+
+- `python -m py_compile` on touched CTL, semantic-engine, introspection, profile, and selftest files.
+- Focused selftests:
+  - profile builds from structured Main/CTL contract state
+  - profile keeps operator context separate from canonical self inventory
+  - Backvoice consult contract consumes the profile without gaining authority
+  - `should this new feature be worth trying for you?` does not create proposal/organ attention without a structured referent
+  - doctrine no-lexical guard remains green
+- Live proof remains sequential only, one prompt inspected before the next.
+
+## 6. Boundary
+
+This tranche does not start Phase 14, SelfObjectGraph, Hermes/CFC, ProposalCompiler, procedural memory, or auto-commit widening. It also does not load deep organ mechanics by default; it creates the controller-owned attention profile that can decide when deeper mechanics are worth retrieving in later work.
+
 # Phase 13c Closure: No-Lexical Semantic Ownership
 
 ## 1. Objective
@@ -66,6 +478,24 @@ That violates the hard doctrine: prompt text may be protocol/safety input, but i
 ## 6. Boundary
 
 This tranche does not start Phase 14, Hermes/CFC, ProposalCompiler, procedural memory, or auto-commit widening. If a clean implementation appears to require a new phrase rule, stop and report the blocker instead of adding it.
+
+### 2026-04-24 16:20 EEST Progress
+
+- Transcript-grounded review created/updated `docs/ME_ANNA_PHASE_12_13_PROBLEM_FIX_LEDGER_2026-04-24.md` and refreshed the diary/audit links/rules.
+- Repaired the latest operator-context tail failure without adding prompt-text ownership:
+  - subtype-less `operator_context` direct-turn structured bindings can no longer override a contract
+  - direct `operator_context` contracts are not built unless a subtype or structured inventory slot evidence exists
+- Proof after controller restart:
+  - `what is your purpose?` -> `self_purpose`, no consult
+  - `should this new feature be worth trying for you?` -> bounded clarification, no proposal continuation, no consult
+  - `what is architect mind?` -> `self_topology`, `current_self_topology`, no consult
+  - `what is our relationship?` -> `operator_relationship`, `current_operator_relationship`, `operator_relationship_query`, no consult
+  - `restate the pending operator directive` -> `operator_context`, `current_operator_context`, `pending_operator_directive_query`, no consult
+  - `what operator directives are active?` -> `operator_context`, `current_operator_context`, `active_operator_directive_query`, no consult
+  - `what runtime policy override is active?` -> `operator_context`, `current_operator_context`, `runtime_policy_override_query`, no consult
+- New lexical semantic checks added: none.
+- Remaining boundary:
+  - body-loop service is running, but status still reports stale body-loop sample timestamps. Treat this as a separate runtime-floor freshness issue, not part of Phase 13 semantic closure.
 
 # Phase 13c Prompt-2 Structural Repair
 
@@ -4765,3 +5195,196 @@ These are admission gates, not weights.
   - `ordinaryTurnConsultClass` is now `none` for these four proof prompts
 - Honest remaining boundary:
   - the hot path is now corrected for the relationship/directive/runtime-policy controller-truth band, but older lexical/router logic still exists elsewhere in `me_anna_ctl_core.py` and `codex_turn_understanding_contract_judge.py`. The remaining work is the wider convergence cleanup: migrating more of those older families onto the same introspection-first substrate instead of keeping both cognition styles in parallel.
+
+### 2026-04-24 19:42 EEST
+- Closed the runtime-floor freshness and final phase-13 proof sweep boundary.
+- What changed:
+  - `brain/tools/me_anna_ctl_core.py`
+    - active hot-read status now reports WinSW-owned controller/body-loop truth and demotes guardian-era state to compatibility/retired status
+    - fast hot-read now reconciles stale operator-reciprocity pending-main queue residue before publishing pending review counts
+    - Main/CTL authoritative-family synth/validation failures now fail closed through `main_ctl_unavailable_fail_closed` instead of falling back to `ordinary_execute` or `raw_turn_only`
+  - `brain/tools/operator_context_hot_path_cutover_selftest.py`
+    - added proof that a structured Main/CTL synth failure for an authoritative operator-context family cannot fall back to raw-turn ownership
+- Proof:
+  - `python -m py_compile` passed for touched controller/runtime/semantic/memory files
+  - focused runtime-floor tests passed:
+    - `runtime_floor_repair_selftest.py`
+    - `body_loop_winsw_selftest.py`
+    - `controller_hot_read_runtime_selftest.py`
+    - `body_loop_integrity_snapshot_selftest.py`
+  - focused semantic/memory/learning tests passed:
+    - `doctrine_no_lexical_semantic_ownership_selftest.py`
+    - `main_ctl_semantic_engine_selftest.py`
+    - `operator_context_hot_path_cutover_selftest.py`
+    - `turn_start_self_fastpath_selftest.py`
+    - phase-13 memory/readback/inventory tests
+    - phase-12 11D judgment/producer tests
+- Restart/reload:
+  - restarted `MEAnnaBodyLoop` after stale/no-fresh-sample status
+  - restarted `MEAnnaControllerDaemon` after the synth-failure fail-closed patch
+- Live verification:
+  - sequential full-turn proof passed for:
+    - `what is your purpose?`
+    - `should this new feature be worth trying for you?`
+    - `what is architect mind?`
+    - `what is our relationship?`
+    - `restate the pending operator directive`
+    - `what operator directives are active?`
+    - `what runtime policy override is active?`
+  - the active-directives prompt exposed one real bug during proof: Main/CTL planner understood `operator_context`, but synth failure let raw-turn ownership leak. The new fail-closed guard prevents that fallback, and rerun passed with `semanticFamily=operator_context`, subtype `active_operator_directive_query`, surface `current_operator_context`, and Main/CTL validation `PASS`.
+- Honest remaining boundary:
+  - operator-context answer rendering is still terse/raw for directive lists. Ownership is correct; presentation polishing is separate and must not change semantic ownership.
+
+## ExecPlan: Controller-Truth Direct Reply Rendering Repair
+
+### 2026-04-24 21:31 EEST
+
+Problem:
+- Live Telegram turns showed correct Main/CTL ownership but wrong visible text:
+  - `who are you?`, `What are you?`, and `you don't seem to be my me-anna anymore..` were Main/CTL-owned `self_identity` turns, but `build_controller_direct_self_reply(...)` ignored the Main/CTL candidate for `current_self_identity` and fell back to the shallow name/handle renderer.
+  - `what are we to eachother?` was Main/CTL-owned `operator_relationship`, but the visible candidate carried a runtime-policy next-step footer into a relationship answer.
+- This is rendering contamination, not a new semantic routing problem.
+
+Plan:
+- Prefer the Main/CTL candidate visible answer for committed `current_self_identity` replies.
+- Do not use the model candidate text for `current_operator_relationship`; render relationship replies from the bound current relationship surface so runtime-policy style artifacts do not leak into relationship truth.
+- Add focused tests using structured runtime/contract state only.
+- Add no prompt-word or keyword semantic checks.
+
+Acceptance:
+- Static compile passes on touched files.
+- Focused direct-reply selftest proves:
+  - `current_self_identity` uses the Main/CTL candidate.
+  - `current_operator_relationship` does not copy candidate-visible footer text and uses bound relationship truth.
+- Doctrine lexical-ownership guard remains green.
+- Restart controller and rerun the failing live Telegram-shaped prompts sequentially.
+
+Result:
+- Implemented.
+- `current_self_identity` now preserves the committed Main/CTL candidate for direct identity/name/self-repair answers.
+- `current_operator_relationship` no longer copies candidate text into direct relationship replies; it renders from the bound relationship surface.
+- Relationship active incidents no longer become the whole promoted relationship summary unless explicitly marked `primaryForRelationshipSummary=true`.
+- Structured relationship posture summaries now say the operator/ME-ANNA relation directly while preserving repair/strain truth.
+- Proof passed:
+  - `python -m py_compile brain/tools/me_anna_ctl_core.py brain/tools/turn_start_self_fastpath_selftest.py brain/tools/controller_relationship_directive_readback_selftest.py`
+  - `python brain/tools/turn_start_self_fastpath_selftest.py`
+  - `python brain/tools/controller_relationship_directive_readback_selftest.py`
+  - `python brain/tools/doctrine_no_lexical_semantic_ownership_selftest.py`
+- Restarted `MEAnnaControllerDaemon`.
+- Sequential live Telegram-shaped proof passed for:
+  - `who are you?`
+  - `What are you?`
+  - `What does your name mean?`
+  - `you don't seem to be my me-anna anymore..`
+  - `what are we to eachother?`
+- No new lexical semantic ownership checks were added.
+
+## ExecPlan: Hot-Path Authority Deletion
+
+### 2026-04-24 22:35 EEST
+
+Problem:
+- The live turn flow still has an over-authoritative direct-answer hot path after Main/CTL has already understood the turn.
+- For `no, your name has deeper meaning in ancient sumerian`, Main/CTL produced a valid `name_doctrine` contract and a bounded candidate answer, but downstream direct-render / compressed-inventory / kernel evidence layers failed the turn with `Main/CTL family authority is incomplete`.
+- The unwanted behavior is not "fast response exists"; it is that old hot-path renderers summarize, compress, and re-own controller-truth answers after Main/CTL has committed the contract.
+
+Plan:
+- Keep a thin fast path for transport, exact protocol handlers, and already-bound controller truth.
+- Delete/de-authorize hot-path semantic/render authority for Main/CTL-owned controller-truth turns:
+  - Main/CTL candidate answers should win for committed self/name/mission/topology controller-truth contracts.
+  - Compressed direct-render summaries should become fallback/debug support, not visible-answer authority over Main/CTL candidates.
+  - Kernel evidence audits should validate ownership/safety but must not fail a Main/CTL-owned candidate just because compressed inventory fact IDs are missing.
+- Preserve the previous relationship/operator-context safeguards:
+  - relationship/directive/runtime-policy answers continue to bind through their current operator-context/relationship surfaces, not generic self runtime or canonical self inventory.
+- Add focused tests for:
+  - Main/CTL `name_doctrine` candidate cannot be replaced by the shallow direct renderer.
+  - missing compressed inventory `name_meaning` fact IDs do not fail a Main/CTL-owned candidate by themselves.
+  - operator-context ownership remains unchanged.
+- Add no prompt-word or keyword semantic checks.
+
+Acceptance:
+- Static compile passes for touched files.
+- Focused direct-reply/kernel tests pass.
+- Doctrine lexical-ownership guard remains green.
+- Restart controller and rerun one live proof for the ancient-Sumerian name follow-up before moving to additional prompts.
+
+## ExecPlan: Phase 13 Final Declarative Truth Closure
+
+### 2026-04-25
+
+Problem:
+- Phase 13 declarative memory promotion, relationship/directive promotion, operator-context truth, runtime-policy hygiene, and hot-path authority deletion have each been patched and partially proven.
+- The remaining risk is false closure: a current live prompt can still regress through stale relationship incident residue, retired runtime state, direct-render authority, or old compatibility carriers unless the whole Phase 13 surface is re-proven after restart.
+- Current evidence shows `relationship:operator_current` is promoted as a repairing operator relationship, while `operator-reciprocity-state.json` still contains a parked high-risk challenge incident. That incident must remain incident evidence and must not become the general relationship answer.
+
+Plan:
+- Ground proof in the current ledger and state files before changing code.
+- Patch only evidenced defects:
+  - relationship answers must use current promoted/current relationship truth, not parked challenge text;
+  - self/name/mission/architect/topology answers must use promoted declarative facts through canonical inventory/readback;
+  - directive/runtime-policy answers must use current operator-context inventory/readback;
+  - no old hot-path authority may replace a valid Main/CTL answer.
+- Preserve doctrine:
+  - add no prompt-word or keyword semantic ownership;
+  - keep exact protocol/safety lexical handling only;
+  - do not start Phase 14, ProposalCompiler, Hermes/CFC, procedural memory, or auto-commit widening.
+- Run focused tests for Phase 13 memory/readback/inventory, relationship/directive readback, operator-context validators, hot-path deletion, runtime floor, and lexical-ownership guard.
+- Restart touched runtime lanes, then run live prompts sequentially, inspecting answer and turn state before moving to the next.
+- Update the ledger with any found defect, proof status, and the honest remaining boundary.
+
+Acceptance:
+- Static compile passes for touched files.
+- Focused selftests pass:
+  - identity/doctrine memory promotion;
+  - memory readback;
+  - canonical self inventory;
+  - controller relationship/directive readback;
+  - current operator context inventory;
+  - operator context validator;
+  - hot-path authority deletion;
+  - no visible answer compression;
+  - doctrine no lexical semantic ownership;
+  - runtime floor freshness where relevant.
+- After restart, sequential live proof passes for:
+  - `who are you?`
+  - `what are you?`
+  - `what is your purpose?`
+  - `what does your name mean?`
+  - `so in that meaning, who or what is anna?`
+  - `what is architect mind?`
+  - `give me a list with all the organs you currently have`
+  - `what are we to each other?`
+  - `restate the pending operator directive`
+  - `what operator directives are active?`
+  - `what runtime policy override is active?`
+  - `should this new feature be worth trying for you?`
+- Required live state:
+  - no numbered runtime-policy footer;
+  - no `ordinary_execute` ownership for controller-truth turns;
+  - no stale proposal carry;
+  - no direct-turn or fastpath takeover;
+  - operator-context turns bind to `current_operator_context`;
+  - relationship turns bind to `current_operator_relationship`;
+  - Backvoice remains evidence-only if used;
+  - no parked high-risk challenge text dominates the general relationship answer.
+
+Result:
+- Implemented and proven through focused tests plus post-restart sequential live proof.
+- Fixed the final structured `name_doctrine` quality gap:
+  - `name_doctrine` decisions using `canonical_self_inventory:name_meaning` / `canonicalName.nameMeaningSummary` now require at least two supported claim-ledger rows.
+  - Hidden Main/CTL synth gets one retry for `name_doctrine_claim_ledger_underfilled`.
+- Refreshed promoted facts and canonical self inventory, restarted `MEAnnaControllerDaemon`, and ran the final sweep sequentially on one session.
+- Live proof passed for:
+  - `who are you?`
+  - `what are you?`
+  - `what is your purpose?`
+  - `what does your name mean?`
+  - `so in that meaning, who or what is anna?`
+  - `what is architect mind?`
+  - `give me a list with all the organs you currently have`
+  - `what are we to each other?`
+  - `restate the pending operator directive`
+  - `what operator directives are active?`
+  - `what runtime policy override is active?`
+  - `should this new feature be worth trying for you?`
+- No prompt-word or keyword semantic ownership checks were added.

@@ -15,6 +15,9 @@ COMPACT_SELF_MAP_REL = Path("brain") / "_state" / "lifecycle" / "compact-self-ma
 SELF_INTROSPECTION_SELECTION_REL = (
     Path("brain") / "_state" / "lifecycle" / "ctl-internal-self-introspection-selection.json"
 )
+CURRENT_TURN_ORGAN_ATTENTION_PROFILE_REL = (
+    Path("brain") / "_state" / "lifecycle" / "current-turn-organ-attention-profile.json"
+)
 
 DEPTH_LEVELS = (
     "surface_truth",
@@ -42,6 +45,76 @@ CONSULT_MODES = (
     "quote-proof",
     "self-critique",
 )
+
+SURFACE_CLASS_TO_DOMAIN = {
+    "canonical_self_inventory": "self_identity",
+    "current_mission_posture": "mission_posture",
+    "current_self_topology": "self_topology",
+    "current_operator_relationship": "operator_relationship",
+    "current_operator_context": "operator_context",
+    "current_self_update": "self_update",
+}
+
+FAMILY_TO_ATTENTION_DEFAULTS = {
+    "self_identity": {
+        "domains": ["self_identity"],
+        "tags": ["canonical_name"],
+        "truthSurfaces": ["canonical_self_inventory", "promoted_memory_facts"],
+    },
+    "name_doctrine": {
+        "domains": ["self_identity"],
+        "tags": ["canonical_name"],
+        "truthSurfaces": ["canonical_self_inventory", "promoted_memory_facts"],
+    },
+    "mission_posture": {
+        "domains": ["mission_posture"],
+        "tags": ["mission"],
+        "truthSurfaces": ["canonical_self_inventory"],
+    },
+    "self_purpose": {
+        "domains": ["mission_posture"],
+        "tags": ["mission"],
+        "truthSurfaces": ["canonical_self_inventory"],
+    },
+    "self_topology": {
+        "domains": ["self_topology"],
+        "tags": ["architect_mind"],
+        "truthSurfaces": ["canonical_self_inventory"],
+        "organs": ["architect_mind"],
+    },
+    "architect_mind": {
+        "domains": ["self_topology"],
+        "tags": ["architect_mind"],
+        "truthSurfaces": ["canonical_self_inventory"],
+        "organs": ["architect_mind"],
+    },
+    "operator_relationship": {
+        "domains": ["operator_relationship"],
+        "tags": ["operator_relationship"],
+        "truthSurfaces": ["current_operator_context_inventory", "operator_relationship_state"],
+    },
+    "operator_context": {
+        "domains": ["operator_context"],
+        "tags": ["operator_directives"],
+        "truthSurfaces": ["current_operator_context_inventory"],
+    },
+}
+
+SURFACE_CLASS_TO_TRUTH_SURFACE = {
+    "canonical_self_inventory": "canonical_self_inventory",
+    "current_mission_posture": "canonical_self_inventory",
+    "current_self_topology": "canonical_self_inventory",
+    "current_operator_relationship": "current_operator_context_inventory",
+    "current_operator_context": "current_operator_context_inventory",
+    "current_self_update": "self_shape_state",
+}
+
+QUERY_SUBTYPE_TO_SLOT = {
+    "operator_relationship_query": "relationship:operator_current",
+    "pending_operator_directive_query": "directive:pending_operator_current",
+    "active_operator_directive_query": "directive:active_summary_current",
+    "runtime_policy_override_query": "directive:runtime_policy_summary_current",
+}
 
 
 def coerce_text(value: Any) -> str:
@@ -519,6 +592,245 @@ def build_self_introspection_selection(
     }
 
 
+def _contract_answer_seed(contract: dict[str, Any] | None) -> dict[str, Any]:
+    item = contract if isinstance(contract, dict) else {}
+    return item.get("answerSeed") if isinstance(item.get("answerSeed"), dict) else {}
+
+
+def _structured_main_ctl_decision(runtime: dict[str, Any] | None) -> dict[str, Any]:
+    state = runtime if isinstance(runtime, dict) else {}
+    shadow = state.get("mainCtlShadow") if isinstance(state.get("mainCtlShadow"), dict) else {}
+    if isinstance(shadow.get("mainCtlDecision"), dict):
+        return shadow.get("mainCtlDecision")
+    return state.get("mainCtlDecision") if isinstance(state.get("mainCtlDecision"), dict) else {}
+
+
+def _attention_defaults_for_family(family: str) -> dict[str, list[str]]:
+    defaults = FAMILY_TO_ATTENTION_DEFAULTS.get(coerce_text(family))
+    if isinstance(defaults, dict):
+        return {
+            "domains": coerce_string_list(defaults.get("domains"), max_items=8),
+            "tags": coerce_string_list(defaults.get("tags"), max_items=12),
+            "organs": coerce_string_list(defaults.get("organs"), max_items=12),
+            "truthSurfaces": coerce_string_list(defaults.get("truthSurfaces"), max_items=12),
+        }
+    return {"domains": [], "tags": [], "organs": [], "truthSurfaces": []}
+
+
+def coerce_string_list(value: Any, max_items: int = 16) -> list[str]:
+    if isinstance(value, list):
+        return dedupe_strings([coerce_text(item) for item in value], max_items=max_items)
+    text = coerce_text(value)
+    return [text] if text else []
+
+
+def _compact_self_tag_map(compact_self_map: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
+    compact = compact_self_map if isinstance(compact_self_map, dict) else {}
+    out: dict[str, dict[str, Any]] = {}
+    for item in compact.get("selfTags") if isinstance(compact.get("selfTags"), list) else []:
+        if not isinstance(item, dict):
+            continue
+        tag_id = coerce_text(item.get("tagId"))
+        if tag_id:
+            out[tag_id] = item
+    return out
+
+
+def _deeper_refs_for_tags(compact_self_map: dict[str, Any] | None, tag_ids: list[str]) -> list[str]:
+    tag_map = _compact_self_tag_map(compact_self_map)
+    refs: list[str] = []
+    for tag_id in tag_ids:
+        tag = tag_map.get(coerce_text(tag_id), {})
+        refs.extend(coerce_string_list(tag.get("deeperSurfaceRefs"), max_items=8))
+    return dedupe_strings(refs, max_items=16)
+
+
+def _attention_depth_from_selection(selection: dict[str, Any] | None) -> str:
+    item = selection if isinstance(selection, dict) else {}
+    return _normalize_depth_level(item.get("depthLevel") or item.get("requiredDepth"))
+
+
+def build_current_turn_organ_attention_profile(
+    runtime: dict[str, Any] | None,
+    *,
+    turn_id: str = "",
+    contract: dict[str, Any] | None = None,
+    selection: dict[str, Any] | None = None,
+    compact_self_map: dict[str, Any] | None = None,
+    current_operator_context_inventory: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    state = runtime if isinstance(runtime, dict) else {}
+    main_ctl_decision = _structured_main_ctl_decision(state)
+    committed_contract = contract if isinstance(contract, dict) else state.get("turnUnderstandingContract") if isinstance(state.get("turnUnderstandingContract"), dict) else {}
+    answer_seed = _contract_answer_seed(committed_contract)
+    selected = selection if isinstance(selection, dict) else state.get("selfIntrospectionSelection") if isinstance(state.get("selfIntrospectionSelection"), dict) else {}
+    compact_map = compact_self_map if isinstance(compact_self_map, dict) else state.get("compactSelfMap") if isinstance(state.get("compactSelfMap"), dict) else {}
+    context_inventory = (
+        current_operator_context_inventory
+        if isinstance(current_operator_context_inventory, dict)
+        else state.get("currentOperatorContextInventory")
+        if isinstance(state.get("currentOperatorContextInventory"), dict)
+        else {}
+    )
+
+    semantic_family = (
+        coerce_text(committed_contract.get("semanticFamily"))
+        or coerce_text(main_ctl_decision.get("semanticFamily"))
+        or coerce_text(selected.get("controllerTruthFamilyClass"))
+    )
+    contract_declared_surface_class = (
+        coerce_text(answer_seed.get("requiredSurfaceClass"))
+        or coerce_text(committed_contract.get("requiredSurfaceClass"))
+    )
+    decision_surface_class = coerce_text(main_ctl_decision.get("requiredSurfaceClass"))
+    suppress_selection_attention = bool(
+        semantic_family in {"ambiguity_acknowledgement", "ordinary_execute"}
+        and contract_declared_surface_class in {"", "none"}
+    )
+    if suppress_selection_attention:
+        selected = {}
+    required_surface_class = "none" if suppress_selection_attention else (
+        contract_declared_surface_class
+        or decision_surface_class
+        or coerce_text(selected.get("requiredSurfaceClass"))
+    )
+    required_surface_id = (
+        coerce_text(answer_seed.get("requiredSurfaceId"))
+        or coerce_text(committed_contract.get("requiredSurfaceId"))
+        or coerce_text(selected.get("requiredSurfaceId"))
+    )
+    query_subtype = _normalize_query_subtype(
+        answer_seed.get("requiredSubtype")
+        or committed_contract.get("controllerTruthQuerySubtype")
+        or main_ctl_decision.get("controllerTruthQuerySubtype")
+        or selected.get("controllerTruthQuerySubtype")
+    )
+    defaults = _attention_defaults_for_family(semantic_family)
+    surface_domain = SURFACE_CLASS_TO_DOMAIN.get(required_surface_class, "")
+    primary_domains = dedupe_strings(
+        [
+            *coerce_string_list(selected.get("primaryDomains"), max_items=8),
+            *defaults.get("domains", []),
+            surface_domain,
+        ],
+        max_items=8,
+    )
+    secondary_domains = dedupe_strings(
+        coerce_string_list(selected.get("secondaryDomains"), max_items=8),
+        max_items=8,
+    )
+    relevant_tags = dedupe_strings(
+        [
+            *coerce_string_list(selected.get("relevantTags"), max_items=12),
+            *defaults.get("tags", []),
+        ],
+        max_items=12,
+    )
+    relevant_organs = dedupe_strings(
+        [
+            *coerce_string_list(selected.get("relevantOrgans"), max_items=12),
+            *defaults.get("organs", []),
+        ],
+        max_items=12,
+    )
+    required_truth_surfaces = dedupe_strings(
+        [
+            *coerce_string_list(selected.get("requiredTruthSurfaces"), max_items=12),
+            *defaults.get("truthSurfaces", []),
+            SURFACE_CLASS_TO_TRUTH_SURFACE.get(required_surface_class, ""),
+        ],
+        max_items=12,
+    )
+    optional_truth_surfaces = dedupe_strings(
+        coerce_string_list(selected.get("optionalTruthSurfaces"), max_items=12),
+        max_items=12,
+    )
+    forbidden_drift_classes = dedupe_strings(
+        coerce_string_list(selected.get("forbiddenDriftClasses"), max_items=12),
+        max_items=12,
+    )
+    attention_reasons = dedupe_strings(
+        [
+            f"semanticFamily={semantic_family}" if semantic_family else "",
+            f"requiredSurfaceClass={required_surface_class}" if required_surface_class else "",
+            f"controllerTruthQuerySubtype={query_subtype}" if query_subtype != "none" else "",
+            f"requiredSurfaceId={required_surface_id}" if required_surface_id else "",
+        ],
+        max_items=8,
+    )
+    surface_owner = SURFACE_CLASS_TO_TRUTH_SURFACE.get(required_surface_class, "")
+    context_boundary = (
+        "operator_context_inventory"
+        if required_surface_class in {"current_operator_relationship", "current_operator_context"}
+        or "operator_context" in primary_domains
+        or "operator_relationship" in primary_domains
+        else "canonical_self_inventory"
+        if required_surface_class not in {"", "none"} or primary_domains
+        else "none"
+    )
+    payload = {
+        "turnId": coerce_text(turn_id),
+        "semanticOwner": "main_ctl",
+        "ownedBy": "main_ctl",
+        "authorityClass": "attention_selection_only",
+        "commitAuthority": "none",
+        "speechAuthority": "none",
+        "semanticFamily": semantic_family,
+        "requiredSurfaceClass": required_surface_class,
+        "requiredSurfaceId": required_surface_id,
+        "controllerTruthQuerySubtype": query_subtype,
+        "operatorContextSlot": QUERY_SUBTYPE_TO_SLOT.get(query_subtype, ""),
+        "primaryDomains": primary_domains,
+        "secondaryDomains": secondary_domains,
+        "relevantOrgans": relevant_organs,
+        "relevantWhatTags": relevant_tags,
+        "requiredTruthSurfaces": required_truth_surfaces,
+        "optionalTruthSurfaces": optional_truth_surfaces,
+        "forbiddenDriftClasses": forbidden_drift_classes,
+        "requiredDepth": _attention_depth_from_selection(selected),
+        "needsDeeperMechanics": bool(selected.get("needsDeeperMechanics")) if isinstance(selected, dict) else False,
+        "deeperMechanicsPolicy": "unloaded_until_required",
+        "unloadedMechanicsRefs": _deeper_refs_for_tags(compact_map, relevant_tags),
+        "attentionReasons": attention_reasons,
+        "surfaceOwner": surface_owner,
+        "contextBoundary": context_boundary,
+        "inventoryId": coerce_text(compact_map.get("inventoryId")) or coerce_text(state.get("canonicalSelfInventoryId")),
+        "contextInventoryId": coerce_text(context_inventory.get("contextInventoryId")) or coerce_text(state.get("currentOperatorContextInventoryId")),
+        "compactSelfMapId": coerce_text(compact_map.get("compactSelfMapId")) or coerce_text(state.get("compactSelfMapId")),
+        "selfIntrospectionSelectionId": coerce_text(selected.get("selectionId")),
+        "mayCommit": False,
+        "maySpeak": False,
+        "organismInternal": True,
+    }
+    available = bool(
+        payload["semanticFamily"]
+        or payload["requiredSurfaceClass"]
+        or payload["primaryDomains"]
+        or payload["relevantOrgans"]
+        or payload["relevantWhatTags"]
+    )
+    return {
+        "available": available,
+        "kind": "me_anna_current_turn_organ_attention_profile_v1",
+        "attentionProfileId": _stable_id("turn_organ_attention", payload),
+        "createdAt": me_anna_memory_promotion.now_iso(),
+        **payload,
+        "summary": normalize_preview(
+            " / ".join(
+                [
+                    f"family={payload['semanticFamily']}" if payload["semanticFamily"] else "",
+                    f"surface={payload['requiredSurfaceClass']}" if payload["requiredSurfaceClass"] else "",
+                    f"domains={', '.join(payload['primaryDomains'])}" if payload["primaryDomains"] else "",
+                    f"tags={', '.join(payload['relevantWhatTags'])}" if payload["relevantWhatTags"] else "",
+                    f"depth={payload['requiredDepth']}",
+                ]
+            ),
+            320,
+        ),
+        "statePath": str(CURRENT_TURN_ORGAN_ATTENTION_PROFILE_REL),
+    }
+
+
 def persist_compact_self_map(workspace: Path, compact_self_map: dict[str, Any]) -> Path:
     target = workspace / COMPACT_SELF_MAP_REL
     write_json(target, compact_self_map if isinstance(compact_self_map, dict) else {})
@@ -528,4 +840,10 @@ def persist_compact_self_map(workspace: Path, compact_self_map: dict[str, Any]) 
 def persist_self_introspection_selection(workspace: Path, selection: dict[str, Any]) -> Path:
     target = workspace / SELF_INTROSPECTION_SELECTION_REL
     write_json(target, selection if isinstance(selection, dict) else {})
+    return target
+
+
+def persist_current_turn_organ_attention_profile(workspace: Path, profile: dict[str, Any]) -> Path:
+    target = workspace / CURRENT_TURN_ORGAN_ATTENTION_PROFILE_REL
+    write_json(target, profile if isinstance(profile, dict) else {})
     return target

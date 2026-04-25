@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import me_anna_kernel_validators as validators
+import me_anna_ctl_core as core
 
 
 def require(condition: bool, message: str) -> None:
@@ -60,6 +61,64 @@ def main() -> int:
     subtype_issues = subtype_bad.get("issues", [])
     require("context_inventory_mismatch_against_base_deck" in subtype_issues, "context inventory mismatch must fail")
     require("operator_context_missing_or_invalid_query_subtype" in subtype_issues, "operator-context subtype must be required")
+
+    contract = core.enforce_turn_understanding_contract_consistency(
+        {
+            "available": True,
+            "turnId": "turn-context-inventory-preservation",
+            "contractId": "contract-context-inventory-preservation",
+            "semanticFamily": "operator_context",
+            "inventoryId": "canonical_self_inventory_live",
+            "contextInventoryId": "current_operator_context_inventory_live",
+            "frameSource": "main_ctl_shadow_authoritative",
+            "controllerTruthQuerySubtype": "pending_operator_directive_query",
+            "answerSeed": {
+                "requiredSurfaceClass": "current_operator_context",
+                "requiredSubtype": "pending_operator_directive_query",
+                "candidateVisibleAnswer": "Pending directive.",
+            },
+        }
+    )
+    require(
+        core.coerce_text(contract.get("inventoryId")) == "canonical_self_inventory_live",
+        "turn understanding normalization must preserve inventoryId",
+    )
+    require(
+        core.coerce_text(contract.get("contextInventoryId")) == "current_operator_context_inventory_live",
+        "turn understanding normalization must preserve contextInventoryId",
+    )
+    active_scoped_reply = core.main_ctl_controller_truth_candidate_reply_only(
+        {
+            "turnUnderstandingContract": {
+                "available": True,
+                "turnId": "turn-active-directive-slot-scope",
+                "contractId": "contract-active-directive-slot-scope",
+                "semanticFamily": "operator_context",
+                "frameSource": "main_ctl_shadow_authoritative",
+                "controllerTruthQuerySubtype": "active_operator_directive_query",
+                "answerSeed": {
+                    "requiredSurfaceClass": "current_operator_context",
+                    "requiredSubtype": "active_operator_directive_query",
+                    "candidateVisibleAnswer": "Active directive. Pending directive. Runtime policy.",
+                },
+            },
+            "currentOperatorContextInventory": {
+                "contextInventoryId": "current_operator_context_inventory_live",
+                "directives": {
+                    "activeSummaryCurrent": [
+                        {"currentSummary": "Active directive only."}
+                    ],
+                    "pendingCurrent": [
+                        {"currentSummary": "Pending directive must not leak."}
+                    ],
+                    "runtimePolicySummaryCurrent": [
+                        {"currentSummary": "Runtime policy must not leak."}
+                    ],
+                },
+            },
+        }
+    )
+    require(active_scoped_reply == "Active directive only.", "active directive subtype must render only the active directive slot")
 
     print("PASS operator_context_validator_selftest")
     return 0

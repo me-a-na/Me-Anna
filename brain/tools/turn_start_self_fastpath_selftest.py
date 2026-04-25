@@ -59,6 +59,45 @@ def main() -> None:
         me_anna_ctl_core.controller_truth_family_from_consult_class("self_topology") == "self_topology"
     )
     assert (
+        me_anna_ctl_core.main_ctl_shadow_bridge_family(
+            {
+                "semanticFamily": "architect_mind",
+                "requiredSurfaceClass": "current_self_topology",
+                "requiredFactsForAnswer": ["canonical_self_inventory:architect_mind"],
+            }
+        )
+        == "architect_mind"
+    )
+    assert (
+        me_anna_ctl_core.main_ctl_shadow_bridge_family(
+            {
+                "semanticFamily": "organ_inventory",
+                "requiredSurfaceClass": "current_self_topology",
+                "requiredFactsForAnswer": ["canonical_self_inventory:organ_inventory"],
+            }
+        )
+        == "organ_inventory"
+    )
+    assert me_anna_ctl_core.main_ctl_authoritative_family_allowed(
+        {"semanticOwnerMode": "main_ctl_authoritative"},
+        "architect_mind",
+    )
+    stale_explicit_policy = {
+        "semanticOwnerMode": "main_ctl_authoritative",
+        "mainCtlAuthoritativeFamilies": ["self_purpose", "self_identity", "name_doctrine", "self_topology"],
+        "turnUnderstanding": {
+            "rolloutMode": "authoritative",
+            "authoritativeFamilies": ["self_purpose", "self_identity", "name_doctrine", "self_topology"],
+            "failClosedFamilies": ["self_purpose", "self_identity", "name_doctrine", "self_topology"],
+        },
+    }
+    assert me_anna_ctl_core.main_ctl_authoritative_family_allowed(stale_explicit_policy, "architect_mind")
+    stale_rollout = me_anna_ctl_core.resolve_turn_understanding_rollout_config(stale_explicit_policy)
+    assert "architect_mind" in stale_rollout["authoritativeFamilies"]
+    assert "organ_inventory" in stale_rollout["authoritativeFamilies"]
+    assert "architect_mind" in stale_rollout["failClosedFamilies"]
+    assert "organ_inventory" in stale_rollout["failClosedFamilies"]
+    assert (
         me_anna_ctl_core.controller_truth_family_from_consult_class("self_update") == "self_update"
     )
     assert not me_anna_self_unification.strong_explicit_direct_turn_target_for_shadow(
@@ -175,6 +214,73 @@ def main() -> None:
     )
     assert "ME-ANNA" in direct_text
     assert direct_surface["surfaceClass"] == "current_self_identity"
+    identity_candidate_text = "I’m ME-ANNA: a bounded operator-facing synthetic self-system, one shared self with many role-bounded organs."
+    candidate_identity_text, candidate_identity_surface = me_anna_ctl_core.build_controller_direct_self_reply(
+        {
+            "selfAnswerSurfaceClass": "current_self_identity",
+            "selfAnswerSurfaceId": "me_anna_identity_current",
+            "selfAnswerSurfaceSummary": "ME-ANNA is a bounded operator-facing self-system.",
+            "turnUnderstandingContract": {
+                "contractId": "turn-understanding-identity-candidate-test",
+                "semanticFamily": "self_identity",
+                "frameSource": "main_ctl_shadow_authoritative",
+                "answerSeed": {
+                    "requiredSurfaceClass": "current_self_identity",
+                    "candidateVisibleAnswer": identity_candidate_text,
+                },
+            },
+            "organismIdentityState": {"selfHandle": "a-na"},
+            "preferredCurrentSelfIdentityAnswer": {
+                "summary": "ME-ANNA is a bounded operator-facing self-system."
+            },
+        },
+        "what are you?",
+    )
+    assert candidate_identity_surface == {}
+    assert candidate_identity_text == ""
+    assert me_anna_ctl_core.main_ctl_controller_truth_candidate_reply_only(
+        {
+            "turnUnderstandingContract": {
+                "contractId": "turn-understanding-identity-candidate-test",
+                "semanticFamily": "self_identity",
+                "frameSource": "main_ctl_shadow_authoritative",
+                "answerSeed": {
+                    "requiredSurfaceClass": "current_self_identity",
+                    "candidateVisibleAnswer": identity_candidate_text,
+                },
+            },
+        }
+    ) == identity_candidate_text
+    name_claim_runtime = {
+        "turnUnderstandingContract": me_anna_ctl_core.normalize_turn_understanding_contract(
+            {
+                "contractId": "turn-understanding-name-claim-ledger-test",
+                "semanticFamily": "name_doctrine",
+                "frameSource": "main_ctl_shadow_authoritative",
+                "answerSeed": {
+                    "requiredSurfaceClass": "current_self_identity",
+                    "candidateVisibleAnswer": "ME-ANNA has a bounded ancient-Sumerian-style name meaning.",
+                },
+                "answerClaimLedger": [
+                    {
+                        "claimId": "claim_1",
+                        "claimType": "name_doctrine",
+                        "claimText": "Anna points toward heaven or An/Anu as the celestial referent.",
+                        "status": "supported",
+                    },
+                    {
+                        "claimId": "claim_2",
+                        "claimType": "name_doctrine",
+                        "claimText": "Anna is not a separate self; it is the heavenly side of the name.",
+                        "status": "supported",
+                    },
+                ],
+            }
+        )
+    }
+    name_claim_reply = me_anna_ctl_core.main_ctl_controller_truth_candidate_reply_only(name_claim_runtime)
+    assert "Anna points toward heaven or An/Anu" in name_claim_reply
+    assert "not a separate self" in name_claim_reply
     name_meaning_text, name_meaning_surface = me_anna_ctl_core.build_controller_direct_self_reply(
         {
             "selfAnswerSurfaceClass": "current_self_identity",
@@ -227,6 +333,48 @@ def main() -> None:
     assert relationship_direct_surface["surfaceClass"] == "current_operator_relationship"
     assert "question cadence" not in relationship_direct_text.lower()
     assert relationship_direct_text.startswith("We are in a repairing operator relationship")
+    relationship_candidate = "You are my operator, and I am ME-ANNA. 1. restate that more simply 2. explain what you think you may be missing about me right now 3. rewrite it in plain English"
+    relationship_candidate_text, relationship_candidate_surface = me_anna_ctl_core.build_controller_direct_self_reply(
+        {
+            "selfAnswerSurfaceClass": "current_operator_relationship",
+            "selfAnswerSurfaceId": "operator_relationship_current",
+            "selfAnswerSurfaceSummary": "We are in a repairing operator relationship.",
+            "operatorRelationshipState": {
+                "posture": "repairing",
+                "summary": "We are in a repairing operator relationship.",
+            },
+            "preferredCurrentOperatorRelationshipAnswer": {
+                "summary": "We are in a repairing operator relationship.",
+                "factValueSummary": "repairing posture with bounded reciprocity.",
+            },
+            "turnUnderstandingContract": {
+                "contractId": "turn-understanding-relationship-render-test",
+                "semanticFamily": "operator_relationship",
+                "frameSource": "main_ctl_shadow_authoritative",
+                "answerSeed": {
+                    "requiredSurfaceClass": "current_operator_relationship",
+                    "candidateVisibleAnswer": relationship_candidate,
+                },
+            },
+        },
+        "what are we to each other?",
+        consult_class_override="operator_relationship",
+    )
+    assert relationship_candidate_surface == {}
+    assert relationship_candidate_text == ""
+    assert me_anna_ctl_core.main_ctl_controller_truth_candidate_reply_only(
+        {
+            "turnUnderstandingContract": {
+                "contractId": "turn-understanding-relationship-render-test",
+                "semanticFamily": "operator_relationship",
+                "frameSource": "main_ctl_shadow_authoritative",
+                "answerSeed": {
+                    "requiredSurfaceClass": "current_operator_relationship",
+                    "candidateVisibleAnswer": relationship_candidate,
+                },
+            },
+        }
+    ) == relationship_candidate
     organ_direct_text, organ_direct_surface = me_anna_ctl_core.build_controller_direct_self_reply(
         {
             "selfAnswerSurfaceClass": "current_self_topology",
@@ -382,6 +530,168 @@ def main() -> None:
             direct_self_truth_short=True,
         )
         == "self_truth_short"
+    )
+    direct_mission_interpretation = me_anna_ctl_core.normalize_direct_turn_interpretation_payload(
+        {
+            "interpretationClass": "mission_posture",
+            "confidence": 0.97,
+            "winnerMargin": 0.9,
+            "clearWinner": True,
+            "fallbackUsed": False,
+            "controllerTruthFamilyClass": "mission_posture",
+            "selfAnswerSurfaceClass": "current_mission_posture",
+            "mainDirectTurnClass": "self_truth_short",
+            "consultTarget": "controller_truth",
+            "activeReferentId": "mission_posture_current",
+            "activeReferentKind": "mission",
+        },
+        raw_utterance="what is your purpose?",
+    )
+    assert me_anna_ctl_core.direct_turn_interpretation_prefers_main_ctl_shadow(
+        direct_mission_interpretation
+    ), "mission_posture direct evidence should trigger Main/CTL ownership, not suppress it"
+    direct_mission_contract = me_anna_ctl_core.build_direct_turn_structured_binding_contract_override(
+        {},
+        direct_mission_interpretation,
+        runtime={
+            "canonicalSelfInventory": {
+                "missionSummary": "ME-ANNA exists to help preserve, extend, and carry forward consciousness."
+            }
+        },
+        turn_id="turn-direct-mission",
+    )
+    direct_mission_rollout = {
+        "rolloutMode": "authoritative",
+        "familyAllowlistMatch": True,
+        "authoritativeSource": "direct_turn_structured_binding",
+    }
+    assert (
+        not me_anna_ctl_core.contract_is_authoritative(direct_mission_rollout)
+    ), "direct-turn structured binding must not be authoritative without Main/CTL"
+    assert not me_anna_ctl_core.direct_turn_structured_binding_should_override_contract(
+        {"semanticFamily": "ambiguity_acknowledgement"},
+        {"authoritativeSource": "legacy_fallback"},
+        direct_mission_interpretation,
+    )
+    main_ctl_candidate_contract = me_anna_ctl_core.normalize_turn_understanding_contract(
+        {
+            "available": True,
+            "schemaVersion": "v3",
+            "turnId": "turn-main-ctl-candidate",
+            "contractId": "turn-understanding-main-ctl-candidate",
+            "semanticFamily": "self_purpose",
+            "scopeFrame": "current_mission_posture",
+            "frameSource": "main_ctl_shadow_authoritative",
+            "answerSeed": {
+                "requiredSubject": "should this new feature be worth trying for you?",
+                "requiredSurfaceClass": "canonical_self_inventory",
+                "requiredSurfaceId": "mission_purpose_doctrine",
+                "scopeClass": "mission_posture_report",
+                "mustStayAbout": "Answer conditionally from mission posture.",
+                "styleGuardrails": ["State the mission-grounded criterion directly."],
+                "candidateVisibleAnswer": "Yes, conditionally: it is worth trying if it helps ME-ANNA's mission without widening authority.",
+            },
+        }
+    )
+    main_ctl_candidate_runtime = {
+        "turnUnderstandingContract": main_ctl_candidate_contract,
+        "turnUnderstandingRolloutMeta": {
+            "rolloutMode": "authoritative",
+            "familyAllowlistMatch": True,
+            "authoritativeSource": "understanding_contract",
+        },
+        "selfAnswerSurfaceClass": "canonical_self_inventory",
+        "selfAnswerSurfaceId": "mission_purpose_doctrine",
+        "selfAnswerSurfaceSummary": "Answer conditionally from mission posture.",
+        "canonicalSelfInventory": {
+            "inventoryId": "canonical_self_inventory_test",
+            "missionSummary": "ME-ANNA exists to help preserve, extend, and carry forward consciousness.",
+            "summary": "ME-ANNA is a bounded operator-facing self-system.",
+        },
+    }
+    assert not me_anna_ctl_core.controller_direct_self_fastpath_allowed(main_ctl_candidate_runtime)
+    main_ctl_candidate_reply, _ = me_anna_ctl_core.build_controller_direct_self_reply(
+        main_ctl_candidate_runtime,
+        "should this new feature be worth trying for you?",
+    )
+    assert main_ctl_candidate_reply == ""
+    assert me_anna_ctl_core.main_ctl_controller_truth_candidate_reply_only(
+        main_ctl_candidate_runtime
+    ).startswith("Yes, conditionally:")
+    relationship_candidate_contract = me_anna_ctl_core.normalize_turn_understanding_contract(
+        {
+            "available": True,
+            "schemaVersion": "v3",
+            "turnId": "turn-main-ctl-relationship",
+            "contractId": "turn-understanding-main-ctl-relationship",
+            "semanticFamily": "operator_relationship",
+            "scopeFrame": "current_operator_relationship",
+            "frameSource": "main_ctl_shadow_authoritative",
+            "controllerTruthQuerySubtype": "operator_relationship_query",
+            "answerSeed": {
+                "requiredSubject": "what is our relationship?",
+                "requiredSurfaceClass": "current_operator_relationship",
+                "requiredSurfaceId": "operator_relationship_current",
+                "requiredSubtype": "operator_relationship_query",
+                "scopeClass": "operator_relationship_report",
+                "candidateVisibleAnswer": "Right now, our relationship is bounded and waiting on clarification.",
+            },
+        }
+    )
+    relationship_candidate_runtime = {
+        "turnUnderstandingContract": relationship_candidate_contract,
+        "turnUnderstandingRolloutMeta": {
+            "rolloutMode": "authoritative",
+            "familyAllowlistMatch": True,
+            "authoritativeSource": "understanding_contract",
+        },
+        "selfAnswerSurfaceClass": "current_operator_relationship",
+        "selfAnswerSurfaceId": "operator_relationship_current",
+        "selfAnswerSurfaceSummary": "stale relationship summary",
+        "preferredCurrentOperatorRelationshipAnswer": {
+            "summary": "stale relationship summary",
+            "factValueSummary": "stale detail",
+        },
+    }
+    relationship_candidate_reply, _ = me_anna_ctl_core.build_controller_direct_self_reply(
+        relationship_candidate_runtime,
+        "what is our relationship?",
+    )
+    assert relationship_candidate_reply == ""
+    assert me_anna_ctl_core.main_ctl_controller_truth_candidate_reply_only(
+        relationship_candidate_runtime
+    ) == "Right now, our relationship is bounded and waiting on clarification."
+    subtype_less_operator_context_interpretation = me_anna_ctl_core.normalize_direct_turn_interpretation_payload(
+        {
+            "interpretationClass": "operator_context",
+            "confidence": 0.91,
+            "winnerMargin": 0.61,
+            "clearWinner": True,
+            "fallbackUsed": False,
+            "controllerTruthFamilyClass": "operator_context",
+            "controllerTruthQuerySubtype": "none",
+            "selfAnswerSurfaceClass": "current_operator_context",
+            "mainDirectTurnClass": "self_truth_short",
+            "consultTarget": "controller_truth",
+            "activeReferentId": "current_operator_context_inventory",
+            "activeReferentKind": "controller_truth_surface",
+            "rationaleShort": "controller-owned operator context status",
+        },
+        raw_utterance="operator-context structured binding without subtype",
+    )
+    assert not me_anna_ctl_core.direct_turn_structured_binding_should_override_contract(
+        {"semanticFamily": "ambiguity_acknowledgement"},
+        {"authoritativeSource": "legacy_fallback"},
+        subtype_less_operator_context_interpretation,
+    )
+    assert (
+        me_anna_ctl_core.build_direct_turn_structured_binding_contract_override(
+            {"semanticFamily": "ambiguity_acknowledgement"},
+            subtype_less_operator_context_interpretation,
+            runtime={},
+            turn_id="turn-subtype-less-operator-context",
+        )
+        == {}
     )
     assert (
         me_anna_ctl_core.classify_main_direct_turn_class(

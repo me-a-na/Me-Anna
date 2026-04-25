@@ -307,6 +307,15 @@ def _promoted_fact_value(promoted_state: dict[str, Any] | None, *fact_ids: str) 
     return me_anna_memory_promotion.promoted_fact_value(fact)
 
 
+def _promoted_fact_value_any_source(promoted_state: dict[str, Any] | None, *fact_ids: str) -> str:
+    fact = me_anna_memory_promotion.select_current_promoted_fact(
+        promoted_state,
+        fact_ids=[item for item in fact_ids if _coerce_text(item)],
+        allowed_source_roles=["operator", "controller", "assistant"],
+    )
+    return me_anna_memory_promotion.promoted_fact_value(fact)
+
+
 def compile_canonical_self_inventory(
     runtime: dict[str, Any] | None,
     *,
@@ -331,7 +340,8 @@ def compile_canonical_self_inventory(
         outward_name = _promoted_fact_value(promoted_state, "name:operator_call_name_current", "identity:primary_name") or _coerce_text(self_shape_state.get("outwardName")) or "ME-ANNA"
         identity_summary = _promoted_fact_value(promoted_state, "doctrine:operator_bestowed_identity", "doctrine:identity_summary") or _coerce_text(self_shape_state.get("identitySummary"))
         name_layering_summary = _promoted_fact_value(promoted_state, "name:operator_asserted_layering")
-        name_meaning_summary = _preview(
+        ancient_name_meaning_summary = _promoted_fact_value_any_source(promoted_state, "name:ancient_sumerian_meaning_current")
+        name_meaning_summary = ancient_name_meaning_summary or _preview(
             " ".join(
                 part
                 for part in [
@@ -467,7 +477,8 @@ def compile_canonical_self_inventory(
     )
     organ_inventory = _extract_organ_inventory(organism_identity_state, topology_registry)
     allowed_call_names = _dedupe([outward_name, first_what, canonical_self_handle], limit=8)
-    name_meaning_summary = _preview(
+    ancient_name_meaning_summary = _promoted_fact_value_any_source(promoted_state, "name:ancient_sumerian_meaning_current")
+    name_meaning_summary = ancient_name_meaning_summary or _preview(
         " ".join(
             part
             for part in [

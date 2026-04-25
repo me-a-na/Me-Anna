@@ -71,6 +71,26 @@ def normalize_preview(value: Any, max_chars: int = 220) -> str:
     return text[: max_chars - 3] + "..."
 
 
+def normalize_visible_reply_text(value: Any) -> str:
+    text = str(value or "")
+    if not text:
+        return ""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = [" ".join(line.split()) for line in text.split("\n")]
+    out: list[str] = []
+    previous_blank = False
+    for line in lines:
+        if not line:
+            if previous_blank:
+                continue
+            out.append("")
+            previous_blank = True
+            continue
+        out.append(line)
+        previous_blank = False
+    return "\n".join(out).strip()
+
+
 def clamp01(value: Any) -> float:
     try:
         return max(0.0, min(1.0, float(value or 0.0)))
@@ -149,7 +169,7 @@ def load_parse_input(path: str) -> dict[str, Any]:
             {
                 "turnId": coerce_text(item.get("turnId")),
                 "promptPreview": normalize_preview(item.get("promptPreview"), 180),
-                "assistantText": normalize_preview(item.get("assistantText"), 220),
+                "assistantText": normalize_visible_reply_text(item.get("assistantText")),
                 "selfTurnFacet": coerce_text(item.get("selfTurnFacet")),
                 "selfAnswerSurfaceClass": coerce_text(item.get("selfAnswerSurfaceClass")),
             }

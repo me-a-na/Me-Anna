@@ -177,8 +177,37 @@ def _repair_cached_daemon_truth(workspace: pathlib.Path, state: dict[str, Any]) 
     return core.write_controller_hot_read_state(pathlib.Path(workspace).resolve(), repaired)
 
 
+def _text(value: Any) -> str:
+    return str(value or "").strip()
+
+
+def _apply_live_body_loop_state(workspace: pathlib.Path, view: dict[str, Any]) -> dict[str, Any]:
+    payload = dict(view if isinstance(view, dict) else {})
+    try:
+        core = _load_core()
+        resolved_workspace = pathlib.Path(workspace).resolve()
+        body_loop_state = core.build_body_loop_runtime(resolved_workspace, None)
+        body_loop_service_state = core.build_body_loop_service_state(resolved_workspace, None)
+        payload["bodyLoopState"] = body_loop_state if isinstance(body_loop_state, dict) else {}
+        payload["bodyLoopSummary"] = _text((body_loop_state or {}).get("summary")) if isinstance(body_loop_state, dict) else ""
+        payload["bodyLoopServiceState"] = body_loop_service_state if isinstance(body_loop_service_state, dict) else {}
+        payload["bodyLoopServiceSummary"] = _text((body_loop_service_state or {}).get("summary")) if isinstance(body_loop_service_state, dict) else ""
+        payload["bodyLoopSupervisionMode"] = core.body_loop_supervision_mode(
+            body_loop_service_state if isinstance(body_loop_service_state, dict) else {},
+            body_loop_state if isinstance(body_loop_state, dict) else {},
+        )
+        payload["bodyLoopSupervisionSummary"] = core.body_loop_supervision_summary(
+            body_loop_service_state if isinstance(body_loop_service_state, dict) else {},
+            body_loop_state if isinstance(body_loop_state, dict) else {},
+        )
+    except Exception as exc:
+        payload["bodyLoopStateRefreshError"] = f"{type(exc).__name__}: {exc}"
+    return payload
+
+
 def _serve_cached_hot_view(workspace: pathlib.Path, state: dict[str, Any], view: dict[str, Any], *, freshness_state: str, observation: dict[str, Any] | None = None) -> dict[str, Any]:
-    payload = _apply_canonical_daemon_state(workspace, view, observation=observation)
+    payload = _apply_live_body_loop_state(workspace, view)
+    payload = _apply_canonical_daemon_state(workspace, payload, observation=observation)
     payload["hotReadState"] = _hot_state_metadata(state, freshness_state=freshness_state)
     return payload
 

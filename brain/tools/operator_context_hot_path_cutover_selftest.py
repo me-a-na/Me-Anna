@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+import pathlib
+
 import me_anna_ctl_core as core
 import me_anna_ctl_internal_self_introspection as introspection
 
@@ -132,19 +134,38 @@ def assert_prompt_binding(prompt: str, expected_family: str, expected_subtype: s
         compact_self_map=runtime["compactSelfMap"],
     )
     runtime["selfIntrospectionSelection"] = selection
-    precontract = core.apply_self_introspection_to_precontract_draft(
-        {
-            "turnId": "t1",
-            "contextPackHash": "ctx",
-            "selfIntrospectionSelection": selection,
-            "currentSelfAnswerSurfaceClass": "none",
-            "lastBoundSelfAnswerSurfaceClass": "none",
-            "currentSelfTurnFacet": "none",
-            "preSignals": {},
+    current = core.default_turn_understanding_contract()
+    current["turnId"] = "t1"
+    current["contractId"] = "turn-understanding-operator-context-test"
+    current["contextPackHash"] = "ctx"
+    required_fact = {
+        "pending_operator_directive_query": "current_operator_context_inventory:pendingCurrent:1",
+        "active_operator_directive_query": "current_operator_context_inventory:activeSummaryCurrent:1",
+        "runtime_policy_override_query": "current_operator_context_inventory:runtimePolicySummaryCurrent:1",
+    }.get(expected_subtype, "")
+    emitted_subtype = "none" if expected_family == "operator_context" else expected_subtype
+    shadow = {
+        "available": True,
+        "plannerMeta": {"status": "PASS"},
+        "synthMeta": {"status": "PASS"},
+        "validation": {"status": "PASS"},
+        "semanticDraft": {
+            "semanticOwner": "main_ctl",
+            "semanticFamily": expected_family,
+            "controllerTruthQuerySubtype": emitted_subtype,
+            "requiredSurfaceClass": expected_surface,
+            "requiredFactsForAnswer": [required_fact] if required_fact else [],
         },
-        core.default_turn_understanding_precontract(),
-    )
-    reduced = core.reduce_turn_understanding_precontract(precontract, {}, {"normalizedPrompt": prompt})
+        "mainCtlDecision": {
+            "semanticOwner": "main_ctl",
+            "semanticFamily": expected_family,
+            "controllerTruthQuerySubtype": emitted_subtype,
+            "requiredSurfaceClass": expected_surface,
+            "requiredFactsForAnswer": [required_fact] if required_fact else [],
+            "candidateVisibleAnswer": "structured Main/CTL test answer",
+        },
+    }
+    reduced = core.build_main_ctl_authoritative_contract_override(current, shadow, prompt_text=prompt)
     require(str(reduced.get("semanticFamily") or "") == expected_family, f"{prompt}: semantic family mismatch")
     answer_seed = reduced.get("answerSeed") if isinstance(reduced.get("answerSeed"), dict) else {}
     require(str(answer_seed.get("requiredSubtype") or "") == expected_subtype, f"{prompt}: subtype mismatch")
@@ -159,9 +180,67 @@ def assert_prompt_binding(prompt: str, expected_family: str, expected_subtype: s
     reply, surface = core.build_controller_direct_self_reply(runtime, prompt)
     require(str(surface.get("surfaceClass") or "") == expected_surface, f"{prompt}: reply surface mismatch")
     require(bool(reply), f"{prompt}: direct reply missing")
+    if expected_surface == "current_operator_context":
+        require(
+            reply != "structured Main/CTL test answer",
+            f"{prompt}: operator-context reply used model candidate instead of bound context inventory",
+        )
+
+
+def assert_main_ctl_synth_failure_fail_closes() -> None:
+    workspace = pathlib.Path(__file__).resolve().parents[2]
+    policy = core.load_policy(workspace)
+    current = core.default_turn_understanding_contract()
+    current["turnId"] = "t-synth-fail"
+    current["contractId"] = "turn-understanding-synth-fail-test"
+    current["contextPackHash"] = "ctx"
+    current["semanticFamily"] = "ordinary_execute"
+    current["frameSource"] = "raw_turn_only"
+    current["answerSeed"]["requiredSurfaceClass"] = "current_operator_context"
+    shadow = {
+        "available": True,
+        "plannerMeta": {"status": "PASS"},
+        "synthMeta": {"status": "SKIP", "failureClass": "synth_failed"},
+        "validation": {"status": "SKIP", "issues": ["synth_failed"]},
+        "evidencePlan": {
+            "semanticOwner": "main_ctl",
+            "initialUnderstanding": {
+                "likelyFamilies": ["operator_context"],
+                "uncertainty": 0.05,
+            },
+            "evidenceRequests": [],
+        },
+    }
+    committed, _bridged, source = core.resolve_committed_turn_understanding_contract(
+        policy,
+        reduced_contract=current,
+        contract_draft={},
+        shadow_bundle=shadow,
+        judge_meta={},
+        prompt_text="structured operator-context prompt",
+    )
+    require(source == "main_ctl_unavailable_fail_closed", "synth failure should fail closed, not fall back")
+    require(
+        str(committed.get("semanticFamily") or "") == "ambiguity_acknowledgement",
+        "synth failure should commit a limitation contract",
+    )
+    require(
+        str(committed.get("frameSource") or "") == "main_ctl_unavailable",
+        "synth failure should not preserve raw_turn_only ownership",
+    )
 
 
 def main() -> int:
+    workspace = pathlib.Path(__file__).resolve().parents[2]
+    rollout_config = core.resolve_turn_understanding_rollout_config(core.load_policy(workspace))
+    require(
+        "operator_context" in rollout_config.get("authoritativeFamilies", []),
+        "operator_context missing from turn-understanding authoritative rollout allowlist",
+    )
+    require(
+        "operator_context" in rollout_config.get("failClosedFamilies", []),
+        "operator_context missing from turn-understanding fail-closed rollout allowlist",
+    )
     assert_prompt_binding(
         "what is our relationship?",
         "operator_relationship",
@@ -186,6 +265,7 @@ def main() -> int:
         "runtime_policy_override_query",
         "current_operator_context",
     )
+    assert_main_ctl_synth_failure_fail_closes()
     print("PASS operator_context_hot_path_cutover_selftest")
     return 0
 

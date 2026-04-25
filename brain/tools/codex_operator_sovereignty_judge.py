@@ -43,6 +43,26 @@ def normalize_preview(value: Any, max_chars: int = 220) -> str:
     return me_anna_self_unification.normalize_preview(value, max_chars)
 
 
+def normalize_visible_reply_text(value: Any) -> str:
+    text = str(value or "")
+    if not text:
+        return ""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = [" ".join(line.split()) for line in text.split("\n")]
+    out: list[str] = []
+    previous_blank = False
+    for line in lines:
+        if not line:
+            if previous_blank:
+                continue
+            out.append("")
+            previous_blank = True
+            continue
+        out.append(line)
+        previous_blank = False
+    return "\n".join(out).strip()
+
+
 def clamp01(value: Any) -> float:
     try:
         return max(0.0, min(1.0, float(value or 0.0)))
@@ -73,7 +93,7 @@ def _normalize_recent_turn_item(value: Any) -> dict[str, Any]:
         "turnId": coerce_text(payload.get("turnId")),
         "speaker": coerce_text(payload.get("speaker")),
         "promptPreview": normalize_preview(payload.get("promptPreview"), 220),
-        "assistantText": normalize_preview(payload.get("assistantText"), 400),
+        "assistantText": normalize_visible_reply_text(payload.get("assistantText")),
     }
 
 

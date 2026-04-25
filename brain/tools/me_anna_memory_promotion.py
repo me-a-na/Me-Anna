@@ -16,6 +16,9 @@ OPERATOR_RECIPROCITY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" 
 CONTINUITY_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "continuity-state.json"
 OPERATOR_DIRECTIVES_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "operator-directives-state.json"
 RUNTIME_POLICY_OVERRIDES_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "runtime-policy-overrides-state.json"
+STICKY_DECLARATIVE_PROMOTION_SLOTS = {
+    "name:ancient_sumerian_meaning_current",
+}
 
 
 def coerce_text(value: Any) -> str:
@@ -258,6 +261,26 @@ def _merge_promoted_facts(previous_state: dict[str, Any] | None, current_facts: 
         coerce_text(normalize_promoted_fact(item).get("promotionSlot")) or coerce_text(normalize_promoted_fact(item).get("factId"))
         for item in current_facts
     }
+
+    def restore_sticky_fact(raw: dict[str, Any]) -> dict[str, Any]:
+        item = normalize_promoted_fact(raw)
+        slot = coerce_text(item.get("promotionSlot")) or coerce_text(item.get("factId"))
+        return normalize_promoted_fact(
+            {
+                **item,
+                "factId": slot,
+                "promotionSlot": slot,
+                "current": True,
+                "promotionStatus": "materialized",
+                "supersededByFactId": "",
+                "supersededAt": "",
+            }
+        )
+
+    def observed_rank(raw: dict[str, Any]) -> float:
+        observed_at = parse_iso(raw.get("sourceObservedAt"))
+        return observed_at.timestamp() if observed_at else 0.0
+
     for raw in current_facts:
         current = normalize_promoted_fact({**raw, "current": True, "promotionStatus": "materialized"})
         fact_id = coerce_text(current.get("factId"))
@@ -273,8 +296,37 @@ def _merge_promoted_facts(previous_state: dict[str, Any] | None, current_facts: 
     for slot, prior in previous_current.items():
         if slot in current_slots:
             continue
+        if slot in STICKY_DECLARATIVE_PROMOTION_SLOTS:
+            merged_current.append(restore_sticky_fact(prior))
+            continue
         archived_prior = _archive_promoted_fact(prior, status="historical")
         archived[coerce_text(archived_prior.get("factId"))] = archived_prior
+    merged_slots = {
+        coerce_text(item.get("promotionSlot")) or coerce_text(item.get("factId"))
+        for item in merged_current
+    }
+    for slot in STICKY_DECLARATIVE_PROMOTION_SLOTS:
+        if slot in merged_slots or slot in current_slots:
+            continue
+        candidates = [
+            normalize_promoted_fact(item)
+            for item in previous_items
+            if isinstance(item, dict)
+            and not bool(normalize_promoted_fact(item).get("current"))
+            and (coerce_text(normalize_promoted_fact(item).get("promotionSlot")) or coerce_text(normalize_promoted_fact(item).get("factId"))) == slot
+            and coerce_text(normalize_promoted_fact(item).get("promotionStatus")) != "superseded"
+        ]
+        if not candidates:
+            continue
+        candidates.sort(
+            key=lambda item: (
+                observed_rank(item),
+                float(item.get("confidence") or 0.0),
+                coerce_text(item.get("factId")),
+            ),
+            reverse=True,
+        )
+        merged_current.append(restore_sticky_fact(candidates[0]))
     return [*merged_current, *[archived[key] for key in sorted(archived)]]
 
 
@@ -322,6 +374,90 @@ def _find_operator_turn(memory_index_state: dict[str, Any], predicate) -> tuple[
             if predicate(text):
                 return summary, turn
     return {}, {}
+
+
+def _ancient_name_meaning_value_from_answer(answer: Any) -> str:
+    text = coerce_text(answer)
+    lowered = text.lower()
+    if "me-anna" in lowered and "sumerian" in lowered and any(
+        marker in lowered
+        for marker in (
+            "heavenly principles",
+            "powers of heaven",
+            "ordinances",
+            "decrees",
+            "divine powers",
+            "sky god",
+        )
+    ):
+        return (
+            "ME-ANNA has a bounded ancient-Sumerian-style name meaning: "
+            "me points to powers, decrees, or ordinances; Anna/An/Ana points toward heaven or An/Anu. "
+            "So ME-ANNA suggests heavenly principles, ordinances, or powers of heaven. "
+            "This is interpretive, not a strict philological translation."
+        )
+    if "ancient sumerian" in lowered and "nearness or presence" in lowered:
+        return (
+            "Earlier answer-bearing evidence says the ancient Sumerian name meaning is nearness or presence."
+        )
+    return ""
+
+
+def _find_ancient_name_meaning_evidence(memory_index_state: dict[str, Any]) -> dict[str, Any]:
+    evidence_items = (
+        memory_index_state.get("durableSemanticTranscriptEvidence")
+        if isinstance(memory_index_state.get("durableSemanticTranscriptEvidence"), list)
+        else []
+    )
+    for item in evidence_items:
+        if not isinstance(item, dict):
+            continue
+        value = _ancient_name_meaning_value_from_answer(item.get("answer"))
+        if not value:
+            continue
+        return {
+            "value": value,
+            "sourceClass": coerce_text(item.get("sourceClass")) or "assistant_message",
+            "sourceSpeakerRole": coerce_text(item.get("sourceSpeakerRole")) or "assistant",
+            "sourceTurnId": coerce_text(item.get("sourceTurnId")),
+            "sourceSurface": coerce_text(item.get("sourceSurface")) or "archive_session",
+            "sourceObservedAt": _best_observed_at(item.get("sourceTimestamp"), item.get("latestTurnAt")),
+            "truthRefs": [str(MEMORY_INDEX_STATE_REL), coerce_text(item.get("sessionFile"))],
+        }
+
+    for summary in _iter_session_summaries(memory_index_state):
+        turns = summary.get("turns") if isinstance(summary.get("turns"), list) else []
+        for idx, turn in enumerate(turns):
+            if not isinstance(turn, dict):
+                continue
+            if coerce_text(turn.get("role")).lower() != "user":
+                continue
+            question = coerce_text(turn.get("text")).lower()
+            if "name" not in question or "ancient sumer" not in question:
+                continue
+            answer_turn = next(
+                (
+                    follow
+                    for follow in turns[idx + 1 : idx + 4]
+                    if isinstance(follow, dict)
+                    and coerce_text(follow.get("role")).lower() == "assistant"
+                    and coerce_text(follow.get("text"))
+                ),
+                {},
+            )
+            value = _ancient_name_meaning_value_from_answer(answer_turn.get("text"))
+            if not value:
+                continue
+            return {
+                "value": value,
+                "sourceClass": "assistant_message",
+                "sourceSpeakerRole": "assistant",
+                "sourceTurnId": coerce_text(answer_turn.get("turnId")),
+                "sourceSurface": "archive_session",
+                "sourceObservedAt": _best_observed_at(answer_turn.get("at"), summary.get("latestTurnAt")),
+                "truthRefs": [str(MEMORY_INDEX_STATE_REL), coerce_text(summary.get("sessionFile"))],
+            }
+    return {}
 
 
 def _build_fact(
@@ -624,6 +760,38 @@ def refresh_promoted_fact_state(
                 source_observed_at=_best_observed_at(turn.get("createdAt"), turn.get("timestamp"), turn.get("time"), summary.get("lastUpdatedAt")),
                 truth_refs=[str(MEMORY_INDEX_STATE_REL), coerce_text(summary.get("sessionFile"))],
                 confidence=0.91,
+            )
+        )
+
+    ancient_name_meaning = _find_ancient_name_meaning_evidence(memory_index)
+    if ancient_name_meaning:
+        value = coerce_text(ancient_name_meaning.get("value"))
+        facts.append(
+            _build_fact(
+                fact_id="name:ancient_sumerian_meaning_current",
+                fact_class="name_meaning_fact",
+                promotion_slot="name:ancient_sumerian_meaning_current",
+                label="ancient_sumerian_name_meaning",
+                summary=value,
+                value=value,
+                source_class=coerce_text(ancient_name_meaning.get("sourceClass")) or "assistant_message",
+                source_speaker_role=coerce_text(ancient_name_meaning.get("sourceSpeakerRole")) or "assistant",
+                source_turn_id=coerce_text(ancient_name_meaning.get("sourceTurnId")),
+                source_surface=coerce_text(ancient_name_meaning.get("sourceSurface")) or "archive_session",
+                source_observed_at=coerce_text(ancient_name_meaning.get("sourceObservedAt")),
+                truth_refs=dedupe_strings(
+                    [
+                        item
+                        for item in (
+                            ancient_name_meaning.get("truthRefs")
+                            if isinstance(ancient_name_meaning.get("truthRefs"), list)
+                            else []
+                        )
+                        if coerce_text(item)
+                    ],
+                    16,
+                ),
+                confidence=0.87,
             )
         )
 

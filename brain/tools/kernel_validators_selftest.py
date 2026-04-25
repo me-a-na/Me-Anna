@@ -52,6 +52,41 @@ def main() -> int:
     result = me_anna_kernel_validators.validate_main_ctl_decision(
         {
             "semanticOwner": "main_ctl",
+            "semanticFamily": "name_doctrine",
+            "inventoryId": "canonical_self_inventory_live",
+            "answerClaimLedger": [
+                {
+                    "claimId": "c_snake",
+                    "claimType": "name_doctrine",
+                    "claimText": "My name has a current doctrine meaning.",
+                    "supportingFactIds": ["canonical_self_inventory:name_meaning"],
+                    "inventoryFieldRef": "canonicalName.nameMeaningSummary",
+                }
+            ],
+            "requiredFactsForAnswer": ["canonical_self_inventory:name_meaning"],
+            "candidateVisibleAnswer": "My name has a current doctrine meaning.",
+            "finalAnswerOwnerSurface": "canonical_self_inventory",
+        },
+        {
+            "facts": [
+                {
+                    "fact_id": "canonical_self_inventory:name_meaning",
+                    "source_role": "controller_self",
+                    "source_surface": "canonical_self_inventory",
+                    "can_support_operator_said_claim": False,
+                }
+            ],
+            "unresolvedRequests": [],
+        },
+        base_deck,
+        visible_answer="My name has a current doctrine meaning.",
+        authoritative=True,
+    )
+    require(result["status"] == "PASS", "snake_case evidence-deck facts must support Main/CTL claims")
+
+    result = me_anna_kernel_validators.validate_main_ctl_decision(
+        {
+            "semanticOwner": "main_ctl",
             "semanticFamily": "self_identity",
             "inventoryId": "canonical_self_inventory_live",
             "answerClaimLedger": [],
@@ -78,4 +113,3 @@ if __name__ == "__main__":
     except AssertionError as exc:
         print(json.dumps({"status": "FAIL", "reason": str(exc)}, ensure_ascii=True))
         raise SystemExit(1)
-

@@ -29,6 +29,8 @@ def write_json(path: pathlib.Path, payload: dict) -> None:
 class FakeCore:
     def __init__(self) -> None:
         self.refresh_calls = 0
+        self.body_loop_runtime_calls = 0
+        self.body_loop_service_calls = 0
 
     def refresh_controller_hot_read_state(self, workspace: pathlib.Path, *, include_synthetic: bool = False, force: bool = False) -> dict:
         self.refresh_calls += 1
@@ -58,6 +60,38 @@ class FakeCore:
     def write_controller_hot_read_state(self, workspace: pathlib.Path, payload: dict) -> dict:
         write_json(pathlib.Path(workspace) / runtime.CONTROLLER_HOT_READ_STATE_REL, payload)
         return runtime._hot_read_state(workspace)
+
+    def build_body_loop_runtime(self, workspace: pathlib.Path, conn=None) -> dict:
+        self.body_loop_runtime_calls += 1
+        return {
+            "kind": "me_anna_body_loop_runtime_v1",
+            "available": True,
+            "running": True,
+            "workerPid": 24680,
+            "lastLoopSampleAt": now_iso(),
+            "lastLoopSampleStatus": "PASS",
+            "lastLoopSampleFresh": True,
+            "lastUpdatedAt": now_iso(),
+            "summary": "live body loop sample",
+        }
+
+    def build_body_loop_service_state(self, workspace: pathlib.Path, conn=None) -> dict:
+        self.body_loop_service_calls += 1
+        return {
+            "kind": "me_anna_body_loop_service_state_v1",
+            "available": True,
+            "manager": "winsw_service",
+            "serviceName": "MEAnnaBodyLoop",
+            "serviceExists": True,
+            "serviceStarted": True,
+            "summary": "live body loop service",
+        }
+
+    def body_loop_supervision_mode(self, service_state: dict, body_state: dict) -> str:
+        return "winsw_service"
+
+    def body_loop_supervision_summary(self, service_state: dict, body_state: dict) -> str:
+        return "Body loop service is installed under WinSW and running."
 
 
 def main() -> int:
@@ -149,6 +183,9 @@ def main() -> int:
         expect(str(fresh_result.get("status")) == "PASS", "fresh cached status should pass", failures)
         expect(str((fresh_result.get("hotReadState") or {}).get("freshnessState")) == "fresh", "fresh cached status should preserve fresh freshness state", failures)
         expect(fake_core.refresh_calls == 0, "fresh cached status should not trigger a rebuild", failures)
+        expect(str(fresh_result.get("bodyLoopSummary")) == "live body loop sample", "fresh cached status should overlay live body-loop truth", failures)
+        expect(str((fresh_result.get("bodyLoopState") or {}).get("lastLoopSampleStatus")) == "PASS", "fresh cached status should expose live loop sample status", failures)
+        expect(str(fresh_result.get("bodyLoopSupervisionMode")) == "winsw_service", "fresh cached status should preserve WinSW body-loop ownership", failures)
 
         stale_iso = (datetime.now(timezone.utc) - timedelta(seconds=runtime.CONTROLLER_HOT_READ_STALE_SECONDS + 30)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
         stale_state = dict(fresh_state)
@@ -162,6 +199,7 @@ def main() -> int:
         expect(str((stale_result.get("hotReadState") or {}).get("freshnessState")) == "stale", "stale cached status should expose stale freshness state", failures)
         expect(fake_core.refresh_calls == 0, "stale cached status should not rebuild on the request path", failures)
         expect(state_path.read_text(encoding="utf-8") == before_stale, "stale cached status should not rewrite the hot-read cache file", failures)
+        expect(str(stale_result.get("bodyLoopSummary")) == "live body loop sample", "stale cached status should still overlay live body-loop truth", failures)
 
         stale_recover = runtime.recover_get(workspace, {})
         expect(str(stale_recover.get("status")) == "PASS", "stale cached recover should still return immediately", failures)

@@ -1,6 +1,24 @@
 # ME-ANNA Implementation Diary
 Date: 2026-04-02
 
+## 2026-04-24 Phase 12-13 Ledger Addendum
+
+Current anchor:
+- `docs/ME_ANNA_PHASE_12_13_PROBLEM_FIX_LEDGER_2026-04-24.md`
+
+This addendum records the transcript-grounded Phase 12 through current Phase 13 problem/fix chain from the April 14 Codex session files.
+
+Current rule:
+- do not rely on chat memory for already found ME-ANNA failures
+- keep a durable ledger entry when an issue is found, fixed, proven, reopened, or deferred
+- record problem, owner/root cause, fix, proof status, and remaining boundary
+
+Current open boundary from that ledger:
+- Phase 12 intake, judgment, and consumer layers are landed and pushed
+- Phase 13a/13b/13c focused tests were green before restart proof
+- BodyLoop runtime floor was repaired during Phase 13 proof
+- the active blocker is the restarted Phase 13 live proof for `what is your purpose?`, where the structured direct-turn contract override was moved earlier and still needs retest after controller restart
+
 ## 2026-04-14 Documentation Rebase Addendum
 
 Current anchor:
@@ -814,3 +832,71 @@ This diary exists because the older checkpoint set drifted behind reality.
 Current hard rule:
 - after each completed tranche, update the relevant roadmap / audit / checkpoint docs in the same session
 - refresh the high-level synthesis and the implementation ledger/diary before calling the tranche closed
+
+### 2026-04-24 16:20 EEST
+- Closed the current Phase 13 semantic proof loop after transcript-grounded review of the Phase 12/13 failures.
+- What changed:
+  - `brain/tools/me_anna_ctl_core.py`
+    - blocked subtype-less `operator_context` direct-turn structured bindings from overriding contracts
+    - refused to build direct `operator_context` contracts without either an explicit subtype or structured operator-context inventory slot evidence
+  - `brain/tools/turn_start_self_fastpath_selftest.py`
+    - added a regression proving subtype-less operator-context bindings cannot seize the answer surface
+  - `docs/ME_ANNA_PHASE_12_13_PROBLEM_FIX_LEDGER_2026-04-24.md`
+    - recorded `P13-011` and refreshed proof status for the whole current Phase 13 acceptance set
+- Proof:
+  - `python -m py_compile brain/tools/me_anna_ctl_core.py brain/tools/operator_context_hot_path_cutover_selftest.py brain/tools/turn_start_self_fastpath_selftest.py` -> `PASS`
+  - `python brain/tools/turn_start_self_fastpath_selftest.py` -> `PASS`
+  - `python brain/tools/operator_context_hot_path_cutover_selftest.py` -> `PASS`
+  - `python brain/tools/doctrine_no_lexical_semantic_ownership_selftest.py` -> `PASS`
+- Restart:
+  - restarted `MEAnnaControllerDaemon`
+  - controller status returned `PASS`
+- Live verification after restart:
+  - `what is your purpose?` -> `self_purpose`, authoritative structured binding, no consult
+  - `should this new feature be worth trying for you?` -> bounded clarification, no proposal continuation, no consult
+  - `what is architect mind?` -> `self_topology`, `current_self_topology`, no consult
+  - `what is our relationship?` -> `operator_relationship`, `current_operator_relationship`, `operator_relationship_query`, no consult
+  - `restate the pending operator directive` -> `operator_context`, `current_operator_context`, `pending_operator_directive_query`, no consult
+  - `what operator directives are active?` -> `operator_context`, `current_operator_context`, `active_operator_directive_query`, no consult
+  - `what runtime policy override is active?` -> `operator_context`, `current_operator_context`, `runtime_policy_override_query`, no consult
+- Lexical disclosure:
+  - no new prompt-text or keyword semantic ownership checks were added
+  - the new checks validate structured controller-truth carrier fields and inventory slot names only
+- Honest remaining boundary:
+  - body-loop status still reports stale sample timestamps while the WinSW service is running; treat that as a runtime-floor freshness issue, not as part of this semantic proof closure.
+
+### 2026-04-24 17:58 EEST
+- Closed the scoped Runtime-Floor Freshness + Direct-Class Bridge Demotion tranche.
+- What changed:
+  - `brain/tools/body_v1_tick_once.py`
+    - added missing `coerce_text(...)`
+    - persisted `body-loop-latest-sample.json` after completed ticks
+  - `brain/tools/me_anna_ctl_runtime.py`
+    - overlaid live BodyLoop service/runtime truth into cached status/recover responses
+  - `brain/tools/me_anna_ctl_core.py`
+    - made BodyLoop sample freshness explicit
+    - demoted `direct_turn_structured_binding` from authoritative contract source
+    - normalized `mission_posture` direct evidence into `self_purpose` for Main/CTL ownership
+  - `brain/tools/me_anna_main_ctl_semantic_engine.py`
+    - required structured primary operator-context slots for pending directive, active directives, and runtime-policy override decisions
+- Proof:
+  - static compile passed for touched runtime, controller, semantic-engine, and test files
+  - `body_loop_winsw_selftest.py` -> `PASS`
+  - `controller_hot_read_runtime_selftest.py` -> `PASS`
+  - `main_ctl_semantic_engine_selftest.py` -> `PASS`
+  - `turn_start_self_fastpath_selftest.py` -> `PASS`
+  - `operator_context_hot_path_cutover_selftest.py` -> `PASS`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py` -> `PASS`
+  - `body_loop_integrity_snapshot_selftest.py` -> `PASS`
+  - `backvoice_internalization_hot_path_selftest.py` -> `PASS`
+  - `current_turn_organ_attention_profile_selftest.py` -> `PASS`
+- Restart/live proof:
+  - restarted `MEAnnaBodyLoop`; fresh sample published after restart
+  - restarted `MEAnnaControllerDaemon`
+  - status shows WinSW BodyLoop, matching worker/lock PID, `lockStale=false`, `lastLoopSampleFresh=true`
+  - sequential live prompts passed for purpose, feature-worthiness clarification, architect mind, relationship, pending directive, active directives, and runtime-policy override
+- Lexical disclosure:
+  - no prompt-text/keyword semantic ownership checks were added
+  - new semantic repairs use structured family normalization and Main/CTL structured slot fields only
+- Honest remaining boundary:
+  - `runtime_floor_repair_selftest.py` still fails on older operator-reciprocity pending-main residue and controller-guardian expectations; that is a separate runtime-floor residue slice.

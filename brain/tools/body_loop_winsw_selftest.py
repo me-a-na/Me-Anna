@@ -148,6 +148,54 @@ def main() -> int:
         migrated_service_state = me_anna_ctl_core.build_body_loop_service_state(workspace, None)
         expect(str(migrated_service_state.get("manager") or "") == "winsw_service", "body service state should report winsw_service after cutover", failures)
         expect(bool(migrated_service_state.get("compliant")), "body service state should be compliant for the running current-user service with retired legacy startup", failures)
+        migrated_loop_state = me_anna_ctl_core.read_json(workspace / me_anna_ctl_core.BODY_LOOP_STATE_REL, {})
+        migrated_loop_state = migrated_loop_state if isinstance(migrated_loop_state, dict) else {}
+        expect(
+            str(migrated_loop_state.get("lastUpdatedAt") or "") != "2026-04-01T15:13:33Z",
+            "WinSW body runtime should publish a fresh inspection timestamp instead of stale guardian time",
+            failures,
+        )
+        expect(
+            str(migrated_loop_state.get("lastSingletonDecisionAt") or "") != "2026-04-01T15:13:33Z",
+            "WinSW body runtime should publish a fresh singleton decision timestamp instead of stale guardian time",
+            failures,
+        )
+        expect(
+            str(migrated_loop_state.get("lastLoopSampleStatus") or "") == "no_fresh_sample",
+            "WinSW body runtime should honestly report no fresh sample when no loop sample has been published yet",
+            failures,
+        )
+        expect(
+            "no fresh loop sample" in str(migrated_loop_state.get("summary") or "").lower(),
+            "WinSW body runtime summary should disclose missing loop sample instead of looking stale silently",
+            failures,
+        )
+        write_json(
+            workspace / me_anna_ctl_core.BODY_LOOP_LATEST_SAMPLE_REL,
+            {
+                "kind": "me_anna_body_loop_latest_sample_v1",
+                "status": "PASS",
+                "at": "2026-04-01T15:13:33Z",
+                "finishedAt": "2026-04-01T15:13:33Z",
+                "summary": "old sample",
+            },
+        )
+        stale_sample_state = me_anna_ctl_core.build_body_loop_runtime(workspace, None)
+        expect(
+            str(stale_sample_state.get("lastLoopSampleStatus") or "") == "stale_sample",
+            "WinSW body runtime should not treat an old sample as fresh",
+            failures,
+        )
+        expect(
+            bool(stale_sample_state.get("lastLoopSampleFresh")) is False,
+            "WinSW body runtime should mark old loop samples as not fresh",
+            failures,
+        )
+        expect(
+            "latest loop sample is stale" in str(stale_sample_state.get("summary") or "").lower(),
+            "WinSW body runtime summary should disclose stale loop samples",
+            failures,
+        )
 
         migrated_inventory = me_anna_ctl_core.build_body_loop_winsw_inventory(workspace, None)
         expect(str(migrated_inventory.get("inventoryStatus") or "") == "migrated_healthy", "body inventory should report migrated_healthy once the service is live and canonical truth is healthy", failures)

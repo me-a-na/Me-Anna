@@ -10,6 +10,7 @@ Prefer fast search and targeted file reads over broad scans.
 Map controller truth, gateway handoff, canonical writers, and hot-path costs.
 Treat lexical or prompt-text semantic ownership as contamination and call it out explicitly.
 Do not normalize phrase tables or keyword ownership as acceptable architecture.
+Use the phase problem/fix ledger as durable context and call out missing ledger entries for found failures.
 Do not redesign the system from scratch.
 Do not edit code.
 When the issue is ambiguous, identify the earliest layer that can explain it and suggest the next skill to invoke.

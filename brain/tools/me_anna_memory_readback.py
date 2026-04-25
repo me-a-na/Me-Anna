@@ -16,6 +16,26 @@ def normalize_preview(value: Any, limit: int = 220) -> str:
     return text[: max(0, limit - 3)].rstrip() + "..."
 
 
+def normalize_visible_reply_text(value: Any) -> str:
+    text = str(value or "")
+    if not text:
+        return ""
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    lines = [" ".join(line.split()) for line in text.split("\n")]
+    out: list[str] = []
+    previous_blank = False
+    for line in lines:
+        if not line:
+            if previous_blank:
+                continue
+            out.append("")
+            previous_blank = True
+            continue
+        out.append(line)
+        previous_blank = False
+    return "\n".join(out).strip()
+
+
 def dedupe_strings(values: list[str], max_items: int = 16) -> list[str]:
     out: list[str] = []
     seen: set[str] = set()
@@ -146,7 +166,7 @@ def build_promoted_self_memory_readback(
     return {
         "available": bool(reply_text),
         "readbackKind": kind,
-        "replyText": normalize_preview(reply_text, reply_limit),
+        "replyText": normalize_visible_reply_text(reply_text),
         "summary": normalize_preview(reply_text, summary_limit),
         "sourceClass": coerce_text(fact.get("sourceClass")),
         "sourceSpeakerRole": coerce_text(fact.get("sourceSpeakerRole")),
@@ -172,11 +192,27 @@ def build_identity_doctrine_readback(
     name_layering_fact = _find_promoted_fact(promoted_state, "name:operator_asserted_layering")
     operator_call_name_fact = _find_promoted_fact(promoted_state, "name:operator_call_name_current")
     alternate_unresolved_fact = _find_promoted_fact(promoted_state, "name:alternate_doctrine_name_unresolved")
+    ancient_name_meaning_fact = _find_promoted_fact(promoted_state, "name:ancient_sumerian_meaning_current")
 
     flattened_truth_refs: list[str] = []
     for item in promoted_items[:8]:
         flattened_truth_refs.extend(item.get("truthRefs") if isinstance(item.get("truthRefs"), list) else [])
     truth_refs = dedupe_strings(flattened_truth_refs, 16)
+
+    if query_kind == "alternate_name" and ancient_name_meaning_fact:
+        reply_text = me_anna_memory_promotion.promoted_fact_value(ancient_name_meaning_fact)
+        return {
+            "available": bool(reply_text),
+            "queryKind": query_kind,
+            "replyText": normalize_visible_reply_text(reply_text),
+            "summary": normalize_preview(reply_text, 320),
+            "sourceClass": coerce_text(ancient_name_meaning_fact.get("sourceClass")) or "assistant_message",
+            "sourceSpeakerRole": coerce_text(ancient_name_meaning_fact.get("sourceSpeakerRole")) or "assistant",
+            "factItems": [ancient_name_meaning_fact],
+            "truthRefs": dedupe_strings((ancient_name_meaning_fact.get("truthRefs") if isinstance(ancient_name_meaning_fact.get("truthRefs"), list) else []) + truth_refs, 16),
+            "confidence": float(ancient_name_meaning_fact.get("confidence") or 0.0),
+            "unresolved": False,
+        }
 
     if query_kind == "alternate_name" and alternate_unresolved_fact:
         reply_text = (
@@ -241,6 +277,8 @@ def build_identity_doctrine_readback(
 
     if query_kind == "name_meaning":
         parts: list[str] = []
+        if ancient_name_meaning_fact:
+            parts.append(me_anna_memory_promotion.promoted_fact_value(ancient_name_meaning_fact))
         if self_handle:
             parts.append(f"{self_handle} is the controller self-handle.")
         if operator_call_name_fact:
@@ -255,10 +293,10 @@ def build_identity_doctrine_readback(
         return {
             "available": True,
             "queryKind": query_kind,
-            "replyText": normalize_preview(reply_text, 500),
+            "replyText": normalize_visible_reply_text(reply_text),
             "summary": normalize_preview(reply_text, 320),
-            "sourceClass": "controller_identity_fact" if self_handle else "operator_message" if name_layering_fact else "controller_doctrine_fact",
-            "sourceSpeakerRole": "controller" if self_handle else coerce_text(name_layering_fact.get("sourceSpeakerRole")) or "operator",
+            "sourceClass": coerce_text(ancient_name_meaning_fact.get("sourceClass")) if ancient_name_meaning_fact else "controller_identity_fact" if self_handle else "operator_message" if name_layering_fact else "controller_doctrine_fact",
+            "sourceSpeakerRole": coerce_text(ancient_name_meaning_fact.get("sourceSpeakerRole")) if ancient_name_meaning_fact else "controller" if self_handle else coerce_text(name_layering_fact.get("sourceSpeakerRole")) or "operator",
             "factItems": promoted_items,
             "truthRefs": truth_refs,
             "confidence": 0.95,
@@ -276,7 +314,7 @@ def build_identity_doctrine_readback(
     return {
         "available": bool(reply_text),
         "queryKind": query_kind,
-        "replyText": normalize_preview(reply_text, 500),
+        "replyText": normalize_visible_reply_text(reply_text),
         "summary": normalize_preview(reply_text, 320),
         "sourceClass": "controller_identity_fact",
         "sourceSpeakerRole": "controller",

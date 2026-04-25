@@ -1,5 +1,19 @@
 # ME-ANNA Master Implementation Audit
 
+## 2026-04-24 Phase 12-13 Audit Addendum
+
+Current anchor:
+- `docs/ME_ANNA_PHASE_12_13_PROBLEM_FIX_LEDGER_2026-04-24.md`
+
+Audit correction:
+- Phase 12 should now be read through the dedicated ledger, not through older partial `11D` notes.
+- The transcript trail shows a completed sequence: healthy intake gate, producer eligibility, scarcity discipline, fresh corpus, self-shape-only producer policy, consult hysteresis, judgment quality, and actionable consumer layer.
+- Phase 13 declarative memory promotion and Backvoice/internalization work are separate from Phase 12 procedural/evolution work.
+- No-lexical semantic ownership is now a hard audit criterion, not an advisory preference.
+
+Current open audit item:
+- Restarted live Phase 13 proof is not complete until the sequential prompt proof passes from real runtime after the latest `me_anna_ctl_core.py` direct-turn structured-binding repair.
+
 ## 2026-04-14 Audit Rebase Addendum
 
 Current anchor:
@@ -769,3 +783,22 @@ Evidence:
     - `docs/ME_ANNA_LIVE_OWNER_LEDGER_ACTIVATION_AND_XHIGH_ROLLOUT_2026-03-14.md`
     - `docs/ME_ANNA_LIVE_OWNER_LEDGER_ACTIVATION_AND_XHIGH_ROLLOUT_CHECKPOINT_2026-03-14.md`
     - `brain/_state/reports/live-owner-ledger-activation-and-xhigh-rollout-20260314-045552.json`
+
+- April 24, 2026 Phase 12/13 ledger discipline and Phase 13 semantic closure are now recorded:
+  - the April 14 Codex session transcript was used to seed a durable problem/fix ledger:
+    - `docs/ME_ANNA_PHASE_12_13_PROBLEM_FIX_LEDGER_2026-04-24.md`
+  - the ledger now records Phase 13 live defects through `P13-013` plus `RUNTIME-001`, including:
+    - direct-class bridge demotion and Main/CTL mission ownership repair
+    - structured primary operator-context slot binding
+    - BodyLoop WinSW/sample freshness repair
+  - the current Phase 13 proof set passed after BodyLoop and controller restarts:
+    - `what is your purpose?`
+    - `should this new feature be worth trying for you?`
+    - `what is architect mind?`
+    - `what is our relationship?`
+    - `restate the pending operator directive`
+    - `what operator directives are active?`
+    - `what runtime policy override is active?`
+  - no new lexical or prompt-text semantic ownership checks were added
+  - current remaining boundary:
+    - `runtime_floor_repair_selftest.py` still fails on older operator-reciprocity pending-main residue and controller-guardian expectations; handle that as a separate runtime-floor residue slice

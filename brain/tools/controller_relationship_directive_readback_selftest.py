@@ -302,6 +302,39 @@ def main() -> int:
         "repairing" in str(parked_challenge_relationship.get("summary") or "").lower(),
         "parked challenge should still keep the relationship posture in bounded repair",
     )
+    due_challenge_relationship = me_anna_ctl_core.build_operator_relationship_runtime(
+        {
+            "available": True,
+            "presenceState": "active",
+            "silenceClass": "",
+            "activeChallenge": {
+                "questionKey": "challenge-due",
+                "summary": "This high-risk challenge incident must not become the entire relationship.",
+                "shouldPause": True,
+                "nextEligibleAt": "2000-01-01T00:00:00Z",
+            },
+        },
+        {},
+        {},
+        {},
+    )
+    due_incident = (
+        due_challenge_relationship.get("activeIncident")
+        if isinstance(due_challenge_relationship.get("activeIncident"), dict)
+        else {}
+    )
+    require(
+        due_incident.get("primaryForRelationshipSummary") is False,
+        "due challenge should remain incident evidence, not primary relationship summary",
+    )
+    require(
+        "entire relationship" not in str(due_challenge_relationship.get("summary") or "").lower(),
+        "due challenge incident must not become the promoted operator relationship summary",
+    )
+    require(
+        "strained" in str(due_challenge_relationship.get("summary") or "").lower(),
+        "due challenge should keep the relationship posture in bounded strain",
+    )
 
     directive_lines = me_anna_ctl_core.render_operator_directive_context_lines(
         promoted_runtime,

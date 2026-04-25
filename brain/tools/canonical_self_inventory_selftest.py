@@ -70,6 +70,7 @@ def main() -> int:
             "selfShapeState": {
                 **self_shape_state,
                 "outwardName": "Fallback Name",
+                "nameMeaningSummary": "Fallback name meaning should not be appended when promoted name meaning exists.",
                 "missionSummary": "Fallback mission summary.",
                 "architectMindDefinition": "Fallback architect definition.",
                 "organInventorySummary": "Fallback organ summary.",
@@ -133,6 +134,16 @@ def main() -> int:
                         "current": True,
                     },
                     {
+                        "factId": "name:ancient_sumerian_meaning_current",
+                        "promotionSlot": "name:ancient_sumerian_meaning_current",
+                        "factClass": "name_meaning_fact",
+                        "summary": "ME-ANNA suggests heavenly principles, ordinances, or powers of heaven.",
+                        "value": "ME-ANNA suggests heavenly principles, ordinances, or powers of heaven.",
+                        "sourceClass": "assistant_message",
+                        "sourceSpeakerRole": "assistant",
+                        "current": True,
+                    },
+                    {
                         "factId": "relationship:operator_current",
                         "promotionSlot": "relationship:operator_current",
                         "factClass": "relationship_fact",
@@ -160,6 +171,9 @@ def main() -> int:
     require(str(promoted_inventory.get("missionSummary") or "") == "Promoted mission summary.", "promoted mission fact should override fallback mission summary")
     require(str(promoted_inventory.get("architectMindDefinition") or "") == "Promoted architect definition.", "promoted architect fact should override fallback architect definition")
     require(str(promoted_inventory.get("organInventorySummary") or "") == "Promoted organ summary.", "promoted organ summary fact should override fallback organ summary")
+    require("heavenly principles" in str(promoted_inventory.get("nameMeaningSummary") or ""), "promoted ancient name meaning should feed canonical name meaning summary")
+    require("fallback name meaning" not in str(promoted_inventory.get("nameMeaningSummary") or "").lower(), "promoted ancient name meaning should not be concatenated with fallback name meaning")
+    require("…" not in str(promoted_inventory.get("nameMeaningSummary") or ""), "promoted ancient name meaning should not be preview-truncated")
     require("relationship fact must not overwrite" not in str(promoted_inventory.get("identitySummary") or "").lower(), "relationship promoted facts must not contaminate canonical self identity summary")
     require("directive fact must not overwrite" not in str(promoted_inventory.get("identitySummary") or "").lower(), "directive promoted facts must not contaminate canonical self identity summary")
 

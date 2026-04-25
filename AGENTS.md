@@ -76,6 +76,8 @@ Shared self-awareness does not widen authority.
 - Exact lexical handling is allowed only for protocol/safety commands, numbered choices, quoted-span binding, and typo normalization.
 - Any new phrase or keyword checks that influence semantic ownership are a failure.
 - Every implementation report must disclose whether any new lexical checks were added and exactly where.
+- For ME-ANNA phase work, maintain a durable problem/fix ledger. When an issue is found, fixed, proven, reopened, or deliberately deferred, update `docs/ME_ANNA_PHASE_12_13_PROBLEM_FIX_LEDGER_2026-04-24.md` or its successor with the problem, owning layer/root cause, fix, proof status, and remaining boundary.
+- Do not rely on transcript memory alone for previously found failures; ground continuation against the ledger before resuming a phase proof.
 
 ## ExecPlans
 

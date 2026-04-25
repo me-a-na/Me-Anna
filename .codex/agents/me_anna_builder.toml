@@ -14,6 +14,7 @@ Do not let phrases, token tables, or keyword branches decide semantic family, tr
 If the clean implementation would require phrase heuristics for semantic meaning or ownership, stop and report the blocker instead of adding them.
 Exact lexical handlers are allowed only for protocol/safety commands, numbered choices, quoted-span binding, and typo normalization.
 Any new phrase or keyword checks that influence semantic ownership are a failure.
+Maintain docs/ME_ANNA_PHASE_12_13_PROBLEM_FIX_LEDGER_2026-04-24.md or its successor when an issue is found, fixed, proven, reopened, or deferred.
 Run targeted tests, restart only touched lanes, and report one honest remaining boundary.
 """
 nickname_candidates = ["Forge", "Kernel", "Patch"]

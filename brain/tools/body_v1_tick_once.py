@@ -49,8 +49,11 @@ PLAN_SELECT = (
 BODY_CONTEXT = "body_v1"
 BODY_SESSION_PREFIX = "bodyv1-"
 RUNTIME_FRESHNESS_SAMPLE_REL = pathlib.Path("brain") / "_state" / "body" / "runtime-freshness-sample.json"
+BODY_LOOP_LATEST_SAMPLE_REL = pathlib.Path("brain") / "_state" / "body" / "body-loop-latest-sample.json"
 BODY_DB_TIMEOUT_SECONDS = 30
 BODY_DB_BUSY_TIMEOUT_MS = 30000
+BODY_HOT_INTEGRITY_TIMEOUT_SECONDS = 8
+BODY_FULL_INTEGRITY_TIMEOUT_SECONDS = 30
 OPERATOR_MESSAGE_DELIVERY_SWEEP_PLAN_ID = "operator_message_delivery_sweep"
 OPERATOR_MESSAGE_DELIVERY_SWEEP_PRIORITY = 127
 IDLE_DELIBERATION_REVIEW_SWEEP_PLAN_ID = "idle_deliberation_review_sweep"
@@ -669,6 +672,10 @@ def safe_float(value: Any, default: float = 0.0) -> float:
     if out != out or out in (float("inf"), float("-inf")):
         return default
     return out
+
+
+def coerce_text(value: Any) -> str:
+    return str(value or "").strip()
 
 
 def safe_bool(value: Any, default: bool = False) -> bool:
@@ -1609,20 +1616,88 @@ def collect_runtime_snapshot(
     return snapshot, evidence
 
 
-def collect_integrity_snapshot(db_path: pathlib.Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
-    with connect_body_db(db_path, timeout_seconds=10) as conn:
-        cur = conn.cursor()
-        cur.execute("PRAGMA integrity_check;")
-        integrity = str((cur.fetchone() or [""])[0])
-        cur.execute("PRAGMA quick_check;")
-        quick = str((cur.fetchone() or [""])[0])
-        cur.execute("PRAGMA journal_mode;")
-        journal = str((cur.fetchone() or [""])[0])
+def run_sqlite_scalar_with_deadline(
+    db_path: pathlib.Path,
+    sql: str,
+    *,
+    timeout_seconds: int,
+) -> tuple[str, str, int]:
+    started = time.monotonic()
+    timeout = max(1, int(timeout_seconds or 1))
+    try:
+        with connect_body_db(db_path, timeout_seconds=timeout) as conn:
+            conn.execute(f"PRAGMA busy_timeout={int(timeout * 1000)};")
+
+            def progress() -> int:
+                return 1 if time.monotonic() - started > timeout else 0
+
+            conn.set_progress_handler(progress, 10000)
+            try:
+                cur = conn.cursor()
+                cur.execute(sql)
+                row = cur.fetchone()
+                value = str((row or [""])[0])
+                status = "ok"
+            except sqlite3.OperationalError as exc:
+                elapsed = time.monotonic() - started
+                text = str(exc)
+                if elapsed >= timeout or "interrupted" in text.lower():
+                    value = f"timeout_after_{timeout}s"
+                    status = "timeout"
+                else:
+                    value = f"error:{text}"
+                    status = "error"
+            finally:
+                conn.set_progress_handler(None, 0)
+    except Exception as exc:
+        value = f"error:{exc}"
+        status = "error"
+    elapsed_ms = int(max(0.0, time.monotonic() - started) * 1000)
+    return value, status, elapsed_ms
+
+
+def collect_integrity_snapshot(
+    db_path: pathlib.Path,
+    *,
+    full_check: bool = False,
+    quick_timeout_seconds: int = BODY_HOT_INTEGRITY_TIMEOUT_SECONDS,
+    full_timeout_seconds: int = BODY_FULL_INTEGRITY_TIMEOUT_SECONDS,
+) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    quick, quick_status, quick_elapsed_ms = run_sqlite_scalar_with_deadline(
+        db_path,
+        "PRAGMA quick_check;",
+        timeout_seconds=quick_timeout_seconds,
+    )
+    journal, journal_status, journal_elapsed_ms = run_sqlite_scalar_with_deadline(
+        db_path,
+        "PRAGMA journal_mode;",
+        timeout_seconds=quick_timeout_seconds,
+    )
+    if full_check:
+        integrity, integrity_status, integrity_elapsed_ms = run_sqlite_scalar_with_deadline(
+            db_path,
+            "PRAGMA integrity_check;",
+            timeout_seconds=full_timeout_seconds,
+        )
+    else:
+        integrity = "skipped_hot_path"
+        integrity_status = "skipped_hot_path"
+        integrity_elapsed_ms = 0
+    quick_ok = quick.strip().lower() == "ok" and quick_status == "ok"
+    journal_ok = journal.strip().lower() == "wal" and journal_status == "ok"
+    integrity_ok = integrity.strip().lower() == "ok" and integrity_status == "ok"
     snapshot = {
         "integrityCheck": integrity,
+        "integrityCheckStatus": integrity_status,
+        "integrityCheckElapsedMs": integrity_elapsed_ms,
         "quickCheck": quick,
+        "quickCheckStatus": quick_status,
+        "quickCheckElapsedMs": quick_elapsed_ms,
         "journalMode": journal,
-        "ok": integrity.strip().lower() == "ok" and quick.strip().lower() == "ok" and journal.strip().lower() == "wal",
+        "journalModeStatus": journal_status,
+        "journalModeElapsedMs": journal_elapsed_ms,
+        "fullCheckRequested": bool(full_check),
+        "ok": (integrity_ok if full_check else True) and quick_ok and journal_ok,
     }
     evidence = [{"type": "file", "path": str(db_path)}]
     return snapshot, evidence
@@ -2280,6 +2355,34 @@ def persist_runtime_freshness_sample(workspace: pathlib.Path, sample: dict[str, 
     if not isinstance(sample, dict) or not sample:
         return
     write_json(workspace / RUNTIME_FRESHNESS_SAMPLE_REL, sample)
+
+
+def persist_body_loop_latest_sample(workspace: pathlib.Path, payload: dict[str, Any] | None) -> None:
+    if not isinstance(payload, dict) or not payload:
+        return
+    latency = payload.get("latency") if isinstance(payload.get("latency"), dict) else {}
+    plan = payload.get("plan") if isinstance(payload.get("plan"), dict) else {}
+    body = payload.get("body") if isinstance(payload.get("body"), dict) else {}
+    run = payload.get("run") if isinstance(payload.get("run"), dict) else {}
+    sample = {
+        "kind": "me_anna_body_loop_latest_sample_v1",
+        "available": True,
+        "status": str(payload.get("status") or "").strip(),
+        "at": str(payload.get("at") or latency.get("persistFinishAt") or latency.get("toolFinishAt") or "").strip(),
+        "startedAt": str(payload.get("startedAt") or latency.get("wakeAt") or "").strip(),
+        "finishedAt": str(latency.get("persistFinishAt") or latency.get("toolFinishAt") or payload.get("at") or "").strip(),
+        "nextDueAt": str(plan.get("nextDueAt") or body.get("nextOverallDueAt") or latency.get("nextWakeScheduledAt") or payload.get("nextEligibleAt") or "").strip(),
+        "planId": str(plan.get("planId") or plan.get("plan_id") or payload.get("selectedPlanId") or "").strip(),
+        "runStatus": str(run.get("status") or payload.get("status") or "").strip(),
+        "summary": str(payload.get("message") or run.get("summary") or payload.get("summary") or "").strip()[:500],
+        "sessionKey": str(payload.get("sessionKey") or "").strip(),
+        "executionContext": BODY_CONTEXT,
+        "lastUpdatedAt": str(latency.get("persistFinishAt") or payload.get("at") or to_iso(now_utc())).strip(),
+        "statePath": str(BODY_LOOP_LATEST_SAMPLE_REL).replace("\\", "/"),
+    }
+    if not sample["at"]:
+        sample["at"] = sample["lastUpdatedAt"]
+    write_json(workspace / BODY_LOOP_LATEST_SAMPLE_REL, sample)
 
 
 def default_budget_state(now: datetime) -> dict[str, Any]:
@@ -3792,7 +3895,7 @@ def plan_heartbeat_check(
 
 
 def plan_integrity_check(db_path: pathlib.Path) -> dict[str, Any]:
-    integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path)
+    integrity_snapshot, integrity_evidence = collect_integrity_snapshot(db_path, full_check=True)
     if integrity_snapshot.get("ok"):
         status = "PASS"
         signals: list[str] = []
@@ -6654,6 +6757,8 @@ def main() -> int:
             probe_scope=args.probe_scope,
             dry_run=bool(args.dry_run),
         )
+        if not args.dry_run:
+            persist_body_loop_latest_sample(workspace, payload)
         print(json.dumps(payload, ensure_ascii=True))
         return code
 
@@ -6709,6 +6814,8 @@ def main() -> int:
         latency["sleepCapSeconds"] = 60
         latency["wakePolicy"] = "bounded_adaptive"
         payload["latency"] = latency
+        if not args.dry_run:
+            persist_body_loop_latest_sample(workspace, payload)
         print(json.dumps(payload, ensure_ascii=True), flush=True)
         if code >= 2:
             return code

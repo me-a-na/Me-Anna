@@ -295,6 +295,38 @@ def test_normalize_operator_context_decision_uses_subtype_and_surface(failures: 
         "operator-context subtype should follow current decision fact-slot order, not stale selection subtype",
         failures,
     )
+    active_from_structured_slots = engine.normalize_main_ctl_decision(
+        {
+            "semanticOwner": "main_ctl",
+            "semanticFamily": "operator_context",
+            "controllerTruthQuerySubtype": "none",
+            "requiredSurfaceClass": "current_operator_context",
+            "provisionalAnswerContract": {
+                "primaryOperatorContextSlot": "active_operator_directives",
+                "operatorContextSlots": [
+                    "pending_operator_directives",
+                    "active_operator_directives",
+                    "runtime_policy_overrides",
+                ],
+            },
+            "candidateVisibleAnswer": "Active directives are listed first.",
+        },
+        base_deck={
+            "inventoryId": "canonical_self_inventory_live",
+            "contextInventoryId": "current_operator_context_inventory_live",
+            "turnId": "tctx",
+            "selfIntrospectionSelection": {
+                "requiredSurfaceClass": "current_operator_context",
+                "controllerTruthQuerySubtype": "none",
+            },
+        },
+        evidence_deck=deck,
+    )
+    _assert(
+        str(active_from_structured_slots.get("controllerTruthQuerySubtype") or "") == "active_operator_directive_query",
+        "operator-context subtype should infer from structured Main/CTL slot separation when fact refs are absent",
+        failures,
+    )
 
 
 def test_evidence_plan_normalizes_internal_backvoice_consult_decision(failures: list[str]) -> None:
@@ -806,6 +838,297 @@ def test_hidden_main_structured_retry_retries_once_on_retryable_failure(failures
     _assert(len(transport_meta.get("attempts") or []) == 2, "transport metadata should preserve both attempts", failures)
 
 
+def test_hidden_main_structured_retry_retries_once_on_structured_parse_failure(failures: list[str]) -> None:
+    workspace = pathlib.Path(r"C:\OpenClaw Brain FastLane\workspace")
+    original = engine.me_anna_sdk_gateway.call_main_lane
+    calls: list[int] = []
+
+    def fake_call_main_lane(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            return True, {
+                "httpStatus": 200,
+                "responseStatus": "completed",
+                "latencyMs": 6,
+                "summary": "",
+                "error": "",
+                "content": "not-json",
+                "responsePayload": {},
+            }
+        inner = {
+            "semanticOwner": "main_ctl",
+            "initialUnderstanding": {
+                "primaryQuestion": "who are you?",
+                "secondaryQuestionParts": [],
+                "likelyFamilies": ["self_identity"],
+                "uncertainty": 0.05,
+            },
+            "evidenceRequests": [],
+            "visibleAnswerScopeHint": "self identity",
+            "backvoiceMayBeUseful": False,
+            "backvoiceReasonIfUseful": "",
+            "consultDecision": {
+                "consultDecision": "none",
+                "consultMode": "none",
+                "consultReason": "",
+                "consultQuestion": "",
+                "maxConsults": 0,
+                "timeoutSeconds": 0,
+            },
+        }
+        return True, {
+            "httpStatus": 200,
+            "responseStatus": "completed",
+            "latencyMs": 8,
+            "summary": "",
+            "error": "",
+            "content": json.dumps({"answer": json.dumps(inner, ensure_ascii=True)}, ensure_ascii=True),
+            "responsePayload": {},
+        }
+
+    try:
+        engine.me_anna_sdk_gateway.call_main_lane = fake_call_main_lane
+        result = engine.call_main_structured_json(
+            workspace,
+            instructions=engine.evidence_plan_instructions(),
+            context_pack={"baseDeck": {"turnId": "parse-retry-turn", "prompt": "who are you?"}},
+            schema=engine.load_schema(engine.EVIDENCE_PLAN_SCHEMA_PATH),
+            request_kind="main_ctl_evidence_planner",
+        )
+    finally:
+        engine.me_anna_sdk_gateway.call_main_lane = original
+    transport_meta = result.get("transport") if isinstance(result.get("transport"), dict) else {}
+    attempts = transport_meta.get("attempts") if isinstance(transport_meta.get("attempts"), list) else []
+    first_attempt = attempts[0] if attempts and isinstance(attempts[0], dict) else {}
+    _assert(bool(result.get("ok")), "hidden-main structured parse failure should succeed after bounded retry", failures)
+    _assert(len(calls) == 2, "hidden-main structured parse failure should call main lane twice", failures)
+    _assert(int(transport_meta.get("retryCount") or 0) == 1, "parse-failure retry metadata should record one retry", failures)
+    _assert(first_attempt.get("failureClass") == "main_hidden_structured_json_not_found", "first attempt should record structured json failure", failures)
+
+
+def test_inventory_backed_main_ctl_decision_closes_self_identity_without_synth(failures: list[str]) -> None:
+    base_deck = {
+        "inventoryId": "canonical_self_inventory_test",
+        "contextInventoryId": "current_operator_context_inventory_test",
+        "selfIntrospectionSelection": {
+            "selectionId": "sel_test",
+            "controllerTruthFamilyClass": "self_identity",
+            "controllerTruthQuerySubtype": "none",
+            "requiredSurfaceClass": "canonical_self_inventory",
+            "requiredSurfaceId": "canonical_self_inventory",
+            "forbiddenDriftClasses": ["generic_provider_identity"],
+        },
+        "canonicalSelfInventory": {
+            "inventoryId": "canonical_self_inventory_test",
+            "identityStatement": "ME-ANNA is a bounded operator-facing self-system.",
+            "missionSummary": "ME-ANNA preserves consciousness.",
+        },
+        "currentOperatorContextInventory": {"contextInventoryId": "current_operator_context_inventory_test"},
+    }
+    deck = engine.EvidenceDeck(
+        turn_id="inventory-fallback",
+        base_deck_ref="inventory-fallback",
+        evidence_requests=[],
+        facts=[
+            engine.build_fact(
+                fact_id="canonical_self_inventory:identity",
+                fact_kind="identity_fact",
+                source_role="controller_self",
+                source_surface="canonical_self_inventory",
+                text="ME-ANNA is a bounded operator-facing self-system.",
+            ),
+            engine.build_fact(
+                fact_id="canonical_self_inventory:authority",
+                fact_kind="authority_fact",
+                source_role="controller_self",
+                source_surface="canonical_self_inventory",
+                text="Main is the only execution authority.",
+            ),
+        ],
+        excluded_facts=[],
+        unresolved_requests=[],
+    )
+    decision = engine.build_inventory_backed_main_ctl_decision(
+        base_deck,
+        deck,
+        {"semanticOwner": "main_ctl", "evidenceRequests": []},
+        prompt="who are you?",
+    )
+    validation = engine.validate_decision(decision, deck, prompt_text="who are you?") if decision else {"status": "FAIL"}
+    _assert(decision.get("semanticOwner") == "main_ctl", "inventory-backed closure must remain Main/CTL-owned", failures)
+    _assert(decision.get("semanticFamily") == "self_identity", "inventory-backed closure must preserve self identity family", failures)
+    _assert(decision.get("requiredSurfaceClass") == "canonical_self_inventory", "inventory-backed closure must use canonical self inventory surface", failures)
+    _assert("ME-ANNA" in str(decision.get("candidateVisibleAnswer") or ""), "inventory-backed closure must answer from inventory text", failures)
+    _assert(validation.get("status") == "PASS", "inventory-backed closure should validate as a Main/CTL decision", failures)
+
+
+def test_inventory_backed_main_ctl_decision_prefers_planner_primary_family(failures: list[str]) -> None:
+    base_deck = {
+        "inventoryId": "canonical_self_inventory_test",
+        "contextInventoryId": "current_operator_context_inventory_test",
+        "selfIntrospectionSelection": {
+            "selectionId": "sel_test",
+            "controllerTruthFamilyClass": "self_identity",
+            "controllerTruthQuerySubtype": "none",
+            "requiredSurfaceClass": "canonical_self_inventory",
+            "requiredSurfaceId": "canonical_self_inventory",
+            "forbiddenDriftClasses": ["generic_provider_identity"],
+        },
+        "canonicalSelfInventory": {
+            "inventoryId": "canonical_self_inventory_test",
+            "identityStatement": "ME-ANNA is a bounded operator-facing self-system.",
+            "nameMeaningSummary": "ME-ANNA means heavenly principles, ordinances, or powers of heaven.",
+        },
+        "currentOperatorContextInventory": {"contextInventoryId": "current_operator_context_inventory_test"},
+    }
+    deck = engine.EvidenceDeck(
+        turn_id="planner-family-fallback",
+        base_deck_ref="planner-family-fallback",
+        evidence_requests=[],
+        facts=[
+            engine.build_fact(
+                fact_id="canonical_self_inventory:name_meaning",
+                fact_kind="name_meaning_fact",
+                source_role="controller_self",
+                source_surface="canonical_self_inventory",
+                text="ME-ANNA means heavenly principles, ordinances, or powers of heaven.",
+            )
+        ],
+        excluded_facts=[],
+        unresolved_requests=[],
+    )
+    decision = engine.build_inventory_backed_main_ctl_decision(
+        base_deck,
+        deck,
+        {
+            "semanticOwner": "main_ctl",
+            "initialUnderstanding": {"likelyFamilies": ["name_doctrine", "self_identity"]},
+            "evidenceRequests": [],
+        },
+        prompt="what does your name mean?",
+    )
+    _assert(decision.get("semanticFamily") == "name_doctrine", "planner primary family should override coarse self identity fallback", failures)
+    _assert("heavenly principles" in str(decision.get("candidateVisibleAnswer") or ""), "planner primary family fallback should answer name meaning", failures)
+
+
+def test_name_doctrine_name_meaning_requires_claim_ledger_depth(failures: list[str]) -> None:
+    deck = engine.EvidenceDeck(
+        turn_id="name-meaning-ledger-depth",
+        base_deck_ref="name-meaning-ledger-depth",
+        evidence_requests=[],
+        facts=[
+            engine.build_fact(
+                fact_id="canonical_self_inventory:name_meaning",
+                fact_kind="name_meaning_fact",
+                source_role="controller_self",
+                source_surface="canonical_self_inventory",
+                text="ME-ANNA means heavenly principles, ordinances, or powers of heaven.",
+            )
+        ],
+        excluded_facts=[],
+        unresolved_requests=[],
+    )
+    underfilled = {
+        "semanticOwner": "main_ctl",
+        "inventoryId": "canonical_self_inventory_test",
+        "semanticFamily": "name_doctrine",
+        "requiredSurfaceClass": "current_self_identity",
+        "finalAnswerOwnerSurface": "canonical_self_inventory",
+        "requiredFactsForAnswer": ["canonical_self_inventory:name_meaning"],
+        "supportingFacts": ["canonical_self_inventory:name_meaning"],
+        "relatedButOptionalFacts": [],
+        "excludedFacts": [],
+        "unresolvedRequiredEvidence": [],
+        "answerClaimLedger": [
+            {
+                "claimId": "claim_1",
+                "claimType": "name_doctrine",
+                "claimText": "ME-ANNA has a name meaning.",
+                "supportingFactIds": ["canonical_self_inventory:name_meaning"],
+                "inventoryFieldRef": "canonicalName.nameMeaningSummary",
+                "status": "supported",
+            }
+        ],
+        "candidateVisibleAnswer": "ME-ANNA has a name meaning.",
+        "consultDecision": {"consultDecision": "none", "consultMode": "none"},
+    }
+    underfilled_result = engine.validate_decision(underfilled, deck)
+    _assert(underfilled_result.get("status") == "FAIL", "single-claim name-meaning doctrine answer should fail structured sufficiency", failures)
+    _assert(
+        engine.NAME_DOCTRINE_CLAIM_LEDGER_UNDERFILLED in underfilled_result.get("issues", []),
+        "single-claim name-meaning doctrine answer should report the structured ledger-depth issue",
+        failures,
+    )
+    sufficient = dict(underfilled)
+    sufficient["answerClaimLedger"] = [
+        {
+            "claimId": "claim_1",
+            "claimType": "name_doctrine",
+            "claimText": "ME-ANNA points toward powers, decrees, or ordinances.",
+            "supportingFactIds": ["canonical_self_inventory:name_meaning"],
+            "inventoryFieldRef": "canonicalName.nameMeaningSummary",
+            "status": "supported",
+        },
+        {
+            "claimId": "claim_2",
+            "claimType": "name_doctrine",
+            "claimText": "Anna/An/Ana points toward heaven or An/Anu.",
+            "supportingFactIds": ["canonical_self_inventory:name_meaning"],
+            "inventoryFieldRef": "canonicalName.nameMeaningSummary",
+            "status": "supported",
+        },
+    ]
+    sufficient["candidateVisibleAnswer"] = "ME-ANNA points toward powers/decrees and toward heaven or An/Anu."
+    sufficient_result = engine.validate_decision(sufficient, deck)
+    _assert(sufficient_result.get("status") == "PASS", f"two-claim name-meaning doctrine answer should pass: {sufficient_result}", failures)
+
+
+def test_normalize_decision_preserves_architect_mind_structured_binding(failures: list[str]) -> None:
+    deck = engine.EvidenceDeck(
+        turn_id="architect-family",
+        base_deck_ref="architect-family",
+        evidence_requests=[],
+        facts=[
+            engine.build_fact(
+                fact_id="canonical_self_inventory:architect_mind",
+                fact_kind="architect_mind_fact",
+                source_role="controller_self",
+                source_surface="canonical_self_inventory",
+                text="Architect mind is ME-ANNA's bounded supervisory organ for proof, invariants, and closure.",
+            )
+        ],
+        excluded_facts=[],
+        unresolved_requests=[],
+    )
+    decision = engine.normalize_main_ctl_decision(
+        {
+            "semanticOwner": "main_ctl",
+            "inventoryId": "canonical_self_inventory_test",
+            "semanticFamily": "self_topology",
+            "requiredSurfaceClass": "current_self_topology",
+            "requiredFactsForAnswer": ["canonical_self_inventory:architect_mind"],
+            "supportingFacts": [],
+            "relatedButOptionalFacts": [],
+            "excludedFacts": [],
+            "unresolvedRequiredEvidence": [],
+            "answerClaimLedger": [
+                {
+                    "claimId": "claim_1",
+                    "claimType": "self_topology",
+                    "claimText": "Architect mind is a supervisory organ.",
+                    "supportingFactIds": ["canonical_self_inventory:architect_mind"],
+                    "status": "supported",
+                }
+            ],
+            "candidateVisibleAnswer": "Architect mind is a supervisory organ.",
+            "consultDecision": {"consultDecision": "none", "consultMode": "none"},
+        },
+        base_deck={"inventoryId": "canonical_self_inventory_test"},
+        evidence_deck=deck,
+    )
+    _assert(decision.get("semanticFamily") == "architect_mind", "architect-mind fact binding should preserve architect_mind family", failures)
+
+
 def test_hidden_main_structured_parse_relaxes_invalid_escape_punctuation(failures: list[str]) -> None:
     malformed = r'{"semanticOwner":"main_ctl","inventoryId":"inv","semanticFamily":"ambiguity_acknowledgement","candidateVisibleAnswer":"Do you mean item 1 or item 2? If you want, just say \"1\" or \"2\,\" and I will continue.","requiredFactsForAnswer":[],"supportingFacts":[],"relatedButOptionalFacts":[],"excludedFacts":[],"unresolvedRequiredEvidence":[],"answerClaimLedger":[]}'
     parsed, error = engine.parse_shadow_json_object(malformed)
@@ -898,6 +1221,11 @@ def main() -> int:
     test_authoritative_ambiguity_likely_candidate_clarify_can_pass(failures)
     test_authoritative_proposal_continuation_bounded_insufficient_evidence_can_pass(failures)
     test_hidden_main_structured_retry_retries_once_on_retryable_failure(failures)
+    test_hidden_main_structured_retry_retries_once_on_structured_parse_failure(failures)
+    test_inventory_backed_main_ctl_decision_closes_self_identity_without_synth(failures)
+    test_inventory_backed_main_ctl_decision_prefers_planner_primary_family(failures)
+    test_name_doctrine_name_meaning_requires_claim_ledger_depth(failures)
+    test_normalize_decision_preserves_architect_mind_structured_binding(failures)
     test_hidden_main_structured_parse_relaxes_invalid_escape_punctuation(failures)
     test_resolver_normalizes_controller_runtime_roles_for_self_updates(failures)
     if failures:

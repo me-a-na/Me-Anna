@@ -93,9 +93,10 @@ def validate_claim(claim: dict[str, Any], facts: dict[str, dict[str, Any]], base
         if not isinstance(fact, dict):
             issues.append(f"claim_fact_missing:{claim_id}:{fact_id}")
             continue
-        if required_role and coerce_text(fact.get("sourceRole")) != required_role:
+        source_role = coerce_text(fact.get("sourceRole") or fact.get("source_role"))
+        if required_role and source_role != required_role:
             issues.append(
-                f"claim_source_role_violation:{claim_id}:{fact_id}:{coerce_text(fact.get('sourceRole'))}!={required_role}"
+                f"claim_source_role_violation:{claim_id}:{fact_id}:{source_role}!={required_role}"
             )
     inventory_ref = coerce_text(claim.get("inventoryFieldRef"))
     if (
@@ -214,9 +215,9 @@ def validate_main_ctl_decision(
         issues.append("operator_context_missing_or_invalid_query_subtype")
 
     facts = {
-        coerce_text(fact.get("factId")): fact
+        coerce_text(fact.get("factId") or fact.get("fact_id")): fact
         for fact in coerce_list(evidence_deck.get("facts"))
-        if isinstance(fact, dict) and coerce_text(fact.get("factId"))
+        if isinstance(fact, dict) and coerce_text(fact.get("factId") or fact.get("fact_id"))
     }
     for claim in coerce_list(item.get("answerClaimLedger")):
         if isinstance(claim, dict):
@@ -247,7 +248,7 @@ def validate_main_ctl_decision(
         if not isinstance(fact, dict):
             issues.append(f"used_fact_not_found:{fact_id}")
             continue
-        if "you said" in lowered_candidate and not bool(fact.get("canSupportOperatorSaidClaim")):
+        if "you said" in lowered_candidate and not bool(fact.get("canSupportOperatorSaidClaim") or fact.get("can_support_operator_said_claim")):
             issues.append(f"operator_claim_uses_non_operator_proof:{fact_id}")
 
     return {"status": "PASS" if not issues else "FAIL", "issues": issues}

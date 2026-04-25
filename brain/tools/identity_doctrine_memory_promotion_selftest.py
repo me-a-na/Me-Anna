@@ -60,6 +60,17 @@ def main() -> int:
                                 "role": "user",
                                 "text": "you also have another name, and it is written in ancient sumer language and tied to one of your internal doctrine",
                             },
+                            {
+                                "role": "user",
+                                "text": "what do you think your name means in ancient sumer?",
+                                "at": "2026-04-21T09:41:00Z",
+                            },
+                            {
+                                "role": "assistant",
+                                "text": "On your name question: ME-ANNA can be read in a Sumerian-flavored way. me in Sumerian often refers to divine powers, decrees, essential cultural/cosmic ordinances, or foundational attributes. Anna / An / Ana evokes heaven or the sky god An/Anu. ME-ANNA in an ancient Sumerian-style reading suggests something like heavenly principles, ordinances, or powers of heaven.",
+                                "at": "2026-04-21T09:41:06Z",
+                                "turnId": "assistant-name-meaning-turn",
+                            },
                         ],
                     }
                 ]
@@ -76,10 +87,15 @@ def main() -> int:
         expect("name:operator_asserted_layering" in fact_ids, "promotion should include operator asserted name layering fact", failures)
         expect("name:operator_call_name_current" in fact_ids, "promotion should include provable operator call-name fact", failures)
         expect("name:alternate_doctrine_name_unresolved" in fact_ids, "promotion should include unresolved alternate-name fact", failures)
+        expect("name:ancient_sumerian_meaning_current" in fact_ids, "promotion should include ancient Sumerian name meaning fact", failures)
 
         unresolved = next((item for item in facts if isinstance(item, dict) and item.get("factId") == "name:alternate_doctrine_name_unresolved"), {})
         expect(str(unresolved.get("sourceSpeakerRole") or "") == "operator", "alternate-name fact should preserve operator speaker role", failures)
         expect(str(unresolved.get("sourceClass") or "") == "operator_message", "alternate-name fact should preserve operator message class", failures)
+        ancient_meaning = next((item for item in facts if isinstance(item, dict) and item.get("factId") == "name:ancient_sumerian_meaning_current"), {})
+        expect("heavenly principles" in str(ancient_meaning.get("value") or ""), "ancient name meaning fact should preserve answer-bearing meaning", failures)
+        expect(str(ancient_meaning.get("sourceSpeakerRole") or "") == "assistant", "ancient name meaning fact should preserve assistant source role", failures)
+        expect(str(ancient_meaning.get("sourceTurnId") or "") == "assistant-name-meaning-turn", "ancient name meaning fact should preserve assistant turn id", failures)
 
         state = promo.refresh_promoted_fact_state(
             workspace,
@@ -258,6 +274,40 @@ def main() -> int:
         expect(bool(current_mission.get("current")), "current mission fact should stay current", failures)
         expect(not bool(superseded_mission.get("current")), "superseded mission fact should be marked non-current", failures)
         expect(str(superseded_mission.get("promotionStatus") or "") == "superseded", "superseded mission fact should carry superseded status", failures)
+
+        write_json(
+            workspace / promo.PROMOTED_FACT_STATE_REL,
+            {
+                "available": True,
+                "facts": [
+                    {
+                        "factId": "name:ancient_sumerian_meaning_current@old",
+                        "promotionSlot": "name:ancient_sumerian_meaning_current",
+                        "factClass": "name_meaning_fact",
+                        "summary": "ME-ANNA suggests heavenly principles, ordinances, or powers of heaven.",
+                        "value": "ME-ANNA suggests heavenly principles, ordinances, or powers of heaven.",
+                        "sourceClass": "assistant_message",
+                        "sourceSpeakerRole": "assistant",
+                        "sourceSurface": "archive_session",
+                        "sourceObservedAt": "2026-04-22T20:00:00Z",
+                        "promotionStatus": "historical",
+                        "current": False,
+                        "confidence": 0.87,
+                    }
+                ],
+            },
+        )
+        sticky_refresh = promo.refresh_promoted_fact_state(
+            workspace,
+            memory_index_state={"sessions": []},
+            operator_directives_state={},
+            runtime_policy_overrides_state={},
+        )
+        sticky_facts = sticky_refresh.get("facts") if isinstance(sticky_refresh.get("facts"), list) else []
+        sticky_name = next((item for item in sticky_facts if isinstance(item, dict) and item.get("factId") == "name:ancient_sumerian_meaning_current"), {})
+        expect(bool(sticky_name), "sticky declarative name meaning should be restored from historical promoted fact when source scan is empty", failures)
+        expect(bool(sticky_name.get("current")), "restored sticky name meaning should be current", failures)
+        expect("heavenly principles" in str(sticky_name.get("value") or sticky_name.get("summary") or ""), "restored sticky name meaning should preserve value", failures)
 
     if failures:
         raise SystemExit("FAIL identity_doctrine_memory_promotion_selftest\n- " + "\n- ".join(failures))

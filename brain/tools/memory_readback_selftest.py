@@ -53,6 +53,18 @@ def main() -> int:
                 "sourceSpeakerRole": "operator",
             },
             {
+                "factId": "name:ancient_sumerian_meaning_current",
+                "factClass": "name_meaning_fact",
+                "promotionSlot": "name:ancient_sumerian_meaning_current",
+                "label": "ancient_sumerian_name_meaning",
+                "summary": "ME-ANNA suggests heavenly principles, ordinances, or powers of heaven.",
+                "value": "ME-ANNA has a bounded ancient-Sumerian-style name meaning: me points to divine powers, decrees, essential ordinances, or foundational attributes; Anna/An/Ana points toward heaven or An/Anu; therefore ME-ANNA suggests heavenly principles, ordinances, or powers of heaven. This is interpretive, not a strict philological translation.",
+                "sourceClass": "assistant_message",
+                "sourceSpeakerRole": "assistant",
+                "current": True,
+                "confidence": 0.87,
+            },
+            {
                 "factId": "mission:current_purpose",
                 "factClass": "mission_fact",
                 "label": "current_purpose",
@@ -144,6 +156,8 @@ def main() -> int:
     expect("a-na is the controller self-handle" in str(name_meaning.get("replyText") or ""), "name meaning readback should include self-handle", failures)
     expect("outward calling name" in str(name_meaning.get("replyText") or ""), "name meaning readback should include operator asserted layering", failures)
     expect("outward calling name is ME-ANNA" in str(name_meaning.get("replyText") or ""), "name meaning readback should include promoted operator call-name fact", failures)
+    expect("heavenly principles" in str(name_meaning.get("replyText") or ""), "name meaning readback should include ancient Sumerian promoted fact", failures)
+    expect(str(name_meaning.get("sourceClass") or "") == "assistant_message", "name meaning readback should surface promoted transcript provenance when present", failures)
 
     full_name = readback.build_identity_doctrine_readback(
         prompt_text="give me your full name",
@@ -162,8 +176,25 @@ def main() -> int:
         promoted_state=promoted_state,
         query_kind="alternate_name",
     )
-    expect(alternate.get("unresolved") is True, "alternate-name readback should stay unresolved when exact token is not promoted", failures)
-    expect("exact token is not currently promoted" in str(alternate.get("replyText") or ""), "alternate-name readback should not hallucinate a token", failures)
+    expect(alternate.get("unresolved") is False, "alternate-name readback should use ancient name meaning when promoted", failures)
+    expect("powers of heaven" in str(alternate.get("replyText") or ""), "alternate-name readback should return promoted ancient name meaning", failures)
+
+    unresolved_alternate = readback.build_identity_doctrine_readback(
+        prompt_text="what about the other name in ancient sumer?",
+        organism_identity_state=organism_identity_state,
+        doctrine_registry=doctrine_registry,
+        promoted_state={
+            "available": True,
+            "facts": [
+                item
+                for item in promoted_state["facts"]
+                if item.get("factId") != "name:ancient_sumerian_meaning_current"
+            ],
+        },
+        query_kind="alternate_name",
+    )
+    expect(unresolved_alternate.get("unresolved") is True, "alternate-name readback should stay unresolved when meaning fact is absent", failures)
+    expect("exact token is not currently promoted" in str(unresolved_alternate.get("replyText") or ""), "alternate-name fallback should not hallucinate a token", failures)
 
     mission = readback.build_promoted_self_memory_readback(
         promoted_state=promoted_state,
