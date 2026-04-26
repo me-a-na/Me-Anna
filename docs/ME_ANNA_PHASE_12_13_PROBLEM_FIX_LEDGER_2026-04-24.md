@@ -1186,6 +1186,110 @@ Remaining boundary:
 2. Do not reopen direct-turn contract authority to fix semantic prompts; Main/CTL must remain the controller-truth contract owner.
 3. Update this ledger with any new failure before patching further.
 
+ID: `P14-001`
+
+Problem:
+- Phase 14a promoted the existing minimal `selfObjectGraph` from a turn-kernel sidecar into a controller-owned self-inventory graph substrate.
+- Initial focused proof exposed two stale test/refresh boundaries:
+  - proposal-bound turn packet proof left `selfAnswerSurfaceClass` as an identity surface while `ordinaryTurnAnswerBinding` was `current_proposal_object`;
+  - same-turn shadow/audit refresh could drop late structured shadow dictionaries after runtime default normalization.
+
+Owner:
+- `brain/tools/me_anna_ctl_core.py`
+- `brain/tools/turn_self_packet_kernel_selftest.py`
+
+Root cause:
+- The test fixture still represented an older identity-fastpath assumption for a proposal-bound self turn.
+- `ensure_turn_kernel_runtime_state(...)` normalized runtime defaults before refreshing shadow/audit namespaces and did not preserve late structured top-level shadow/audit dictionaries.
+
+Fix:
+- The packet-kernel selftest now binds proposal turns through `current_proposal_object`, `proposal_continuation`, and a structured topic anchor before bridge auditing.
+- Same-turn packet refresh now snapshots structured shadow/audit inputs before runtime normalization and refreshes shadow/audit namespaces without resealing the authoritative packet.
+- This uses structured runtime fields only; it adds no prompt-word semantic ownership.
+
+Proof status:
+- `python -m py_compile brain/tools/me_anna_ctl_core.py brain/tools/turn_self_packet_kernel_selftest.py` passed.
+- `python brain/tools/turn_self_packet_kernel_selftest.py` passed.
+
+Remaining boundary:
+- Requires post-restart live proof that Phase 14a graph evidence appears in live turn state without becoming final semantic owner.
+
+ID: `P14-002`
+
+Problem:
+- Phase 14a focused tests showed two old hot-path proofs still expected committed Main/CTL controller-truth turns to render through legacy direct-reply helpers.
+
+Owner:
+- `brain/tools/current_turn_organ_attention_profile_selftest.py`
+- `brain/tools/backvoice_internalization_hot_path_selftest.py`
+
+Root cause:
+- The tests predated Phase 13c hot-path deletion. After that cutover, `committed_main_ctl_controller_truth_turn(...)` correctly makes legacy direct self-reply helpers abstain so the committed Main/CTL contract/candidate path remains the only answer owner.
+
+Fix:
+- Updated the tests to assert direct-reply helper abstention for committed Main/CTL self-topology/purpose turns and to verify the candidate visible answer and required surface remain in the committed contract.
+- This is proof alignment with the existing Main/CTL ownership law; it adds no prompt-word semantic ownership.
+
+Proof status:
+- `python brain/tools/current_turn_organ_attention_profile_selftest.py` passed.
+- `python brain/tools/backvoice_internalization_hot_path_selftest.py` passed.
+
+Remaining boundary:
+- Requires live turn proof after controller restart.
+
+ID: `P14-003`
+
+Problem:
+- Phase 14a live proof initially showed the visible answer path could be correct while the graph/introspection proof surface was incomplete or stale:
+  - `which part of you does this touch?` could fail closed or lose the active organ-role-map referent;
+  - Main/CTL hidden structured calls could return a useful parseable payload and then lose it if a later retry timed out or returned worse output;
+  - `self_runtime_introspection` answers could render correctly while metadata still failed closed because stale frame binding survived into the committed contract path;
+  - graph selection evidence for `what organ would handle learning from this?` needed the committed Main/CTL claim/fact refs to select `organ:11d_learning` ahead of broad topology class matches.
+
+Owner:
+- `brain/tools/me_anna_main_ctl_semantic_engine.py`
+- `brain/tools/me_anna_ctl_core.py`
+- `brain/tools/me_anna_ctl_internal_self_introspection.py`
+
+Root cause:
+- `BaseDeck` compacting hardcoded `activeReferent` empty and stripped `turnSelfPacket.typedActiveReferent`.
+- Hidden Main/CTL retry handling only treated transport/JSON failures as retryable and did not preserve the best parseable payload across later worse attempts.
+- Committed Main/CTL `self_runtime_introspection` contracts still inherited stale recent-frame metadata in one validation branch.
+- Initial graph selection used broad self-topology class matching before the committed claim ledger and required fact refs were fully available.
+- BaseDeck carried the full `SelfObjectGraph` node/edge payload into hidden Main/CTL planner/synth prompts, which could make a graph-drilldown follow-up time out after a rich organ-list seed.
+
+Fix:
+- `BaseDeck` now preserves compact typed active referents from `turnSelfPacket`, foreground focus, context-pack surface, or recent turn window evidence.
+- Main/CTL hidden calls now retry on schema-invalid and unstructured gateway responses, classify unstructured output as structured JSON missing instead of route unavailable, and keep the best parseable payload across later failed retries.
+- `self_runtime_introspection` was added to the Main/CTL candidate-reply-only and frame-clearing controller-truth families so committed Main/CTL contracts render from the candidate answer without stale frame validation residue.
+- `SelfIntrospectionSelection` uses structured Main/CTL decision/contract fields (`requiredFactsForAnswer`, `supportingFacts`, `answerClaimLedger.supportingFactIds`, and frame binding organs) to prioritize graph nodes; broad graph class matching remains secondary evidence.
+- Operator-context slot/fact refs now map to graph nodes through structured schema slots, so `current_operator_context_inventory:operator_relationship` selects `operator:relationship` without reading prompt words.
+- Main/CTL BaseDeck now carries a compact graph surface containing root/truth/selected nodes plus full node/edge counts; runtime/debug state still keeps the full graph.
+- This uses structured Main/CTL contract/claim/fact carriers only; it adds no prompt-word semantic ownership.
+
+Proof status:
+- `python -m py_compile` passed on touched controller, semantic-engine, introspection, graph selftest, and hot-path selftests.
+- Focused selftests passed:
+  - `python brain/tools/hot_path_authority_deletion_selftest.py`
+  - `python brain/tools/main_ctl_semantic_engine_selftest.py`
+  - `python brain/tools/self_object_graph_phase14a_selftest.py`
+  - `python brain/tools/current_turn_organ_attention_profile_selftest.py`
+  - `python brain/tools/doctrine_no_lexical_semantic_ownership_selftest.py`
+- After `MEAnnaControllerDaemon` restart, sequential live proof on session `agent:main:direct:phase14a-final-proof-clean4-20260425` passed for:
+  - `give me a list with all the organs you currently have`: `semanticFamily=organ_inventory`, `requiredSurfaceClass=current_self_topology`, `mainCtlAuthoritative=true`, graph available with node/edge counts.
+  - `which part of you does this touch?`: `semanticFamily=self_runtime_introspection`, `requiredSurfaceClass=current_self_runtime`, `mainCtlAuthoritative=true`, selected graph nodes included Architect Mind, Main, Backvoice, Self Model, and Awareness Router as evidence only.
+  - `what organ would handle learning from this?`: `semanticFamily=self_topology`, `requiredSurfaceClass=current_self_topology`, `mainCtlAuthoritative=true`, selected graph nodes included `organ:11d_learning`; the visible answer named 11D Learning as the primary learning/noticing/proposal organ.
+- After graph compaction and a second `MEAnnaControllerDaemon` restart, final focused live proof passed:
+  - `what are you?`: `semanticFamily=self_identity`, `requiredSurfaceClass=current_self_identity`, `mainCtlAuthoritative=true`, graph selected self/root truth nodes.
+  - `what is architect mind?`: `semanticFamily=architect_mind`, `requiredSurfaceClass=current_self_topology`, `mainCtlAuthoritative=true`, graph selected architect nodes.
+  - `give me a list with all the organs you currently have`: `semanticFamily=organ_inventory`, `requiredSurfaceClass=current_self_topology`, `mainCtlAuthoritative=true`, graph available.
+  - `which part of you does this touch?`: Main/CTL-owned graph drilldown succeeded with selected architect graph evidence. In the full mixed session it correctly bound to the live architect/topology referent; this is acceptable because the prompt is referent-dependent.
+  - `what organ would handle learning from this?`: `semanticFamily=self_topology`, `requiredSurfaceClass=current_self_topology`, `mainCtlAuthoritative=true`, selected `organ:11d_learning`.
+  - `what is our relationship?`: `semanticFamily=operator_relationship`, `requiredSurfaceClass=current_operator_relationship`, `controllerTruthQuerySubtype=operator_relationship_query`, `mainCtlAuthoritative=true`, selected `operator:relationship`.
+
+Remaining boundary:
+- Phase 14a live proof is closed for the requested prompt band. The graph is evidence only; canonical self inventory and operator-context inventory remain the truth owners.
+
 ## Lexical Check Disclosure
 
 No new lexical or prompt-text semantic ownership checks are intentionally recorded in this ledger.

@@ -163,9 +163,13 @@ def main() -> int:
             "Stale operator context text.",
             {"surfaceClass": "current_operator_context", "surfaceId": "current_operator_context"},
         )
-        require(repaired, "committed self-topology surface should replace stale operator-context direct reply")
-        require(repaired_text == "Architect mind is my bounded proof and invariants organ.", "repair should use committed Main/CTL candidate answer")
-        require(repaired_surface.get("surfaceClass") == "current_self_topology", "repaired direct reply surface should match committed surface")
+        require(not repaired, "committed Main/CTL self-topology surface should not be repaired through the legacy direct-reply helper")
+        require(repaired_text == "", "committed Main/CTL self-topology turn should leave visible text to the Main/CTL candidate path")
+        require(repaired_surface == {}, "committed Main/CTL self-topology turn should not keep a stale operator-context direct surface")
+        committed_topology = topology_runtime.get("turnUnderstandingContract") if isinstance(topology_runtime.get("turnUnderstandingContract"), dict) else {}
+        topology_seed = committed_topology.get("answerSeed") if isinstance(committed_topology.get("answerSeed"), dict) else {}
+        require(topology_seed.get("candidateVisibleAnswer") == "Architect mind is my bounded proof and invariants organ.", "committed Main/CTL candidate answer should carry the self-topology reply")
+        require(topology_seed.get("requiredSurfaceClass") == "current_self_topology", "committed self-topology surface should stay in the Main/CTL contract")
 
         purpose_contract = {
             "available": True,
@@ -198,8 +202,36 @@ def main() -> int:
             purpose_runtime,
             "purpose candidate test prompt",
         )
-        require(purpose_text == "Maybe, but only conditionally; I need the feature specifics before judging it.", "canonical mission/purpose surface should honor committed Main/CTL candidate answer")
-        require(purpose_surface.get("surfaceClass") == "canonical_self_inventory", "purpose candidate should remain on canonical inventory surface")
+        require(purpose_text == "", "committed Main/CTL purpose turn should not use the legacy direct self reply helper")
+        require(purpose_surface == {}, "committed Main/CTL purpose turn should not create a direct-reply surface")
+        committed_purpose = purpose_runtime.get("turnUnderstandingContract") if isinstance(purpose_runtime.get("turnUnderstandingContract"), dict) else {}
+        purpose_seed = committed_purpose.get("answerSeed") if isinstance(committed_purpose.get("answerSeed"), dict) else {}
+        require(purpose_seed.get("candidateVisibleAnswer") == "Maybe, but only conditionally; I need the feature specifics before judging it.", "committed Main/CTL candidate answer should carry the purpose reply")
+        require(purpose_seed.get("requiredSurfaceClass") == "canonical_self_inventory", "purpose candidate should remain on canonical inventory surface")
+
+        runtime_intro_contract = {
+            "available": True,
+            "turnId": "turn_attention_5",
+            "contractId": "contract_attention_runtime_intro",
+            "semanticFamily": "self_runtime_introspection",
+            "frameSource": "main_ctl_shadow_authoritative",
+            "answerSeed": {
+                "requiredSurfaceClass": "current_self_runtime",
+                "requiredSurfaceId": "current_self_runtime",
+                "mustStayAbout": "Map the current question to the relevant internal parts.",
+                "mustUseCurrentTruth": True,
+                "candidateVisibleAnswer": "Mostly architect mind, with awareness router as secondary support.",
+            },
+        }
+        runtime_intro = core.commit_turn_understanding_contract(
+            base_runtime(),
+            runtime_intro_contract,
+            {"rolloutMode": "authoritative", "authoritativeSource": "understanding_contract"},
+        )
+        require(
+            core.main_ctl_controller_truth_candidate_reply_only(runtime_intro) == "Mostly architect mind, with awareness router as secondary support.",
+            "self_runtime_introspection must render from Main/CTL candidate answer, not contract summary text",
+        )
 
     print("PASS current_turn_organ_attention_profile_selftest")
     return 0

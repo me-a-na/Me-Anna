@@ -59,10 +59,12 @@ EVIDENCE_SOURCE_ALIASES = {
     "current_operator_context_inventory": "current_operator_context_inventory",
     "operator_context_inventory": "current_operator_context_inventory",
     "compact_self_map": "compact_self_map",
+    "self_object_graph": "self_object_graph",
     "recent_visible_answer_frames": "recent_visible_answer_frames",
     "turn_bundle": "turn_bundle",
     "runtime_state": "runtime_state",
     "active_self_workspace": "active_self_workspace",
+    "active_referent": "active_referent",
 }
 QUERY_STOPWORDS = {
     "a",
@@ -152,6 +154,13 @@ def coerce_int(value: Any, default: int = 0) -> int:
         return int(value)
     except Exception:
         return int(default)
+
+
+def coerce_float(value: Any, default: float = 0.0) -> float:
+    try:
+        return float(value)
+    except Exception:
+        return float(default)
 
 
 def coerce_list(value: Any) -> list[Any]:
@@ -275,12 +284,202 @@ def compact_frame(frame: dict[str, Any]) -> dict[str, Any]:
 
 def compact_packet(payload: dict[str, Any] | None) -> dict[str, Any]:
     item = payload if isinstance(payload, dict) else {}
+    referent = item.get("typedActiveReferent") if isinstance(item.get("typedActiveReferent"), dict) else {}
+    compact_referent = {
+        "referentId": coerce_text(referent.get("referentId")),
+        "referentLabel": normalize_preview(referent.get("referentLabel"), 160),
+        "referentClass": coerce_text(referent.get("referentClass")),
+        "referentKind": coerce_text(referent.get("referentKind")),
+        "source": coerce_text(referent.get("source")),
+        "originTurnId": coerce_text(referent.get("originTurnId")),
+        "originObjectId": coerce_text(referent.get("originObjectId")),
+        "confidence": max(0.0, min(1.0, coerce_float(referent.get("confidence"), 0.0))),
+    }
     return {
         "summary": normalize_preview(item.get("summary"), 180),
         "routeFamily": "",
         "consultClass": "",
         "consultTarget": "",
-        "typedActiveReferent": {},
+        "typedActiveReferent": compact_referent if coerce_text(compact_referent.get("referentId")) else {},
+    }
+
+
+def compact_active_referent(
+    state: dict[str, Any],
+    context_pack: dict[str, Any],
+    recent_window: list[dict[str, Any]],
+) -> dict[str, Any]:
+    packet = state.get("turnSelfPacket") if isinstance(state.get("turnSelfPacket"), dict) else {}
+    packet_referent = packet.get("typedActiveReferent") if isinstance(packet.get("typedActiveReferent"), dict) else {}
+    focus = state.get("foregroundFocusState") if isinstance(state.get("foregroundFocusState"), dict) else {}
+    candidates: list[dict[str, Any]] = []
+    if coerce_text(packet_referent.get("referentId")):
+        candidates.append(
+            {
+                "summary": normalize_preview(packet_referent.get("referentLabel") or packet_referent.get("referentId"), 180),
+                "surfaceId": coerce_text(packet_referent.get("originObjectId")) or coerce_text(packet_referent.get("referentId")),
+                "referentId": coerce_text(packet_referent.get("referentId")),
+                "referentLabel": normalize_preview(packet_referent.get("referentLabel"), 160),
+                "referentClass": coerce_text(packet_referent.get("referentClass")),
+                "referentKind": coerce_text(packet_referent.get("referentKind")),
+                "source": coerce_text(packet_referent.get("source")) or "turn_self_packet",
+                "originTurnId": coerce_text(packet_referent.get("originTurnId")),
+                "confidence": max(0.0, min(1.0, coerce_float(packet_referent.get("confidence"), 0.0))),
+            }
+        )
+    if coerce_text(focus.get("activeReferentId")):
+        candidates.append(
+            {
+                "summary": normalize_preview(focus.get("activeReferentLabel") or focus.get("activeReferentId"), 180),
+                "surfaceId": coerce_text(focus.get("activeReferentOriginObjectId")) or coerce_text(focus.get("activeReferentId")),
+                "referentId": coerce_text(focus.get("activeReferentId")),
+                "referentLabel": normalize_preview(focus.get("activeReferentLabel"), 160),
+                "referentClass": coerce_text(focus.get("activeReferentClass")),
+                "referentKind": coerce_text(focus.get("activeReferentKind")),
+                "source": coerce_text(focus.get("activeReferentSource")) or "foreground_focus",
+                "originTurnId": coerce_text(focus.get("activeReferentOriginTurnId")),
+                "confidence": max(0.0, min(1.0, coerce_float(focus.get("activeReferentConfidence"), 0.0))),
+            }
+        )
+    surface_class = coerce_text(context_pack.get("currentSelfAnswerSurfaceClass"))
+    surface_summary = coerce_text(context_pack.get("currentSelfAnswerSurfaceSummary"))
+    if surface_class and surface_class not in {"none", "self_turn_unbound"}:
+        candidates.append(
+            {
+                "summary": normalize_preview(surface_summary or surface_class, 180),
+                "surfaceId": surface_class,
+                "referentId": surface_class,
+                "referentLabel": normalize_preview(surface_summary or surface_class, 160),
+                "referentClass": surface_class,
+                "referentKind": "controller_truth_surface",
+                "source": "current_controller_truth_surface",
+                "originTurnId": "",
+                "confidence": 0.74,
+            }
+        )
+    for turn in recent_window[:2]:
+        if not isinstance(turn, dict):
+            continue
+        turn_surface = coerce_text(turn.get("selfAnswerSurfaceClass"))
+        if turn_surface and turn_surface not in {"none", "self_turn_unbound"}:
+            candidates.append(
+                {
+                    "summary": normalize_preview(turn.get("promptPreview") or turn_surface, 180),
+                    "surfaceId": turn_surface,
+                    "referentId": turn_surface,
+                    "referentLabel": normalize_preview(turn.get("promptPreview") or turn_surface, 160),
+                    "referentClass": turn_surface,
+                    "referentKind": "recent_controller_truth_surface",
+                    "source": "recent_turn_window",
+                    "originTurnId": coerce_text(turn.get("turnId")),
+                    "confidence": 0.7,
+                }
+            )
+    candidates = [item for item in candidates if coerce_text(item.get("referentId"))]
+    if not candidates:
+        return {"summary": "", "surfaceId": ""}
+    candidates.sort(key=lambda item: (-max(0.0, min(1.0, coerce_float(item.get("confidence"), 0.0))), coerce_text(item.get("source"))))
+    return candidates[0]
+
+
+def compact_self_object_graph_for_base_deck(
+    graph: dict[str, Any] | None,
+    selection: dict[str, Any] | None,
+) -> dict[str, Any]:
+    payload = graph if isinstance(graph, dict) else {}
+    nodes = payload.get("nodes") if isinstance(payload.get("nodes"), list) else []
+    edges = payload.get("edges") if isinstance(payload.get("edges"), list) else []
+    selected_ids = (
+        selection.get("selectedGraphNodeIds")
+        if isinstance(selection, dict) and isinstance(selection.get("selectedGraphNodeIds"), list)
+        else []
+    )
+    keep_ids: list[str] = []
+    for node_id in [
+        "self:me_anna",
+        "truth:canonical_self_inventory",
+        "truth:current_operator_context_inventory",
+        *[coerce_text(item) for item in selected_ids],
+    ]:
+        if node_id and node_id not in keep_ids:
+            keep_ids.append(node_id)
+        if len(keep_ids) >= 18:
+            break
+    node_by_id = {
+        coerce_text(item.get("nodeId")): item
+        for item in nodes
+        if isinstance(item, dict) and coerce_text(item.get("nodeId"))
+    }
+
+    def compact_node(item: dict[str, Any]) -> dict[str, Any]:
+        authority = item.get("authorityProfile") if isinstance(item.get("authorityProfile"), dict) else {}
+        return {
+            "nodeId": coerce_text(item.get("nodeId")),
+            "nodeClass": coerce_text(item.get("nodeClass")),
+            "title": normalize_preview(item.get("title") or item.get("label"), 120),
+            "whatItIs": normalize_preview(item.get("whatItIs"), 160),
+            "whatItDoes": normalize_preview(item.get("whatItDoes"), 160),
+            "howItCanMatter": normalize_preview(item.get("howItCanMatter"), 160),
+            "currentState": coerce_text(item.get("currentState") or item.get("status")),
+            "authorityProfile": {
+                "authorityClass": coerce_text(authority.get("authorityClass")),
+                "maySpeak": bool(authority.get("maySpeak")),
+                "mayExecute": bool(authority.get("mayExecute")),
+                "mayCommitTruth": bool(authority.get("mayCommitTruth")),
+                "mayAdvise": bool(authority.get("mayAdvise")),
+                "mayNotice": bool(authority.get("mayNotice")),
+                "mayPropose": bool(authority.get("mayPropose")),
+            },
+            "truthSurfaceRefs": [
+                coerce_text(ref)
+                for ref in (item.get("truthSurfaceRefs") if isinstance(item.get("truthSurfaceRefs"), list) else [])[:6]
+                if coerce_text(ref)
+            ],
+            "deeperSurfaceRefs": [
+                coerce_text(ref)
+                for ref in (item.get("deeperSurfaceRefs") if isinstance(item.get("deeperSurfaceRefs"), list) else [])[:6]
+                if coerce_text(ref)
+            ],
+            "sourceInventoryId": coerce_text(item.get("sourceInventoryId")),
+            "contextInventoryId": coerce_text(item.get("contextInventoryId")),
+        }
+
+    compact_nodes = [
+        compact_node(node_by_id[node_id])
+        for node_id in keep_ids
+        if node_id in node_by_id
+    ]
+    compact_node_ids = {coerce_text(item.get("nodeId")) for item in compact_nodes if isinstance(item, dict)}
+    compact_edges = []
+    for edge in edges:
+        item = edge if isinstance(edge, dict) else {}
+        source_id = coerce_text(item.get("sourceId"))
+        target_id = coerce_text(item.get("targetId"))
+        if source_id not in compact_node_ids or target_id not in compact_node_ids:
+            continue
+        compact_edges.append(
+            {
+                "sourceId": source_id,
+                "targetId": target_id,
+                "edgeClass": coerce_text(item.get("edgeClass")),
+                "summary": normalize_preview(item.get("summary"), 120),
+            }
+        )
+        if len(compact_edges) >= 24:
+            break
+    return {
+        "available": bool(payload.get("available")) or bool(compact_nodes),
+        "kind": coerce_text(payload.get("kind")) or "me_anna_self_object_graph_v1",
+        "selfObjectGraphId": coerce_text(payload.get("selfObjectGraphId")),
+        "inventoryId": coerce_text(payload.get("inventoryId")),
+        "contextInventoryId": coerce_text(payload.get("contextInventoryId")),
+        "nodeCount": len(nodes),
+        "edgeCount": len(edges),
+        "nodes": compact_nodes,
+        "edges": compact_edges,
+        "selectedGraphNodeIds": [node_id for node_id in selected_ids if coerce_text(node_id)],
+        "summary": normalize_preview(payload.get("summary"), 220),
+        "compactForBaseDeck": True,
     }
 
 
@@ -375,6 +574,7 @@ def build_base_deck(
             current_operator_context_inventory=current_operator_context_inventory,
         )
     )
+    self_object_graph = state.get("selfObjectGraph") if isinstance(state.get("selfObjectGraph"), dict) else {}
     introspection_runtime = dict(state)
     introspection_runtime["directTurnInterpretation"] = (
         context_pack.get("directTurnInterpretation")
@@ -393,6 +593,11 @@ def build_base_deck(
         current_operator_context_inventory=current_operator_context_inventory,
         compact_self_map=compact_self_map,
         direct_turn_interpretation=context_pack.get("directTurnInterpretation") if isinstance(context_pack.get("directTurnInterpretation"), dict) else {},
+        self_object_graph=self_object_graph,
+    )
+    compact_self_object_graph = compact_self_object_graph_for_base_deck(
+        self_object_graph,
+        self_introspection_selection,
     )
     recent_window = recent_turn_window if isinstance(recent_turn_window, list) else []
     root_identity_summary = {
@@ -441,12 +646,14 @@ def build_base_deck(
         {"name": "operator_sovereign_memory_write_state", "kind": "governed_memory"},
         {"name": "promoted_memory_facts", "kind": "governed_memory"},
         {"name": "compact_self_map", "kind": "controller_context"},
+        {"name": "self_object_graph", "kind": "controller_context"},
         {"name": "active_self_workspace", "kind": "runtime"},
         {"name": "episodic_archive", "kind": "archive"},
         {"name": "memory_index", "kind": "archive_index"},
         {"name": "episodic_summaries", "kind": "archive_summary"},
         {"name": "recent_visible_answer_frames", "kind": "recent_context"},
         {"name": "turn_bundle", "kind": "recent_context"},
+        {"name": "active_referent", "kind": "recent_context"},
         {"name": "runtime_state", "kind": "runtime"},
         {"name": "internal_event_log", "kind": "internal"},
         {"name": "codex_transcript_artifacts", "kind": "builder_artifact"},
@@ -461,15 +668,14 @@ def build_base_deck(
         "contextInventoryId": coerce_text((current_operator_context_inventory or {}).get("contextInventoryId")),
         "compactSelfMap": compact_self_map if isinstance(compact_self_map, dict) else {},
         "compactSelfMapId": coerce_text((compact_self_map or {}).get("compactSelfMapId")),
+        "selfObjectGraph": compact_self_object_graph,
+        "selfObjectGraphId": coerce_text((self_object_graph or {}).get("selfObjectGraphId")),
         "selfIntrospectionSelection": self_introspection_selection if isinstance(self_introspection_selection, dict) else {},
         "sourceCatalog": source_catalog,
         "rootIdentitySummary": root_identity_summary,
         "rootDoctrineSummary": root_doctrine_summary,
         "currentRuntimeSummary": current_runtime_summary,
-        "activeReferent": {
-            "summary": "",
-            "surfaceId": "",
-        },
+        "activeReferent": compact_active_referent(state, context_pack, recent_window),
         "turnSelfPacket": compact_packet(state.get("turnSelfPacket") if isinstance(state.get("turnSelfPacket"), dict) else {}),
         "authoritySeal": compact_packet(state.get("authoritySeal") if isinstance(state.get("authoritySeal"), dict) else {}),
         "recentVisibleFrames": [
@@ -515,6 +721,7 @@ def evidence_plan_instructions() -> str:
             "Use CanonicalSelfInventory first for self/name/doctrine/mission/topology questions.",
             "Use CurrentOperatorContextInventory first for relationship, directive, and runtime-policy questions.",
             "Use SelfIntrospectionSelection as CTL-internal shaping, not as a second semantic owner.",
+            "Use SelfObjectGraph only as a structured self-map for relevant organs, WHAT tags, and deeper surfaces; it is not a final answer owner.",
             "If the operator is issuing a doctrine write, directive write, runtime-policy write, or memory write, plan for that family directly instead of collapsing it into self-purpose or generic identity.",
             "If operator-history proof is needed, require sourceRole=operator and exclude assistant/controller/codex/internal sources.",
             "If no extra evidence is needed, evidenceRequests may be empty, but still fill initialUnderstanding and scope hints.",
@@ -534,6 +741,7 @@ def semantic_synth_instructions() -> str:
             "Do not echo the prompt as the answer. Do not use generic provider-purpose drift for self/doctrine turns.",
             "For self/name/doctrine/mission/topology questions, prefer CanonicalSelfInventory and the self introspection selection.",
             "For relationship/directive/runtime-policy questions, prefer CurrentOperatorContextInventory and do not collapse them into self identity.",
+            "SelfObjectGraph may justify which organ/tag/deeper surface is relevant, but finalAnswerOwnerSurface must remain canonical/current operator truth surfaces.",
             "For operator_context, controllerTruthQuerySubtype must be exactly one of pending_operator_directive_query, active_operator_directive_query, or runtime_policy_override_query.",
             "For operator_context, put the directly requested slot in provisionalAnswerContract.primaryOperatorContextSlot using exactly one of: pending_operator_directives, active_operator_directives, runtime_policy_overrides.",
             "For operator_context, put other relevant exact slot ids in provisionalAnswerContract.operatorContextSlots. The primary slot controls controllerTruthQuerySubtype.",
@@ -611,6 +819,19 @@ def retryable_main_hidden_structured_failure(meta: dict[str, Any] | None) -> boo
     return False
 
 
+def structured_payload_salvage_quality(*, payload: dict[str, Any], schema_ok: bool, schema_error: str) -> int:
+    if not payload:
+        return 0
+    if schema_ok:
+        return 4
+    lowered = coerce_text(schema_error).lower()
+    if "additional properties" in lowered or "unexpected" in lowered:
+        return 3
+    if "required property" in lowered or "is a required property" in lowered:
+        return 1
+    return 2
+
+
 def call_main_structured_json(
     workspace: Path,
     *,
@@ -640,6 +861,8 @@ def call_main_structured_json(
     schema_ok = False
     schema_error = ""
     failure_class = ""
+    best_payload: dict[str, Any] = {}
+    best_payload_quality = 0
     for attempt_index in range(MAIN_CTL_SHADOW_MAX_ATTEMPTS):
         ok, meta = me_anna_sdk_gateway.call_main_lane(
             workspace,
@@ -677,8 +900,16 @@ def call_main_structured_json(
             parse_error = "json object not found in main lane reply"
         if payload:
             schema_ok, schema_error = transport.validate_contract_payload(payload, schema)
+            quality = structured_payload_salvage_quality(
+                payload=payload,
+                schema_ok=schema_ok,
+                schema_error=schema_error,
+            )
+            if quality > best_payload_quality:
+                best_payload = payload
+                best_payload_quality = quality
         failure_class = ""
-        if not ok:
+        if not ok and not content:
             failure_class = "main_hidden_structured_route_unavailable"
             if "timeout" in coerce_text((meta or {}).get("summary")).lower() or "timeout" in coerce_text((meta or {}).get("error")).lower():
                 failure_class = "main_hidden_structured_timeout"
@@ -701,7 +932,10 @@ def call_main_structured_json(
             break
         # A schema-invalid raw payload can still be normalized into a valid
         # controller decision by the caller. Missing JSON cannot be salvaged.
-        retryable_structured_failure = failure_class == "main_hidden_structured_json_not_found"
+        retryable_structured_failure = failure_class in {
+            "main_hidden_structured_json_not_found",
+            "main_hidden_structured_schema_invalid",
+        }
         if (
             attempt_index >= MAIN_CTL_SHADOW_MAX_ATTEMPTS - 1
             or not (retryable_main_hidden_structured_failure(meta) or retryable_structured_failure)
@@ -722,7 +956,7 @@ def call_main_structured_json(
             "attempts": attempts,
             **(meta if isinstance(meta, dict) else {}),
         },
-        "contractPayload": payload,
+        "contractPayload": payload if payload else best_payload,
     }
 
 
@@ -960,7 +1194,7 @@ def call_main_ctl_evidence_planner(workspace: Path, base_deck: dict[str, Any]) -
         evidence_plan["consultDecision"] = consult_decision
     schema_ok, schema_error = transport.validate_contract_payload(evidence_plan, schema) if evidence_plan else (False, "evidence plan missing")
     transport_failure_class = coerce_text(result.get("failureClass"))
-    route_ok = transport_failure_class not in {"main_hidden_structured_route_unavailable", "main_hidden_structured_timeout", "main_hidden_structured_json_not_found"}
+    route_ok = transport_failure_class not in {"main_hidden_structured_route_unavailable", "main_hidden_structured_timeout", "main_hidden_structured_json_not_found"} or bool(evidence_plan and schema_ok)
     passed = bool(route_ok and schema_ok)
     return {
         "status": "PASS" if passed else "FAIL",
@@ -1009,7 +1243,7 @@ def call_main_ctl_semantic_synthesizer(
         decision = normalize_main_ctl_decision(decision, base_deck=base_deck, evidence_deck=evidence_deck)
     schema_ok, schema_error = transport.validate_contract_payload(decision, schema) if isinstance(decision, dict) and decision else (False, "main ctl decision missing")
     transport_failure_class = coerce_text(result.get("failureClass"))
-    route_ok = transport_failure_class not in {"main_hidden_structured_route_unavailable", "main_hidden_structured_timeout", "main_hidden_structured_json_not_found"}
+    route_ok = transport_failure_class not in {"main_hidden_structured_route_unavailable", "main_hidden_structured_timeout", "main_hidden_structured_json_not_found"} or bool(decision and schema_ok)
     passed = bool(route_ok and isinstance(decision, dict) and bool(decision) and schema_ok)
     return {
         "status": "PASS" if passed else "FAIL",
@@ -1247,6 +1481,40 @@ def compact_self_map_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
     return facts
 
 
+def self_object_graph_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
+    graph = base_deck.get("selfObjectGraph") if isinstance(base_deck.get("selfObjectGraph"), dict) else {}
+    facts: list[EvidenceFact] = []
+    for idx, item in enumerate(graph.get("nodes") if isinstance(graph.get("nodes"), list) else [], 1):
+        if not isinstance(item, dict):
+            continue
+        node_id = coerce_text(item.get("nodeId"))
+        text = " / ".join(
+            part
+            for part in [
+                coerce_text(item.get("title") or item.get("label")),
+                coerce_text(item.get("whatItIs") or item.get("summary")),
+                coerce_text(item.get("whatItDoes")),
+                coerce_text(item.get("howItCanMatter")),
+                coerce_text(item.get("currentState") or item.get("status")),
+            ]
+            if part
+        )
+        if not node_id or not text:
+            continue
+        facts.append(
+            build_fact(
+                fact_id=f"self_object_graph:{node_id}",
+                fact_kind=f"self_object_graph_{coerce_text(item.get('nodeClass')) or 'node'}",
+                source_role="controller",
+                source_surface="self_object_graph",
+                text=normalize_preview(text, 320),
+                durability_rank=82,
+                recency_rank=30 + idx,
+            )
+        )
+    return facts
+
+
 def operator_memory_write_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
     state = load_source_json(base_deck, "operator_sovereign_memory_write_state")
     facts: list[EvidenceFact] = []
@@ -1303,6 +1571,8 @@ def search_source(base_deck: dict[str, Any], source: str, req: EvidenceRequest) 
         facts.extend(current_operator_context_inventory_facts(base_deck))
     elif source == "compact_self_map":
         facts.extend(compact_self_map_facts(base_deck))
+    elif source == "self_object_graph":
+        facts.extend(self_object_graph_facts(base_deck))
     elif source == "identity_state":
         summary = coerce_text(((base_deck.get("rootIdentitySummary") or {}) if isinstance(base_deck.get("rootIdentitySummary"), dict) else {}).get("summary"))
         if summary:
@@ -1321,6 +1591,22 @@ def search_source(base_deck: dict[str, Any], source: str, req: EvidenceRequest) 
             text = coerce_text(runtime_summary.get(key))
             if text:
                 facts.append(build_fact(fact_id=f"runtime_state:{key}", fact_kind="runtime_fact", source_role="controller", source_surface="runtime_state", text=text, durability_rank=70, recency_rank=20))
+    elif source == "active_referent":
+        referent = base_deck.get("activeReferent") if isinstance(base_deck.get("activeReferent"), dict) else {}
+        text = coerce_text(referent.get("summary")) or coerce_text(referent.get("referentLabel")) or coerce_text(referent.get("referentId"))
+        if text:
+            facts.append(
+                build_fact(
+                    fact_id=f"active_referent:{coerce_text(referent.get('referentId')) or coerce_text(referent.get('surfaceId')) or 'current'}",
+                    fact_kind="active_referent",
+                    source_role="controller",
+                    source_surface="active_referent",
+                    text=text,
+                    source_turn_id=coerce_text(referent.get("originTurnId")) or None,
+                    recency_rank=1,
+                    durability_rank=35,
+                )
+            )
     elif source == "recent_visible_answer_frames":
         for idx, frame in enumerate(base_deck.get("recentVisibleFrames") if isinstance(base_deck.get("recentVisibleFrames"), list) else [], 1):
             if not isinstance(frame, dict):

@@ -78,7 +78,7 @@ def sample_runtime() -> dict:
             "activeReferentLabel": "Consult family cutover repair",
             "activeReferentClass": "self_proposal_continuation",
             "activeReferentKind": "proposal",
-            "activeReferentSource": "proposal_frontier",
+            "activeReferentSource": "compiled_proposal_match",
             "activeReferentOriginLane": "11d_learning",
             "activeReferentOriginTurnId": "turn-origin",
             "activeReferentOriginObjectId": "proposal-consult-cutover",
@@ -169,7 +169,7 @@ the second one?"""
             prompt_text=wrapped_prompt,
             authority_class="safe_prepare",
             route_result=route_result,
-            ordinary_turn_consult_class="self_identity",
+            ordinary_turn_consult_class="meaning_mission",
             ordinary_turn_consult_target="both",
         )
         packet = runtime.get("turnSelfPacket") if isinstance(runtime.get("turnSelfPacket"), dict) else {}
@@ -256,7 +256,7 @@ the second one?"""
             "safe_prepare",
             None,
             False,
-            ordinary_turn_consult_class="self_identity",
+            ordinary_turn_consult_class="meaning_mission",
             ordinary_turn_rollout_mode="cutover",
             runtime=runtime,
             active_self_workspace=runtime.get("activeSelfWorkspace"),
@@ -297,6 +297,16 @@ the second one?"""
                     "graphRelationSummaries": proposal_fact.get("graphRelationSummaries") if isinstance(proposal_fact.get("graphRelationSummaries"), list) else [],
                 }
             ],
+        }
+        runtime["selfAnswerSurfaceClass"] = "current_proposal_object"
+        runtime["lastBoundSelfAnswerSurfaceClass"] = "current_proposal_object"
+        runtime["selfTurnFacet"] = "proposal_continuation"
+        runtime["selfTopicAnchor"] = {
+            "topicId": core.coerce_text(proposal_fact.get("proposalId")),
+            "topicLabel": core.coerce_text(proposal_fact.get("entityLabel")),
+            "topicClass": "proposal_continuation",
+            "facet": "proposal_continuation",
+            "confidence": 0.95,
         }
         prompt_context = core.build_turn_prompt_context(
             {

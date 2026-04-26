@@ -906,6 +906,178 @@ def test_hidden_main_structured_retry_retries_once_on_structured_parse_failure(f
     _assert(first_attempt.get("failureClass") == "main_hidden_structured_json_not_found", "first attempt should record structured json failure", failures)
 
 
+def test_hidden_main_structured_retry_retries_once_when_gateway_returns_unstructured_content(failures: list[str]) -> None:
+    workspace = pathlib.Path(r"C:\OpenClaw Brain FastLane\workspace")
+    original = engine.me_anna_sdk_gateway.call_main_lane
+    calls: list[int] = []
+
+    def fake_call_main_lane(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            return False, {
+                "httpStatus": 0,
+                "responseStatus": "",
+                "latencyMs": 6,
+                "summary": "",
+                "error": "",
+                "content": "not-json",
+                "responsePayload": {},
+            }
+        inner = {
+            "semanticOwner": "main_ctl",
+            "initialUnderstanding": {
+                "primaryQuestion": "which part of you does this touch?",
+                "secondaryQuestionParts": [],
+                "likelyFamilies": ["self_runtime_introspection"],
+                "uncertainty": 0.1,
+            },
+            "evidenceRequests": [],
+            "visibleAnswerScopeHint": "structured self graph drilldown",
+            "backvoiceMayBeUseful": False,
+            "backvoiceReasonIfUseful": "",
+            "consultDecision": {
+                "consultDecision": "none",
+                "consultMode": "none",
+                "consultReason": "",
+                "consultQuestion": "",
+                "maxConsults": 0,
+                "timeoutSeconds": 0,
+            },
+        }
+        return True, {
+            "httpStatus": 200,
+            "responseStatus": "completed",
+            "latencyMs": 8,
+            "summary": "",
+            "error": "",
+            "content": json.dumps({"answer": json.dumps(inner, ensure_ascii=True)}, ensure_ascii=True),
+            "responsePayload": {},
+        }
+
+    try:
+        engine.me_anna_sdk_gateway.call_main_lane = fake_call_main_lane
+        result = engine.call_main_structured_json(
+            workspace,
+            instructions=engine.evidence_plan_instructions(),
+            context_pack={"baseDeck": {"turnId": "unstructured-content-retry-turn", "prompt": "which part of you does this touch?"}},
+            schema=engine.load_schema(engine.EVIDENCE_PLAN_SCHEMA_PATH),
+            request_kind="main_ctl_evidence_planner",
+        )
+    finally:
+        engine.me_anna_sdk_gateway.call_main_lane = original
+    transport_meta = result.get("transport") if isinstance(result.get("transport"), dict) else {}
+    attempts = transport_meta.get("attempts") if isinstance(transport_meta.get("attempts"), list) else []
+    first_attempt = attempts[0] if attempts and isinstance(attempts[0], dict) else {}
+    _assert(bool(result.get("ok")), "hidden-main unstructured content should succeed after bounded retry", failures)
+    _assert(len(calls) == 2, "hidden-main unstructured content should call main lane twice", failures)
+    _assert(int(transport_meta.get("retryCount") or 0) == 1, "unstructured-content retry metadata should record one retry", failures)
+    _assert(first_attempt.get("failureClass") == "main_hidden_structured_json_not_found", "unstructured content should be retried as structured json missing", failures)
+
+
+def test_hidden_main_structured_preserves_parseable_payload_when_retry_times_out(failures: list[str]) -> None:
+    workspace = pathlib.Path(r"C:\OpenClaw Brain FastLane\workspace")
+    original = engine.me_anna_sdk_gateway.call_main_lane
+    calls: list[int] = []
+
+    def fake_call_main_lane(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 1:
+            inner = {
+                "semanticOwner": "main_ctl",
+                "inventoryId": "canonical_self_inventory_test",
+                "primaryQuestion": "which part of you does this touch?",
+                "secondaryQuestionParts": [],
+                "semanticFamily": "self_runtime_introspection",
+                "controllerTruthQuerySubtype": "none",
+                "requiredSurfaceClass": "current_self_runtime",
+                "requiredSurfaces": ["canonical_self_inventory", "self_object_graph"],
+                "requiredFactsForAnswer": ["awareness_router"],
+                "supportingFacts": [],
+                "relatedButOptionalFacts": [],
+                "excludedFacts": [],
+                "ambiguities": [],
+                "unresolvedRequiredEvidence": [],
+                "answerScope": "Identify the internal part touched by the current referent.",
+                "forbiddenDrift": [],
+                "styleObligations": [],
+                "frameBinding": {},
+                "sourceClaimLaw": {},
+                "consultDecision": {
+                    "consultDecision": "none",
+                    "consultMode": "none",
+                    "consultReason": "",
+                    "consultQuestion": "",
+                    "maxConsults": 0,
+                    "timeoutSeconds": 0,
+                },
+                "provisionalAnswerContract": {"primaryOperatorContextSlot": "", "operatorContextSlots": []},
+                "answerClaimLedger": [
+                    {
+                        "claim": "The question touches the awareness router.",
+                        "basis": "awareness_router",
+                        "owner": "main_ctl",
+                    }
+                ],
+                "candidateVisibleAnswer": "It touches my awareness router.",
+            }
+            return True, {
+                "httpStatus": 200,
+                "responseStatus": "completed",
+                "latencyMs": 8,
+                "summary": "",
+                "error": "",
+                "content": json.dumps({"answer": json.dumps(inner, ensure_ascii=True)}, ensure_ascii=True),
+                "responsePayload": {},
+            }
+        if len(calls) == 2:
+            return True, {
+                "httpStatus": 200,
+                "responseStatus": "completed",
+                "latencyMs": 9,
+                "summary": "",
+                "error": "",
+                "content": json.dumps({"answer": json.dumps({"semanticFamily": "self_runtime_introspection"}, ensure_ascii=True)}, ensure_ascii=True),
+                "responsePayload": {},
+            }
+        return False, {
+            "httpStatus": 500,
+            "responseStatus": "failed",
+            "latencyMs": 80_000,
+            "summary": "terminated",
+            "error": "terminated",
+            "content": "",
+            "responsePayload": {},
+        }
+
+    try:
+        engine.me_anna_sdk_gateway.call_main_lane = fake_call_main_lane
+        evidence_deck = engine.EvidenceDeck(
+            turn_id="preserve-payload",
+            base_deck_ref="preserve-payload",
+            evidence_requests=[],
+            facts=[],
+            excluded_facts=[],
+            unresolved_requests=[],
+        )
+        result = engine.call_main_ctl_semantic_synthesizer(
+            workspace,
+            {
+                "turnId": "preserve-payload",
+                "inventoryId": "canonical_self_inventory_test",
+                "contextInventoryId": "current_operator_context_inventory_test",
+                "prompt": "which part of you does this touch?",
+            },
+            evidence_deck,
+        )
+    finally:
+        engine.me_anna_sdk_gateway.call_main_lane = original
+    transport_meta = result.get("transport") if isinstance(result.get("transport"), dict) else {}
+    _assert(result.get("status") == "PASS", "parseable synth payload should survive a later timeout when normalization makes it valid", failures)
+    _assert(len(calls) == 3, "schema-invalid first attempt should keep best parseable payload across later failed retries", failures)
+    _assert(int(transport_meta.get("retryCount") or 0) == 2, "preserved-payload retry metadata should record bounded retries", failures)
+    _assert(str((result.get("mainCtlDecision") or {}).get("semanticFamily")) == "self_runtime_introspection", "preserved synth payload should normalize into self_runtime_introspection", failures)
+
+
 def test_inventory_backed_main_ctl_decision_closes_self_identity_without_synth(failures: list[str]) -> None:
     base_deck = {
         "inventoryId": "canonical_self_inventory_test",
@@ -1222,6 +1394,8 @@ def main() -> int:
     test_authoritative_proposal_continuation_bounded_insufficient_evidence_can_pass(failures)
     test_hidden_main_structured_retry_retries_once_on_retryable_failure(failures)
     test_hidden_main_structured_retry_retries_once_on_structured_parse_failure(failures)
+    test_hidden_main_structured_retry_retries_once_when_gateway_returns_unstructured_content(failures)
+    test_hidden_main_structured_preserves_parseable_payload_when_retry_times_out(failures)
     test_inventory_backed_main_ctl_decision_closes_self_identity_without_synth(failures)
     test_inventory_backed_main_ctl_decision_prefers_planner_primary_family(failures)
     test_name_doctrine_name_meaning_requires_claim_ledger_depth(failures)

@@ -116,6 +116,27 @@ QUERY_SUBTYPE_TO_SLOT = {
     "runtime_policy_override_query": "directive:runtime_policy_summary_current",
 }
 
+STRUCTURED_GRAPH_REF_TO_KEYS = {
+    "current_operator_relationship": ["operator:relationship", "relationship"],
+    "operator_relationship_current": ["operator:relationship", "relationship"],
+    "operator_relationship_query": ["operator:relationship", "relationship"],
+    "operator_relationship": ["operator:relationship", "relationship"],
+    "relationship:operator_current": ["operator:relationship", "relationship"],
+    "current_operator_context_inventory:operator_relationship": ["operator:relationship", "relationship"],
+    "pending_operator_directive_query": ["operator:pending_directive", "pending_directive"],
+    "pending_operator_directive_current": ["operator:pending_directive", "pending_directive"],
+    "directive:pending_operator_current": ["operator:pending_directive", "pending_directive"],
+    "current_operator_context_inventory:pending_operator_directive": ["operator:pending_directive", "pending_directive"],
+    "active_operator_directive_query": ["operator:directives", "directives"],
+    "active_operator_directives_current": ["operator:directives", "directives"],
+    "directive:active_summary_current": ["operator:directives", "directives"],
+    "current_operator_context_inventory:active_operator_directives": ["operator:directives", "directives"],
+    "runtime_policy_override_query": ["operator:runtime_policy", "runtime_policy"],
+    "runtime_policy_override_current": ["operator:runtime_policy", "runtime_policy"],
+    "directive:runtime_policy_summary_current": ["operator:runtime_policy", "runtime_policy"],
+    "current_operator_context_inventory:runtime_policy_override": ["operator:runtime_policy", "runtime_policy"],
+}
+
 
 def coerce_text(value: Any) -> str:
     return str(value or "").strip()
@@ -170,6 +191,20 @@ def _normalize_query_subtype(value: Any) -> str:
 def _normalize_consult_mode(value: Any) -> str:
     normalized = coerce_text(value)
     return normalized if normalized in CONSULT_MODES else "none"
+
+
+def _schema_ref_token(value: Any) -> str:
+    return re.sub(r"[^a-z0-9]", "", coerce_text(value).lower())
+
+
+def _graph_keys_for_structured_ref(value: Any) -> list[str]:
+    text = coerce_text(value)
+    if not text:
+        return []
+    keys: list[str] = []
+    for candidate in (text, text.split(":", 1)[1] if ":" in text else ""):
+        keys.extend(STRUCTURED_GRAPH_REF_TO_KEYS.get(candidate, []))
+    return dedupe_strings(keys, max_items=8)
 
 
 def _canonical_inventory(
@@ -429,6 +464,7 @@ def build_self_introspection_selection(
     current_operator_context_inventory: dict[str, Any] | None = None,
     compact_self_map: dict[str, Any] | None = None,
     direct_turn_interpretation: dict[str, Any] | None = None,
+    self_object_graph: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     state = runtime if isinstance(runtime, dict) else {}
     context_inventory = (
@@ -448,10 +484,26 @@ def build_self_introspection_selection(
             current_operator_context_inventory=context_inventory,
         )
     )
+    graph = (
+        self_object_graph
+        if isinstance(self_object_graph, dict)
+        else state.get("selfObjectGraph")
+        if isinstance(state.get("selfObjectGraph"), dict)
+        else {}
+    )
     interpreted = direct_turn_interpretation if isinstance(direct_turn_interpretation, dict) else state.get("directTurnInterpretation")
     family = _family_from_runtime(state, interpreted)
     query_subtype = _query_subtype_from_runtime(state, interpreted)
     depth_level = _prompt_depth_level(prompt_text, interpreted if isinstance(interpreted, dict) else {})
+    contract = state.get("turnUnderstandingContract") if isinstance(state.get("turnUnderstandingContract"), dict) else {}
+    shadow = state.get("mainCtlShadow") if isinstance(state.get("mainCtlShadow"), dict) else {}
+    main_ctl_decision = (
+        shadow.get("mainCtlDecision")
+        if isinstance(shadow.get("mainCtlDecision"), dict)
+        else state.get("mainCtlDecision")
+        if isinstance(state.get("mainCtlDecision"), dict)
+        else {}
+    )
     primary_domains: list[str] = []
     secondary_domains: list[str] = []
     relevant_tags: list[str] = []
@@ -538,6 +590,34 @@ def build_self_introspection_selection(
         consult_may_be_useful = True
         relevant_organs.append("codex_backvoice")
 
+    frame_binding = main_ctl_decision.get("frameBinding") if isinstance(main_ctl_decision.get("frameBinding"), dict) else {}
+    relevant_organs.extend(coerce_string_list(frame_binding.get("relevantOrganIds"), max_items=16))
+    structured_fact_refs: list[str] = []
+    structured_fact_refs.extend(coerce_string_list(main_ctl_decision.get("requiredFactsForAnswer"), max_items=24))
+    structured_fact_refs.extend(coerce_string_list(main_ctl_decision.get("supportingFacts"), max_items=24))
+    for row in main_ctl_decision.get("answerClaimLedger") if isinstance(main_ctl_decision.get("answerClaimLedger"), list) else []:
+        item = row if isinstance(row, dict) else {}
+        structured_fact_refs.extend(coerce_string_list(item.get("supportingFactIds"), max_items=12))
+    for row in contract.get("answerClaimLedger") if isinstance(contract.get("answerClaimLedger"), list) else []:
+        item = row if isinstance(row, dict) else {}
+        structured_fact_refs.extend(coerce_string_list(item.get("supportingFactIds"), max_items=12))
+    for ref in dedupe_strings(structured_fact_refs, 32):
+        ref_key = ref.split(":", 1)[1] if ":" in ref else ref
+        if ref_key:
+            relevant_tags.append(ref_key)
+            relevant_organs.append(ref_key)
+        relevant_tags.extend(_graph_keys_for_structured_ref(ref))
+        relevant_organs.extend(_graph_keys_for_structured_ref(ref))
+    for ref in (
+        family,
+        query_subtype,
+        required_surface_class,
+        required_surface_id,
+        QUERY_SUBTYPE_TO_SLOT.get(query_subtype, ""),
+    ):
+        relevant_tags.extend(_graph_keys_for_structured_ref(ref))
+        relevant_organs.extend(_graph_keys_for_structured_ref(ref))
+
     for organ in compact_map.get("organSummaries") if isinstance(compact_map.get("organSummaries"), list) else []:
         item = organ if isinstance(organ, dict) else {}
         organ_id = coerce_text(item.get("organId"))
@@ -548,6 +628,63 @@ def build_self_introspection_selection(
             relevant_organs.append(organ_id or "self_model")
         if "main" in title and family in {"operator_directive_write", "runtime_policy_write", "proof_or_uncertainty", "general_controller_truth"}:
             relevant_organs.append(organ_id or "main_lane")
+
+    selected_graph_candidates: list[tuple[int, int, str, dict[str, Any]]] = []
+    graph_keys = set(dedupe_strings([*relevant_tags, *relevant_organs, *primary_domains], 64))
+    graph_surfaces = set(dedupe_strings([*required_truth_surfaces, *optional_truth_surfaces], 32))
+    for index, raw_node in enumerate(graph.get("nodes") if isinstance(graph.get("nodes"), list) else []):
+        node = raw_node if isinstance(raw_node, dict) else {}
+        node_id = coerce_text(node.get("nodeId"))
+        node_class = coerce_text(node.get("nodeClass"))
+        if not node_id:
+            continue
+        node_key = node_id.split(":", 1)[1] if ":" in node_id else node_id
+        truth_refs = [coerce_text(item) for item in (node.get("truthSurfaceRefs") if isinstance(node.get("truthSurfaceRefs"), list) else [])]
+        deeper_refs = [coerce_text(item) for item in (node.get("deeperSurfaceRefs") if isinstance(node.get("deeperSurfaceRefs"), list) else [])]
+        surface_match = any(
+            surface and any(_schema_ref_token(surface) in _schema_ref_token(ref) for ref in [*truth_refs, *deeper_refs])
+            for surface in graph_surfaces
+        )
+        key_match = node_key in graph_keys or node_id in graph_keys
+        class_match = (
+            node_class == "operator_context" and "operator_context" in primary_domains
+        ) or (
+            node_class == "self_fact" and any(domain in primary_domains for domain in ("self_identity", "mission_posture"))
+        ) or (
+            node_class == "organ" and ("self_topology" in primary_domains or node_key in relevant_organs)
+        )
+        if not (surface_match or key_match or class_match):
+            continue
+        priority = 0 if key_match else 1 if surface_match else 2
+        selected_graph_candidates.append(
+            (
+                priority,
+                index,
+                node_id,
+                {
+                    "nodeId": node_id,
+                    "nodeClass": node_class,
+                    "title": normalize_preview(node.get("title") or node.get("label"), 120),
+                    "truthSurfaceRefs": dedupe_strings(truth_refs, 6),
+                    "deeperSurfaceRefs": dedupe_strings(deeper_refs, 6),
+                    "authorityClass": coerce_text(((node.get("authorityProfile") or {}) if isinstance(node.get("authorityProfile"), dict) else {}).get("authorityClass")),
+                },
+            )
+        )
+    selected_graph_candidates.sort(key=lambda item: (item[0], item[1]))
+    selected_graph_node_ids: list[str] = []
+    selected_graph_nodes: list[dict[str, Any]] = []
+    seen_graph_nodes: set[str] = set()
+    for _, _, node_id, node_summary in selected_graph_candidates:
+        if node_id in seen_graph_nodes:
+            continue
+        seen_graph_nodes.add(node_id)
+        selected_graph_node_ids.append(node_id)
+        selected_graph_nodes.append(
+            node_summary
+        )
+        if len(selected_graph_nodes) >= 8:
+            break
 
     payload = {
         "turnPromptPreview": normalize_preview(prompt_text, 180),
@@ -570,6 +707,9 @@ def build_self_introspection_selection(
         "backvoiceMayBeUsefulReason": consult_reason if consult_may_be_useful else "",
         "inventoryId": coerce_text(compact_map.get("inventoryId")),
         "contextInventoryId": coerce_text(context_inventory.get("contextInventoryId")),
+        "selfObjectGraphId": coerce_text(graph.get("selfObjectGraphId")),
+        "selectedGraphNodeIds": dedupe_strings(selected_graph_node_ids, 12),
+        "selectedGraphNodes": selected_graph_nodes,
     }
     return {
         "available": True,

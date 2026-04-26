@@ -5388,3 +5388,63 @@ Result:
   - `what runtime policy override is active?`
   - `should this new feature be worth trying for you?`
 - No prompt-word or keyword semantic ownership checks were added.
+
+## ExecPlan: Phase 14a SelfObjectGraph Cutover
+
+### 2026-04-25
+
+Problem:
+- Phase 13 made current declarative truth usable, but the existing `selfObjectGraph` is still a minimal turn-kernel sidecar mostly around referents, proposals, findings, and boundaries.
+- ME-ANNA needs a controller-owned graph substrate that indexes what she is, which organs/WHATs exist, what each does, its authority, current state, and how to open deeper truth surfaces without making the graph a second truth owner.
+
+Plan:
+- Extend the existing `build_minimal_self_object_graph(...)` and `normalize_self_object_graph(...)`; do not create a parallel registry.
+- Add compact self-inventory nodes for root self, identity/name doctrine, mission, architect mind, organs, operator relationship, directives/runtime policy, memory/readback surfaces, Backvoice advisory role, and 11D learning/noticing role.
+- Add bounded graph edges for part-of, truth-surface usage, advisory relation, constraints, grounding, and deeper-surface traversal while preserving legacy proposal/finding/referent edges.
+- Feed the graph only from current controller-owned state: canonical self inventory, current operator context inventory, compact self map, organ attention profile, active self workspace, turn packet, and authority seal.
+- Carry the graph into runtime/debug/BaseDeck as structured selection evidence. Direct answers still render from canonical/operator-context truth surfaces, not from the graph by default.
+- Add no prompt-word or keyword semantic ownership checks.
+
+Acceptance:
+- Static compile passes on touched files.
+- Focused graph selftest proves:
+  - root self, identity/name, mission, architect mind, active/suspended organs, relationship, directives/runtime policy, Backvoice, and 11D nodes exist;
+  - Main, Backvoice, and 11D authority bounds are preserved;
+  - inventory/context ids are carried;
+  - graph nodes point to deeper/truth surfaces and do not overwrite canonical/operator-context truth.
+- Introspection/BaseDeck proof shows graph is carried as evidence/selection substrate, not as final answer owner.
+- Doctrine no-lexical guard remains green.
+- After controller restart, sequential live proof confirms `selfObjectGraph.available=true`, graph id/node/edge counts are present, and final answers for self/topology/relationship remain Main/CTL-owned.
+
+Result:
+- Phase 13 closure was checkpointed first in commit `f70508d9` with message `Close phase 13 declarative truth and hot-path ownership`; no push was performed.
+- Implemented the Phase 14a graph cutover on top of the existing `build_minimal_self_object_graph(...)` path, not a parallel registry.
+- `SelfObjectGraph` now indexes current controller-owned truth surfaces, organs, operator context, memory/readback surfaces, Backvoice advisory bounds, and 11D learning/noticing bounds while preserving proposal/finding/referent compatibility edges.
+- `SelfIntrospectionSelection` and Main/CTL `BaseDeck` now carry graph id, selected graph nodes, selected graph node ids, and active referent evidence as structured evidence only.
+- Fixed live proof seams found during Phase 14a:
+  - typed active referent was dropped before Main/CTL BaseDeck construction;
+  - hidden Main/CTL structured retries could discard the best parseable payload if a later retry failed;
+  - committed `self_runtime_introspection` contracts could inherit stale frame-binding metadata;
+  - post-commit graph selection needed structured Main/CTL claim/fact refs to outrank broad topology class matches.
+  - BaseDeck initially carried the full graph payload into hidden Main/CTL prompts; it now carries a compact root/truth/selected-node graph view while runtime/debug keep the full graph.
+- Focused proof passed:
+  - `self_object_graph_phase14a_selftest.py`
+  - `turn_self_packet_kernel_selftest.py`
+  - `main_ctl_semantic_engine_selftest.py`
+  - `current_turn_organ_attention_profile_selftest.py`
+  - `backvoice_internalization_contract_selftest.py`
+  - `backvoice_internalization_hot_path_selftest.py`
+  - `hot_path_authority_deletion_selftest.py`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`
+- Post-restart live proof so far has passed for:
+  - `what are you?`
+  - `what is architect mind?`
+  - `give me a list with all the organs you currently have`
+  - `which part of you does this touch?`
+  - `what organ would handle learning from this?`
+  - `what is our relationship?`
+- Live `what organ would handle learning from this?` persisted `organ:11d_learning` in committed `turnUnderstandingEvidence.selfIntrospectionSelection.selectedGraphNodeIds`; the earlier missing-node observation came from the pre-Main BaseDeck selection, not the final committed evidence.
+- Final post-restart focused relationship/learning proof on session `agent:main:direct:phase14a-final-learning-relationship-20260425` passed with:
+  - `what organ would handle learning from this?`: `semanticFamily=self_topology`, `requiredSurfaceClass=current_self_topology`, selected `organ:11d_learning`.
+  - `what is our relationship?`: `semanticFamily=operator_relationship`, `requiredSurfaceClass=current_operator_relationship`, `controllerTruthQuerySubtype=operator_relationship_query`, selected `operator:relationship`.
+- Honest remaining boundary: the broader legacy bridge selftest `main_ctl_authoritative_bridge_selftest.py` still encodes old bridge expectations and was not used as the Phase 14a acceptance gate; updating or retiring that compatibility baseline is separate.

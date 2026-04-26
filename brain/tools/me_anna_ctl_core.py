@@ -1095,6 +1095,7 @@ MAIN_CTL_CONTROLLER_TRUTH_CANDIDATE_REPLY_ONLY_FAMILIES = {
     "architect_mind",
     "self_topology",
     "organ_inventory",
+    "self_runtime_introspection",
     "operator_relationship",
     "operator_context",
 }
@@ -13772,6 +13773,7 @@ def build_main_ctl_authoritative_contract_override(
         "architect_mind",
         "organ_inventory",
         "self_topology",
+        "self_runtime_introspection",
         "operator_relationship",
         "operator_context",
     }:
@@ -16980,7 +16982,8 @@ def apply_current_turn_organ_attention_runtime_state(
         workspace=workspace,
         current_operator_context_inventory=current_operator_context_inventory,
         compact_self_map=compact_self_map,
-        direct_turn_interpretation=state.get("directTurnInterpretation") if isinstance(state.get("directTurnInterpretation"), dict) else {},
+        direct_turn_interpretation={},
+        self_object_graph=state.get("selfObjectGraph") if isinstance(state.get("selfObjectGraph"), dict) else {},
     )
     profile = me_anna_ctl_internal_self_introspection.build_current_turn_organ_attention_profile(
         state,
@@ -68860,6 +68863,13 @@ REFERENT_KINDS = {
     "referent",
 }
 SELF_OBJECT_NODE_CLASSES = (
+    "self_root",
+    "self_fact",
+    "organ",
+    "truth_surface",
+    "operator_context",
+    "memory_surface",
+    "posture",
     "referent",
     "proposal",
     "finding",
@@ -68870,6 +68880,12 @@ SELF_OBJECT_NODE_CLASSES = (
     "implementation_truth",
 )
 SELF_OBJECT_EDGE_CLASSES = (
+    "part_of",
+    "uses_truth_surface",
+    "advises",
+    "constrains",
+    "grounds",
+    "goes_deeper_to",
     "refers_to",
     "originated_from",
     "deliberated_into",
@@ -69209,13 +69225,39 @@ def normalize_self_object_graph(value: Any) -> dict[str, Any]:
         node_class = coerce_text(item.get("nodeClass"))
         if node_class not in SELF_OBJECT_NODE_CLASSES:
             continue
+        title = coerce_text(item.get("title")) or coerce_text(item.get("label"))
+        label = coerce_text(item.get("label")) or title
+        what_it_is = normalize_preview(item.get("whatItIs") or item.get("summary"), 260)
+        what_it_does = normalize_preview(item.get("whatItDoes"), 260)
+        how_it_can_matter = normalize_preview(item.get("howItCanMatter"), 260)
+        current_state = coerce_text(item.get("currentState")) or coerce_text(item.get("status"))
+        authority_profile = item.get("authorityProfile") if isinstance(item.get("authorityProfile"), dict) else {}
         normalized_nodes.append(
             {
                 "nodeId": coerce_text(item.get("nodeId")),
                 "nodeClass": node_class,
-                "label": normalize_preview(item.get("label"), 220),
-                "summary": normalize_preview(item.get("summary"), 220),
-                "status": coerce_text(item.get("status")),
+                "title": normalize_preview(title, 160),
+                "label": normalize_preview(label, 220),
+                "whatItIs": what_it_is,
+                "whatItDoes": what_it_does,
+                "howItCanMatter": how_it_can_matter,
+                "currentState": current_state,
+                "authorityProfile": {
+                    "authorityClass": coerce_text(authority_profile.get("authorityClass")),
+                    "maySpeak": bool(authority_profile.get("maySpeak")),
+                    "mayExecute": bool(authority_profile.get("mayExecute")),
+                    "mayCommitTruth": bool(authority_profile.get("mayCommitTruth")),
+                    "mayAdvise": bool(authority_profile.get("mayAdvise")),
+                    "mayNotice": bool(authority_profile.get("mayNotice")),
+                    "mayPropose": bool(authority_profile.get("mayPropose")),
+                    "summary": normalize_preview(authority_profile.get("summary"), 220),
+                },
+                "truthSurfaceRefs": dedupe_strings(item.get("truthSurfaceRefs"), max_items=12),
+                "deeperSurfaceRefs": dedupe_strings(item.get("deeperSurfaceRefs"), max_items=12),
+                "sourceInventoryId": coerce_text(item.get("sourceInventoryId")),
+                "contextInventoryId": coerce_text(item.get("contextInventoryId")),
+                "summary": normalize_preview(item.get("summary") or what_it_is or what_it_does, 260),
+                "status": current_state,
                 "sourceRef": coerce_text(item.get("sourceRef")),
             }
         )
@@ -69234,10 +69276,19 @@ def normalize_self_object_graph(value: Any) -> dict[str, Any]:
                 "summary": normalize_preview(item.get("summary"), 180),
             }
         )
+    graph_core = {
+        "inventoryId": coerce_text(payload.get("inventoryId")),
+        "contextInventoryId": coerce_text(payload.get("contextInventoryId")),
+        "nodes": normalized_nodes,
+        "edges": normalized_edges,
+    }
     return {
         "kind": SELF_OBJECT_GRAPH_KIND,
         "available": bool(payload.get("available")),
+        "selfObjectGraphId": coerce_text(payload.get("selfObjectGraphId")) or f"self_object_graph_{text_hash(stable_json_text(graph_core))[:16]}",
         "compiledAt": coerce_text(payload.get("compiledAt")),
+        "inventoryId": graph_core["inventoryId"],
+        "contextInventoryId": graph_core["contextInventoryId"],
         "nodeCount": len(normalized_nodes),
         "edgeCount": len(normalized_edges),
         "nodes": normalized_nodes,
@@ -69533,6 +69584,18 @@ def build_minimal_self_object_graph(
     implementation_truths = implementation_truth_objects_from_runtime(state)
     workspace_state = state.get("activeSelfWorkspace") if isinstance(state.get("activeSelfWorkspace"), dict) else {}
     authority_profile = workspace_state.get("authorityProfile") if isinstance(workspace_state.get("authorityProfile"), dict) else {}
+    canonical_inventory = state.get("canonicalSelfInventory") if isinstance(state.get("canonicalSelfInventory"), dict) else {}
+    current_operator_context = state.get("currentOperatorContextInventory") if isinstance(state.get("currentOperatorContextInventory"), dict) else {}
+    compact_self_map = state.get("compactSelfMap") if isinstance(state.get("compactSelfMap"), dict) else {}
+    organ_attention = (
+        state.get("organAttentionProfile")
+        if isinstance(state.get("organAttentionProfile"), dict)
+        else state.get("currentTurnOrganAttentionProfile")
+        if isinstance(state.get("currentTurnOrganAttentionProfile"), dict)
+        else {}
+    )
+    inventory_id = coerce_text(canonical_inventory.get("inventoryId")) or coerce_text(compact_self_map.get("inventoryId"))
+    context_inventory_id = coerce_text(current_operator_context.get("contextInventoryId")) or coerce_text(compact_self_map.get("contextInventoryId"))
     nodes: list[dict[str, Any]] = []
     edges: list[dict[str, Any]] = []
 
@@ -69554,6 +69617,364 @@ def build_minimal_self_object_graph(
         if any(coerce_text(item.get("sourceId")) == source_clean and coerce_text(item.get("targetId")) == target_clean and coerce_text(item.get("edgeClass")) == edge_clean for item in edges):
             return
         edges.append({"sourceId": source_clean, "targetId": target_clean, "edgeClass": edge_clean, "summary": normalize_preview(summary, 180)})
+
+    def graph_authority_profile(authority_class: str, *, organ_id: str = "") -> dict[str, Any]:
+        normalized = coerce_text(authority_class) or "indexed_truth_only"
+        oid = coerce_text(organ_id)
+        may_speak = normalized == "main_only" or oid == "main_lane"
+        may_execute = normalized == "main_only" or oid == "main_lane"
+        may_advise = normalized in {"advisory_only", "controller_owned", "proposal_only"} or oid in {"codex_backvoice", "openclaw_backvoice", "architect_mind"}
+        may_notice = normalized in {"controller_owned", "proposal_only"} or oid in {"11d_learning", "awareness_router", "self_model"}
+        may_propose = normalized == "proposal_only" or oid == "11d_learning"
+        return {
+            "authorityClass": normalized,
+            "maySpeak": may_speak,
+            "mayExecute": may_execute,
+            "mayCommitTruth": False,
+            "mayAdvise": may_advise,
+            "mayNotice": may_notice,
+            "mayPropose": may_propose,
+            "summary": (
+                "Main may speak and execute through controller law."
+                if may_speak or may_execute
+                else "Advisory/noticing/proposal-only organ; no speech, execution, or truth commit authority."
+                if may_advise or may_notice or may_propose
+                else "Indexed controller truth surface; not an authority owner."
+            ),
+        }
+
+    def graph_node(
+        node_id: str,
+        node_class: str,
+        *,
+        title: str,
+        what_it_is: str,
+        what_it_does: str = "",
+        how_it_can_matter: str = "",
+        current_state: str = "",
+        authority_class: str = "indexed_truth_only",
+        truth_refs: list[str] | None = None,
+        deeper_refs: list[str] | None = None,
+        source_ref_value: str = "",
+        source_inventory_id: str = "",
+        context_id: str = "",
+        organ_id: str = "",
+    ) -> dict[str, Any]:
+        return {
+            "nodeId": node_id,
+            "nodeClass": node_class,
+            "title": title,
+            "label": title,
+            "whatItIs": what_it_is,
+            "whatItDoes": what_it_does,
+            "howItCanMatter": how_it_can_matter,
+            "currentState": current_state or "available",
+            "authorityProfile": graph_authority_profile(authority_class, organ_id=organ_id),
+            "truthSurfaceRefs": dedupe_strings(truth_refs or [], max_items=12),
+            "deeperSurfaceRefs": dedupe_strings(deeper_refs or [], max_items=12),
+            "sourceInventoryId": source_inventory_id or inventory_id,
+            "contextInventoryId": context_id or context_inventory_id,
+            "summary": normalize_preview(" / ".join(part for part in [what_it_is, what_it_does] if coerce_text(part)), 260),
+            "status": current_state or "available",
+            "sourceRef": source_ref_value or source_ref,
+        }
+
+    root_node_id = "self:me_anna"
+    canonical_truth_node_id = "truth:canonical_self_inventory"
+    operator_context_truth_node_id = "truth:current_operator_context_inventory"
+    outward_name = coerce_text(canonical_inventory.get("outwardName")) or coerce_text(compact_self_map.get("outerName")) or "ME-ANNA"
+    identity_summary = coerce_text(canonical_inventory.get("identityStatement")) or coerce_text(canonical_inventory.get("identitySummary"))
+    mission_summary = coerce_text(canonical_inventory.get("missionSummary")) or coerce_text(compact_self_map.get("missionSummary"))
+    architect_summary = coerce_text(canonical_inventory.get("architectMindDefinition")) or coerce_text(((canonical_inventory.get("architectMind") or {}) if isinstance(canonical_inventory.get("architectMind"), dict) else {}).get("summary"))
+
+    add_node(
+        graph_node(
+            root_node_id,
+            "self_root",
+            title=outward_name,
+            what_it_is=identity_summary or "ME-ANNA's controller-owned same-self root.",
+            what_it_does="Anchors one organism, one shared self, one controller truth layer, and one foreground speaker.",
+            how_it_can_matter="All organs, truth surfaces, and role bounds are interpreted as parts of this same self.",
+            current_state="active",
+            authority_class="indexed_truth_only",
+            truth_refs=["canonicalSelfInventory.identityStatement", "canonicalSelfInventory.authorityLawBlock"],
+            deeper_refs=["canonicalSelfInventory", "turnSelfPacket", "authoritySeal"],
+            source_inventory_id=inventory_id,
+            context_id=context_inventory_id,
+            source_ref_value="canonical_self_inventory",
+        )
+    )
+    for node_id, title, value, truth_refs, deeper_refs in [
+        (
+            "self:identity_doctrine",
+            "Identity And Name Doctrine",
+            identity_summary,
+            ["canonicalSelfInventory.identityStatement", "canonicalSelfInventory.canonicalName"],
+            ["canonicalSelfInventory.canonicalName", "identityDoctrinePromotedFactsState"],
+        ),
+        (
+            "self:name_meaning",
+            "Name Meaning",
+            coerce_text(canonical_inventory.get("nameMeaningSummary")),
+            ["canonicalSelfInventory.nameMeaningSummary", "canonicalSelfInventory.canonicalName.nameMeaningSummary"],
+            ["identityDoctrinePromotedFactsState", "memoryReadback.name_doctrine"],
+        ),
+        (
+            "self:mission",
+            "Mission And Purpose",
+            mission_summary,
+            ["canonicalSelfInventory.missionSummary", "canonicalSelfInventory.mission.summary"],
+            ["canonicalSelfInventory.mission", "activeSelfWorkspace.missionSummary"],
+        ),
+        (
+            "self:architect_mind",
+            "Architect Mind",
+            architect_summary,
+            ["canonicalSelfInventory.architectMindDefinition", "canonicalSelfInventory.architectMind.summary"],
+            ["canonicalSelfInventory.architectMind", "organAttentionProfile.architect_mind"],
+        ),
+    ]:
+        if not coerce_text(value):
+            continue
+        node_class = "organ" if node_id == "self:architect_mind" else "self_fact"
+        authority_class = "controller_owned" if node_id == "self:architect_mind" else "indexed_truth_only"
+        organ_id = "architect_mind" if node_id == "self:architect_mind" else ""
+        add_node(
+            graph_node(
+                node_id,
+                node_class,
+                title=title,
+                what_it_is=value,
+                what_it_does="Grounds current self truth for this domain.",
+                how_it_can_matter="Main/CTL may select this node to decide which controller truth surface to open.",
+                current_state="active",
+                authority_class=authority_class,
+                truth_refs=truth_refs,
+                deeper_refs=deeper_refs,
+                source_inventory_id=inventory_id,
+                context_id=context_inventory_id,
+                source_ref_value="canonical_self_inventory",
+                organ_id=organ_id,
+            )
+        )
+        add_edge(node_id, root_node_id, "part_of", "Self fact or organ belongs to the same ME-ANNA root.")
+        add_edge(node_id, canonical_truth_node_id, "uses_truth_surface", "Node is grounded by canonical self inventory.")
+
+    add_node(
+        graph_node(
+            canonical_truth_node_id,
+            "truth_surface",
+            title="Canonical Self Inventory",
+            what_it_is="Controller-owned self truth surface.",
+            what_it_does="Grounds identity, name doctrine, mission, topology, organs, and authority law.",
+            how_it_can_matter="Chosen by Main/CTL for self/name/mission/topology answers.",
+            current_state="active" if inventory_id else "unknown",
+            authority_class="indexed_truth_only",
+            truth_refs=["canonicalSelfInventory"],
+            deeper_refs=["canonicalSelfInventory", "identityDoctrinePromotedFactsState"],
+            source_inventory_id=inventory_id,
+            context_id=context_inventory_id,
+            source_ref_value="canonical_self_inventory",
+        )
+    )
+    add_node(
+        graph_node(
+            operator_context_truth_node_id,
+            "truth_surface",
+            title="Current Operator Context Inventory",
+            what_it_is="Controller-owned non-self operator context truth surface.",
+            what_it_does="Grounds relationship, pending directives, active directives, and runtime policy overrides.",
+            how_it_can_matter="Chosen by Main/CTL for operator relationship/directive/runtime-policy answers.",
+            current_state="active" if context_inventory_id else "unknown",
+            authority_class="indexed_truth_only",
+            truth_refs=["currentOperatorContextInventory"],
+            deeper_refs=["currentOperatorContextInventory.operatorRelationship", "currentOperatorContextInventory.directives"],
+            source_inventory_id=inventory_id,
+            context_id=context_inventory_id,
+            source_ref_value="current_operator_context_inventory",
+        )
+    )
+    add_edge(root_node_id, canonical_truth_node_id, "uses_truth_surface", "Self root is indexed through canonical self inventory.")
+    add_edge(root_node_id, operator_context_truth_node_id, "uses_truth_surface", "Self root can consult current operator context without making it self identity.")
+
+    organ_sources: dict[str, dict[str, Any]] = {}
+    for raw in (
+        (canonical_inventory.get("organInventory") if isinstance(canonical_inventory.get("organInventory"), list) else [])
+        + ((((canonical_inventory.get("organs") or {}) if isinstance(canonical_inventory.get("organs"), dict) else {}).get("items")) if isinstance(((canonical_inventory.get("organs") or {}) if isinstance(canonical_inventory.get("organs"), dict) else {}).get("items"), list) else [])
+    ):
+        if isinstance(raw, dict) and coerce_text(raw.get("organId")):
+            organ_sources[coerce_text(raw.get("organId"))] = dict(raw)
+    for raw in organ_attention.get("items") if isinstance(organ_attention.get("items"), list) else []:
+        if not isinstance(raw, dict) or not coerce_text(raw.get("organId")):
+            continue
+        organ_id = coerce_text(raw.get("organId"))
+        merged = organ_sources.get(organ_id, {})
+        merged.update({k: v for k, v in raw.items() if coerce_text(v) or isinstance(v, (dict, list, bool))})
+        organ_sources[organ_id] = merged
+    for organ_id, raw in organ_sources.items():
+        label = coerce_text(raw.get("label") or raw.get("name")) or organ_id
+        authority_class = coerce_text(raw.get("authorityClass"))
+        add_node(
+            graph_node(
+                f"organ:{organ_id}",
+                "organ",
+                title=label,
+                what_it_is=coerce_text(raw.get("class") or raw.get("organClass")) or "ME-ANNA internal organ.",
+                what_it_does=coerce_text(raw.get("summary") or raw.get("role")),
+                how_it_can_matter="May be selected as an internal organ relevant to the current turn, without widening authority.",
+                current_state=coerce_text(raw.get("availability") or raw.get("currentState")) or "available",
+                authority_class=authority_class or "controller_owned",
+                truth_refs=["canonicalSelfInventory.organs.items", "organAttentionProfile.items"],
+                deeper_refs=[f"canonicalSelfInventory.organs.{organ_id}", f"organAttentionProfile.{organ_id}"],
+                source_inventory_id=inventory_id,
+                context_id=context_inventory_id,
+                source_ref_value="canonical_self_inventory",
+                organ_id=organ_id,
+            )
+        )
+        add_edge(f"organ:{organ_id}", root_node_id, "part_of", "Organ is a role-bounded part of the same self.")
+        add_edge(f"organ:{organ_id}", canonical_truth_node_id, "uses_truth_surface", "Organ role is grounded by canonical self inventory.")
+    if "codex_backvoice" in organ_sources:
+        add_edge("organ:codex_backvoice", "organ:main_lane", "advises", "Backvoice may advise Main/CTL internally but may not speak or commit.")
+    if "openclaw_backvoice" in organ_sources:
+        add_edge("organ:openclaw_backvoice", "organ:main_lane", "advises", "Suspended native Backvoice remains advisory-only.")
+    if "11d_learning" in organ_sources:
+        add_edge("organ:11d_learning", root_node_id, "advises", "11D may notice and propose learning items; it does not commit turn truth.")
+
+    relationship = current_operator_context.get("operatorRelationship") if isinstance(current_operator_context.get("operatorRelationship"), dict) else {}
+    directives = current_operator_context.get("directives") if isinstance(current_operator_context.get("directives"), dict) else {}
+    operator_nodes = [
+        (
+            "operator:relationship",
+            "Operator Relationship",
+            coerce_text(relationship.get("currentSummary")) or coerce_text(compact_self_map.get("operatorRelationshipSummary")),
+            "operator_relationship",
+            ["currentOperatorContextInventory.operatorRelationship"],
+            ["operatorRelationshipState", "identityDoctrinePromotedFactsState.relationship:operator_current"],
+        ),
+        (
+            "operator:directives",
+            "Operator Directives",
+            " / ".join(
+                coerce_text((item if isinstance(item, dict) else {}).get("currentSummary"))
+                for item in (directives.get("activeSummaryCurrent") if isinstance(directives.get("activeSummaryCurrent"), list) else [])
+                if coerce_text((item if isinstance(item, dict) else {}).get("currentSummary"))
+            ),
+            "operator_context",
+            ["currentOperatorContextInventory.directives.activeSummaryCurrent"],
+            ["operatorDirectivesState", "identityDoctrinePromotedFactsState.directive:active_summary_current"],
+        ),
+        (
+            "operator:runtime_policy",
+            "Runtime Policy Override",
+            " / ".join(
+                coerce_text((item if isinstance(item, dict) else {}).get("currentSummary"))
+                for item in (directives.get("runtimePolicySummaryCurrent") if isinstance(directives.get("runtimePolicySummaryCurrent"), list) else [])
+                if coerce_text((item if isinstance(item, dict) else {}).get("currentSummary"))
+            ),
+            "operator_context",
+            ["currentOperatorContextInventory.directives.runtimePolicySummaryCurrent"],
+            ["runtimePolicyOverridesState", "identityDoctrinePromotedFactsState.directive:runtime_policy_summary_current"],
+        ),
+    ]
+    pending_summary = " / ".join(
+        coerce_text((item if isinstance(item, dict) else {}).get("currentSummary"))
+        for item in (directives.get("pendingCurrent") if isinstance(directives.get("pendingCurrent"), list) else [])
+        if coerce_text((item if isinstance(item, dict) else {}).get("currentSummary"))
+    )
+    if pending_summary:
+        operator_nodes.append(
+            (
+                "operator:pending_directive",
+                "Pending Operator Directive",
+                pending_summary,
+                "operator_context",
+                ["currentOperatorContextInventory.directives.pendingCurrent"],
+                ["operatorDirectivesState", "identityDoctrinePromotedFactsState.directive:pending_operator_current"],
+            )
+        )
+    for node_id, title, summary, domain, truth_refs, deeper_refs in operator_nodes:
+        if not coerce_text(summary):
+            continue
+        add_node(
+            graph_node(
+                node_id,
+                "operator_context",
+                title=title,
+                what_it_is=summary,
+                what_it_does="Grounds current operator-context truth without becoming self identity.",
+                how_it_can_matter="Main/CTL may select this node for relationship, directive, or runtime-policy answers.",
+                current_state="active",
+                authority_class="indexed_truth_only",
+                truth_refs=truth_refs,
+                deeper_refs=deeper_refs,
+                source_inventory_id=inventory_id,
+                context_id=context_inventory_id,
+                source_ref_value="current_operator_context_inventory",
+            )
+        )
+        add_edge(node_id, operator_context_truth_node_id, "uses_truth_surface", f"{title} is grounded by current operator context inventory.")
+        add_edge(node_id, root_node_id, "constrains" if domain == "operator_context" else "grounds", f"{title} informs ME-ANNA's current posture without redefining self identity.")
+
+    add_node(
+        graph_node(
+            "memory:promoted_declarative",
+            "memory_surface",
+            title="Promoted Declarative Memory",
+            what_it_is="Controller-owned promoted fact layer.",
+            what_it_does="Preserves current promoted facts for identity, doctrine, mission, relationship, and directives.",
+            how_it_can_matter="Feeds canonical inventory and operator-context inventory as higher-priority declarative truth.",
+            current_state="active",
+            authority_class="indexed_truth_only",
+            truth_refs=["identityDoctrinePromotedFactsState"],
+            deeper_refs=["brain/_state/lifecycle/identity-doctrine-promoted-facts-state.json"],
+            source_inventory_id=inventory_id,
+            context_id=context_inventory_id,
+            source_ref_value="identityDoctrinePromotedFactsState",
+        )
+    )
+    add_node(
+        graph_node(
+            "memory:readback",
+            "memory_surface",
+            title="Memory Readback",
+            what_it_is="Bounded readback surface for promoted/current memory facts.",
+            what_it_does="Answers eligible memory reads from promoted facts before weaker residue.",
+            how_it_can_matter="Supports self/name/doctrine/relationship/directive readback without inventing a second truth owner.",
+            current_state="available",
+            authority_class="indexed_truth_only",
+            truth_refs=["memoryReadback"],
+            deeper_refs=["me_anna_memory_readback"],
+            source_inventory_id=inventory_id,
+            context_id=context_inventory_id,
+            source_ref_value="memory_readback",
+        )
+    )
+    add_edge("memory:promoted_declarative", canonical_truth_node_id, "grounds", "Promoted declarative facts feed canonical self inventory.")
+    add_edge("memory:promoted_declarative", operator_context_truth_node_id, "grounds", "Promoted declarative facts feed current operator context inventory.")
+    add_edge("memory:readback", "memory:promoted_declarative", "goes_deeper_to", "Readback opens promoted facts when answering eligible memory reads.")
+    for posture in compact_self_map.get("currentPostures") if isinstance(compact_self_map.get("currentPostures"), list) else []:
+        if not isinstance(posture, dict) or not coerce_text(posture.get("postureId")):
+            continue
+        posture_id = coerce_text(posture.get("postureId"))
+        add_node(
+            graph_node(
+                f"posture:{posture_id}",
+                "posture",
+                title=posture_id,
+                what_it_is=coerce_text(posture.get("whatItIs")) or "Current posture available to the same self.",
+                what_it_does="Shapes how Main/CTL applies current truth.",
+                how_it_can_matter=coerce_text(posture.get("howItCanMatter")),
+                current_state=coerce_text(posture.get("currentState")) or "available",
+                authority_class="indexed_truth_only",
+                truth_refs=["compactSelfMap.currentPostures"],
+                deeper_refs=["compactSelfMap", "canonicalSelfInventory"],
+                source_inventory_id=inventory_id,
+                context_id=context_inventory_id,
+                source_ref_value="compact_self_map",
+            )
+        )
+        add_edge(f"posture:{posture_id}", root_node_id, "part_of", "Posture is part of ME-ANNA's current self-use map.")
 
     if referent and coerce_text(referent.get("referentId")):
         add_node({"nodeId": coerce_text(referent.get("referentId")), "nodeClass": "referent", "label": coerce_text(referent.get("referentLabel")) or coerce_text(referent.get("referentId")), "summary": normalize_preview(referent.get("referentClass"), 220), "status": "active", "sourceRef": coerce_text(referent.get("originTurnId")) or source_ref or "foreground_focus"})
@@ -69620,7 +70041,17 @@ def build_minimal_self_object_graph(
             boundary_id = f"boundary:proposal:{proposal_id}"
             add_node({"nodeId": boundary_id, "nodeClass": "boundary", "label": "Proposal boundary", "summary": boundary, "status": "active", "sourceRef": proposal_id})
             add_edge(proposal_id, boundary_id, "bounded_by", "Proposal is constrained by this approval boundary.")
-    return normalize_self_object_graph({"available": True, "compiledAt": now_iso(), "nodes": nodes, "edges": edges, "summary": f"Minimal self-object graph compiled with {len(nodes)} node(s) and {len(edges)} edge(s)."})
+    graph_payload = {
+        "available": True,
+        "compiledAt": now_iso(),
+        "inventoryId": inventory_id,
+        "contextInventoryId": context_inventory_id,
+        "nodes": nodes,
+        "edges": edges,
+        "summary": f"SelfObjectGraph compiled with {len(nodes)} node(s) and {len(edges)} edge(s) across self inventory, organs, operator context, and turn kernel objects.",
+    }
+    graph_payload["selfObjectGraphId"] = f"self_object_graph_{text_hash(stable_json_text({k: v for k, v in graph_payload.items() if k != 'compiledAt'}))[:16]}"
+    return normalize_self_object_graph(graph_payload)
 
 
 def effective_turn_self_packet_referent(
@@ -69992,26 +70423,42 @@ def apply_turn_kernel_runtime_state(
 
 
 def refresh_turn_kernel_shadow_audit_namespaces(runtime: dict[str, Any] | None) -> dict[str, Any]:
-    state = ensure_runtime_defaults(runtime if isinstance(runtime, dict) else {})
+    original = dict(runtime) if isinstance(runtime, dict) else {}
+    previous_shadow = original.get("shadowTurnState") if isinstance(original.get("shadowTurnState"), dict) else {}
+    previous_audit = original.get("auditTurnState") if isinstance(original.get("auditTurnState"), dict) else {}
+    state = ensure_runtime_defaults(dict(original))
     existing_packet = state.get("turnSelfPacket") if isinstance(state.get("turnSelfPacket"), dict) else {}
     if not coerce_text(existing_packet.get("packetHash")):
         return state
+
+    def structured_state(top_key: str, namespace: dict[str, Any], namespace_key: str | None = None) -> dict[str, Any]:
+        direct = original.get(top_key)
+        if isinstance(direct, dict) and direct:
+            return direct
+        normalized = state.get(top_key)
+        if isinstance(normalized, dict) and normalized:
+            return normalized
+        namespaced = namespace.get(namespace_key or top_key)
+        if isinstance(namespaced, dict) and namespaced:
+            return namespaced
+        return {}
+
     state["shadowTurnState"] = {
-        "selfRoutingShadow": state.get("selfRoutingShadow") if isinstance(state.get("selfRoutingShadow"), dict) else {},
-        "lastConsultSemanticParse": state.get("lastConsultSemanticParse") if isinstance(state.get("lastConsultSemanticParse"), dict) else {},
-        "legacyConsultSemanticParse": state.get("legacyConsultSemanticParse") if isinstance(state.get("legacyConsultSemanticParse"), dict) else {},
-        "legacyConsultDecisionSource": coerce_text(state.get("legacyConsultDecisionSource")),
-        "consultShadowComparison": state.get("consultShadowComparison") if isinstance(state.get("consultShadowComparison"), dict) else {},
-        "proceduralArbitrationShadow": state.get("proceduralArbitrationShadow") if isinstance(state.get("proceduralArbitrationShadow"), dict) else {},
+        "selfRoutingShadow": structured_state("selfRoutingShadow", previous_shadow),
+        "lastConsultSemanticParse": structured_state("lastConsultSemanticParse", previous_shadow),
+        "legacyConsultSemanticParse": structured_state("legacyConsultSemanticParse", previous_shadow),
+        "legacyConsultDecisionSource": coerce_text(original.get("legacyConsultDecisionSource") or state.get("legacyConsultDecisionSource") or previous_shadow.get("legacyConsultDecisionSource")),
+        "consultShadowComparison": structured_state("consultShadowComparison", previous_shadow),
+        "proceduralArbitrationShadow": structured_state("proceduralArbitrationShadow", previous_shadow),
     }
     state["auditTurnState"] = {
-        "parserProvenance": state.get("parserProvenance") if isinstance(state.get("parserProvenance"), dict) else {},
-        "phaseTimingsMs": state.get("phaseTimingsMs") if isinstance(state.get("phaseTimingsMs"), dict) else {},
-        "ordinaryTurnEvidenceRoute": state.get("ordinaryTurnEvidenceRoute") if isinstance(state.get("ordinaryTurnEvidenceRoute"), dict) else {},
-        "legacyConsultSemanticParse": state.get("legacyConsultSemanticParse") if isinstance(state.get("legacyConsultSemanticParse"), dict) else {},
-        "legacyConsultDecisionSource": coerce_text(state.get("legacyConsultDecisionSource")),
-        "selfRuntimeRouteMismatch": state.get("selfRuntimeRouteMismatch") if isinstance(state.get("selfRuntimeRouteMismatch"), dict) else {},
-        "controllerOwnedSelfTurnBridgeAudit": state.get("controllerOwnedSelfTurnBridgeAudit") if isinstance(state.get("controllerOwnedSelfTurnBridgeAudit"), dict) else {},
+        "parserProvenance": structured_state("parserProvenance", previous_audit),
+        "phaseTimingsMs": structured_state("phaseTimingsMs", previous_audit),
+        "ordinaryTurnEvidenceRoute": structured_state("ordinaryTurnEvidenceRoute", previous_audit),
+        "legacyConsultSemanticParse": structured_state("legacyConsultSemanticParse", previous_audit),
+        "legacyConsultDecisionSource": coerce_text(original.get("legacyConsultDecisionSource") or state.get("legacyConsultDecisionSource") or previous_audit.get("legacyConsultDecisionSource")),
+        "selfRuntimeRouteMismatch": structured_state("selfRuntimeRouteMismatch", previous_audit),
+        "controllerOwnedSelfTurnBridgeAudit": structured_state("controllerOwnedSelfTurnBridgeAudit", previous_audit),
     }
     return state
 
@@ -70101,7 +70548,23 @@ def ensure_turn_kernel_runtime_state(
     ordinary_turn_consult_target: str,
     force_rebuild: bool = False,
 ) -> dict[str, Any]:
-    state = ensure_runtime_defaults(runtime if isinstance(runtime, dict) else {})
+    runtime_snapshot = dict(runtime) if isinstance(runtime, dict) else {}
+    state = ensure_runtime_defaults(dict(runtime_snapshot))
+    for shadow_key in (
+        "selfRoutingShadow",
+        "lastConsultSemanticParse",
+        "legacyConsultSemanticParse",
+        "consultShadowComparison",
+        "proceduralArbitrationShadow",
+        "parserProvenance",
+        "phaseTimingsMs",
+        "ordinaryTurnEvidenceRoute",
+        "selfRuntimeRouteMismatch",
+        "controllerOwnedSelfTurnBridgeAudit",
+    ):
+        snapshot_value = runtime_snapshot.get(shadow_key)
+        if isinstance(snapshot_value, dict) and snapshot_value:
+            state[shadow_key] = snapshot_value
     state["selfDoctrineRegistry"] = load_self_doctrine_registry(workspace)
     conn: sqlite3.Connection | None = None
     try:

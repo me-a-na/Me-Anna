@@ -194,12 +194,22 @@ def main() -> int:
         "what is architect mind?",
     )
     require(
-        architect_direct_text == architect_answer,
-        "Main/CTL self-topology candidate answer must beat generic organ-list fallback for a specific topology definition",
+        architect_direct_text == "",
+        "committed Main/CTL self-topology turn must not use the legacy direct self reply helper",
     )
     require(
-        architect_surface.get("surfaceClass") == "canonical_self_inventory",
-        "candidate answer repair must not invent a new surface owner",
+        architect_surface == {},
+        "committed Main/CTL self-topology turn must leave surface ownership in the contract",
+    )
+    architect_committed = architect_runtime.get("turnUnderstandingContract") if isinstance(architect_runtime.get("turnUnderstandingContract"), dict) else {}
+    architect_seed = architect_committed.get("answerSeed") if isinstance(architect_committed.get("answerSeed"), dict) else {}
+    require(
+        architect_seed.get("candidateVisibleAnswer") == architect_answer,
+        "Main/CTL self-topology candidate answer must stay in the committed contract instead of falling back to generic organ-list rendering",
+    )
+    require(
+        architect_seed.get("requiredSurfaceClass") == "current_self_topology",
+        "candidate answer contract must stay on the Main/CTL self-topology surface",
     )
     planner_limitation = core.build_main_ctl_planner_limitation_contract_override(
         {
