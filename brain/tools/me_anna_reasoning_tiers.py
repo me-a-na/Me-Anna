@@ -19,11 +19,8 @@ def normalize_reasoning_level(value: Any) -> str:
 
 
 def semantic_gating_reasoning(value: Any) -> str:
-    """Fast semantic gates must not drift below high."""
-    normalized = normalize_reasoning_level(value)
-    if normalized == "xhigh":
-        return "xhigh"
-    return "high"
+    """ME-ANNA semantic gates must not drift below xhigh."""
+    return "xhigh"
 
 
 def deep_cognition_reasoning(value: Any) -> str:
@@ -33,11 +30,8 @@ def deep_cognition_reasoning(value: Any) -> str:
 
 
 def cognition_lane_reasoning(target_lane: Any, value: Any) -> str:
-    """Main/backvoice cognition lanes default to deep-cognition floors."""
-    lane = coerce_text(target_lane).lower()
-    if lane in {"main", "backvoice"}:
-        return deep_cognition_reasoning(value)
-    return normalize_reasoning_level(value)
+    """All ME-ANNA cognition lanes use the deep-cognition floor."""
+    return deep_cognition_reasoning(value)
 
 
 def transport_passthrough_reasoning(value: Any) -> str:

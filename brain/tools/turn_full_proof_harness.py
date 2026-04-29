@@ -12,11 +12,17 @@ from typing import Any
 
 import me_anna_ctl_core as core
 
-if hasattr(sys.stdout, "reconfigure"):
-    try:
-        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    except Exception:
-        pass
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+        except Exception:
+            pass
+
+
+def _emit_json(payload: dict[str, Any]) -> None:
+    """Keep proof output readable in Windows CP1252 log windows."""
+    print(json.dumps(payload, ensure_ascii=True, indent=2))
 
 
 def _call_with_payload(func, payload: dict[str, Any], *, workspace: pathlib.Path) -> dict[str, Any]:
@@ -41,7 +47,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--reply-target", default="")
     parser.add_argument("--assistant-text", default="")
     parser.add_argument("--use-openclaw-main", action="store_true")
-    parser.add_argument("--thinking", default="low")
+    parser.add_argument("--thinking", default="xhigh")
     parser.add_argument("--timeout-seconds", type=int, default=180)
     return parser.parse_args()
 
@@ -77,7 +83,7 @@ def _openclaw_main_answer(
             "--message",
             message,
             "--thinking",
-            core.coerce_text(thinking).lower() or "low",
+            "xhigh",
         ],
         cwd=str(workspace),
         capture_output=True,
@@ -149,30 +155,22 @@ def main() -> int:
             assistant_text = core.coerce_text(output_text)
             assistant_source = "openclaw_main"
     if not turn_id:
-        print(
-            json.dumps(
-                {
-                    "status": "FAIL",
-                    "reason": "turn_start_missing_turn_id",
-                    "turnStart": start_result,
-                },
-                ensure_ascii=False,
-                indent=2,
-            )
+        _emit_json(
+            {
+                "status": "FAIL",
+                "reason": "turn_start_missing_turn_id",
+                "turnStart": start_result,
+            }
         )
         return 1
     if not assistant_text:
-        print(
-            json.dumps(
-                {
-                    "status": "FAIL",
-                    "reason": "assistant_text_required_for_turn_end",
-                    "turnStart": start_result,
-                    "mainCall": main_call,
-                },
-                ensure_ascii=False,
-                indent=2,
-            )
+        _emit_json(
+            {
+                "status": "FAIL",
+                "reason": "assistant_text_required_for_turn_end",
+                "turnStart": start_result,
+                "mainCall": main_call,
+            }
         )
         return 1
     end_payload = {
@@ -204,7 +202,7 @@ def main() -> int:
         "debugContext": debug_context_result.get("debugContext") if isinstance(debug_context_result.get("debugContext"), dict) else {},
         "mainCall": main_call,
     }
-    print(json.dumps(output, ensure_ascii=False, indent=2))
+    _emit_json(output)
     return 0 if output["status"] == "PASS" else 1
 
 

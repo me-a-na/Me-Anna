@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import pathlib
 import statistics
+from datetime import datetime, timezone
 from typing import Any
 
 MAIN_CALL_BUDGET_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "main-call-budget-state.json"
@@ -13,6 +14,22 @@ NORMAL_TOOL_MAX = 8000
 ELEVATED_TOTAL_INPUT_MAX = 96000
 ELEVATED_HIDDEN_MAX = 72000
 ELEVATED_TOOL_MAX = 24000
+SIMPLE_STRUCTURED_TOTAL_INPUT_MAX = 4000
+ORDINARY_STRUCTURED_TOTAL_INPUT_MAX = 15000
+STRUCTURED_COMPLEX_SURFACES = {
+    "memory_evidence",
+    "visible_transcript_ledger",
+    "current_operator_context_inventory",
+    "self_object_graph",
+    "identity_doctrine_promoted_facts",
+}
+STRUCTURED_ORDINARY_SURFACES = {
+    "canonical_self_inventory",
+    "authority_profiles",
+    "internal_notice_policy",
+    "temporal_anchor",
+    "recent_turns",
+}
 SYNTHETIC_SESSION_EXACT = {"__no_session__", "__idle__"}
 SYNTHETIC_SESSION_PREFIXES = (
     "me-anna-regression-",
@@ -20,6 +37,10 @@ SYNTHETIC_SESSION_PREFIXES = (
     "agent:main:anon:",
     "agent:backvoice:sdk-handshake:",
 )
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def coerce_text(value: Any) -> str:
@@ -86,6 +107,190 @@ def count_tokens(text: Any, model_ref: str = "gpt-5.4") -> int:
         return len(encoding.encode(payload))
     except Exception:
         return max(1, len(payload) // 4)
+
+
+def stable_json_text(value: Any) -> str:
+    try:
+        return json.dumps(value, ensure_ascii=True, sort_keys=True, separators=(",", ":"))
+    except Exception:
+        return coerce_text(value)
+
+
+def provider_usage_from_meta(meta: dict[str, Any] | None) -> dict[str, Any]:
+    item = meta if isinstance(meta, dict) else {}
+    for candidate in (
+        item.get("usage"),
+        ((item.get("responsePayload") or {}) if isinstance(item.get("responsePayload"), dict) else {}).get("usage"),
+        ((item.get("responsePayload") or {}) if isinstance(item.get("responsePayload"), dict) else {}).get("response", {}).get("usage")
+        if isinstance(((item.get("responsePayload") or {}) if isinstance(item.get("responsePayload"), dict) else {}).get("response"), dict)
+        else {},
+    ):
+        if isinstance(candidate, dict) and candidate:
+            return dict(candidate)
+    return {}
+
+
+def _surface_ids_from_context_pack(context_pack: dict[str, Any] | None) -> list[str]:
+    pack = context_pack if isinstance(context_pack, dict) else {}
+    base = pack.get("baseDeck") if isinstance(pack.get("baseDeck"), dict) else {}
+    selected_meta = base.get("selectedEvidenceDeckMeta") if isinstance(base.get("selectedEvidenceDeckMeta"), dict) else {}
+    selected_deck = base.get("selectedEvidenceDeck") if isinstance(base.get("selectedEvidenceDeck"), dict) else {}
+    ids: list[str] = []
+    for source in (
+        selected_meta.get("openedSurfaceIds") if isinstance(selected_meta.get("openedSurfaceIds"), list) else [],
+        selected_deck.get("openedSurfaceIds") if isinstance(selected_deck.get("openedSurfaceIds"), list) else [],
+    ):
+        for raw in source:
+            text = coerce_text(raw)
+            if text and text not in ids:
+                ids.append(text)
+    return ids
+
+
+def structured_budget_policy(
+    *,
+    request_kind: str,
+    total_input_tokens: int,
+    hidden_context_tokens: int,
+    tool_output_tokens: int,
+    opened_surface_ids: list[str],
+    baseline_budget_class: str,
+) -> dict[str, Any]:
+    opened = [coerce_text(item) for item in opened_surface_ids if coerce_text(item)]
+    opened_set = set(opened)
+    if baseline_budget_class == "over_budget":
+        return {
+            "budgetPolicyKind": "over_absolute_budget",
+            "budgetTargetInputTokens": ELEVATED_TOTAL_INPUT_MAX,
+            "policyAction": "fail_closed",
+            "reason": "hidden Main/CTL structured call exceeds elevated absolute budget",
+        }
+    if not opened:
+        if total_input_tokens <= SIMPLE_STRUCTURED_TOTAL_INPUT_MAX:
+            return {
+                "budgetPolicyKind": "simple_no_surface",
+                "budgetTargetInputTokens": SIMPLE_STRUCTURED_TOTAL_INPUT_MAX,
+                "policyAction": "allow",
+                "reason": "simple no-surface hidden Main/CTL call within budget",
+            }
+        return {
+            "budgetPolicyKind": "simple_no_surface",
+            "budgetTargetInputTokens": SIMPLE_STRUCTURED_TOTAL_INPUT_MAX,
+            "policyAction": "fail_closed",
+            "reason": "simple no-surface hidden Main/CTL call exceeded 4k input-token cap",
+        }
+    if opened_set.isdisjoint(STRUCTURED_COMPLEX_SURFACES):
+        if total_input_tokens <= ORDINARY_STRUCTURED_TOTAL_INPUT_MAX:
+            return {
+                "budgetPolicyKind": "ordinary_selected_surfaces",
+                "budgetTargetInputTokens": ORDINARY_STRUCTURED_TOTAL_INPUT_MAX,
+                "policyAction": "allow",
+                "reason": "ordinary selected-surface hidden Main/CTL call within budget",
+            }
+        return {
+            "budgetPolicyKind": "ordinary_selected_surfaces",
+            "budgetTargetInputTokens": ORDINARY_STRUCTURED_TOTAL_INPUT_MAX,
+            "policyAction": "fail_closed",
+            "reason": "ordinary selected-surface hidden Main/CTL call exceeded 15k input-token cap without complex-surface justification",
+        }
+    if baseline_budget_class in {"normal", "elevated"}:
+        return {
+            "budgetPolicyKind": "complex_selected_surfaces",
+            "budgetTargetInputTokens": ELEVATED_TOTAL_INPUT_MAX,
+            "policyAction": "allow",
+            "reason": "complex selected-surface hidden Main/CTL call allowed with opened-surface justification",
+        }
+    return {
+        "budgetPolicyKind": "complex_selected_surfaces",
+        "budgetTargetInputTokens": ELEVATED_TOTAL_INPUT_MAX,
+        "policyAction": "fail_closed",
+        "reason": "complex selected-surface hidden Main/CTL call exceeded elevated budget",
+    }
+
+
+def structured_context_component_report(
+    *,
+    name: str,
+    value: Any,
+    model_ref: str,
+) -> dict[str, Any]:
+    text = stable_json_text(value)
+    return {
+        "name": name,
+        "chars": len(text),
+        "tokens": count_tokens(text, model_ref=model_ref),
+    }
+
+
+def build_structured_call_budget_report(
+    *,
+    request_id: str,
+    request_kind: str,
+    turn_id: str = "",
+    session_key: str = "",
+    prompt_text: str = "",
+    instructions: str = "",
+    context_pack: dict[str, Any] | None = None,
+    schema: dict[str, Any] | None = None,
+    rendered_message: str = "",
+    model_ref: str = "gpt-5.4",
+    provider_meta: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    pack = context_pack if isinstance(context_pack, dict) else {}
+    schema_payload = schema if isinstance(schema, dict) else {}
+    components = [
+        structured_context_component_report(name="instructions", value=instructions, model_ref=model_ref),
+        structured_context_component_report(name="schema", value=schema_payload, model_ref=model_ref),
+        structured_context_component_report(name="contextPack", value=pack, model_ref=model_ref),
+    ]
+    if isinstance(pack.get("baseDeck"), dict):
+        components.append(structured_context_component_report(name="baseDeck", value=pack.get("baseDeck"), model_ref=model_ref))
+        base_deck = pack.get("baseDeck") if isinstance(pack.get("baseDeck"), dict) else {}
+        if isinstance(base_deck.get("alwaysCoreDeck"), dict):
+            components.append(structured_context_component_report(name="alwaysCoreDeck", value=base_deck.get("alwaysCoreDeck"), model_ref=model_ref))
+        if isinstance(base_deck.get("selectedEvidenceDeck"), dict):
+            components.append(structured_context_component_report(name="selectedEvidenceDeck", value=base_deck.get("selectedEvidenceDeck"), model_ref=model_ref))
+    if isinstance(pack.get("alwaysCoreDeck"), dict):
+        components.append(structured_context_component_report(name="alwaysCoreDeck", value=pack.get("alwaysCoreDeck"), model_ref=model_ref))
+    if isinstance(pack.get("evidenceDeck"), dict):
+        components.append(structured_context_component_report(name="evidenceDeck", value=pack.get("evidenceDeck"), model_ref=model_ref))
+    prompt_tokens = count_tokens(prompt_text, model_ref=model_ref)
+    total_input_tokens = count_tokens(rendered_message, model_ref=model_ref)
+    total_input_chars = len(coerce_text(rendered_message))
+    hidden_tokens = max(0, total_input_tokens - prompt_tokens)
+    evidence_tokens = next((coerce_int(item.get("tokens")) for item in components if item.get("name") == "evidenceDeck"), 0)
+    budget_class = classify_budget(prompt_tokens, hidden_tokens, evidence_tokens, total_input_tokens)
+    opened_surface_ids = _surface_ids_from_context_pack(pack)
+    policy = structured_budget_policy(
+        request_kind=request_kind,
+        total_input_tokens=total_input_tokens,
+        hidden_context_tokens=hidden_tokens,
+        tool_output_tokens=evidence_tokens,
+        opened_surface_ids=opened_surface_ids,
+        baseline_budget_class=budget_class,
+    )
+    return {
+        "kind": "main_ctl_structured_call_budget_report_v1",
+        "requestId": coerce_text(request_id),
+        "requestKind": coerce_text(request_kind),
+        "turnId": coerce_text(turn_id),
+        "sessionKey": coerce_text(session_key),
+        "visiblePromptTokens": prompt_tokens,
+        "hiddenContextTokens": hidden_tokens,
+        "toolOutputTokens": evidence_tokens,
+        "totalInputTokens": total_input_tokens,
+        "totalInputChars": total_input_chars,
+        "budgetClass": budget_class,
+        "budgetPolicyKind": policy["budgetPolicyKind"],
+        "budgetTargetInputTokens": policy["budgetTargetInputTokens"],
+        "policyAction": policy["policyAction"],
+        "reason": policy["reason"],
+        "openedSurfaceIds": opened_surface_ids,
+        "components": components,
+        "providerUsage": provider_usage_from_meta(provider_meta),
+        "tokenizerRef": TOKENIZER_REF,
+        "createdAt": now_iso(),
+    }
 
 
 def default_budget_state() -> dict[str, Any]:
@@ -362,6 +567,7 @@ def record_budget_observation(workspace: pathlib.Path, payload: dict[str, Any], 
     state = load_state(workspace)
     observation = {
         "requestId": coerce_text(payload.get("requestId")),
+        "requestKind": coerce_text(payload.get("requestKind")),
         "turnId": coerce_text(payload.get("turnId")),
         "sessionKey": coerce_text(payload.get("sessionKey")),
         "visiblePromptTokens": max(0, coerce_int(payload.get("visiblePromptTokens"))),
@@ -369,8 +575,13 @@ def record_budget_observation(workspace: pathlib.Path, payload: dict[str, Any], 
         "toolOutputTokens": max(0, coerce_int(payload.get("toolOutputTokens"))),
         "totalInputTokens": max(0, coerce_int(payload.get("totalInputTokens"))),
         "budgetClass": coerce_text(payload.get("budgetClass")) or "unknown",
+        "budgetPolicyKind": coerce_text(payload.get("budgetPolicyKind")) or "unknown",
+        "budgetTargetInputTokens": max(0, coerce_int(payload.get("budgetTargetInputTokens"))),
         "policyAction": coerce_text(payload.get("policyAction")) or "unknown",
         "reason": normalize_preview(payload.get("reason"), 220),
+        "openedSurfaceIds": [coerce_text(item) for item in (payload.get("openedSurfaceIds") if isinstance(payload.get("openedSurfaceIds"), list) else []) if coerce_text(item)],
+        "providerUsage": payload.get("providerUsage") if isinstance(payload.get("providerUsage"), dict) else {},
+        "components": payload.get("components") if isinstance(payload.get("components"), list) else [],
         "createdAt": coerce_text(payload.get("createdAt")),
     }
     if is_synthetic_session_key(observation.get("sessionKey")):

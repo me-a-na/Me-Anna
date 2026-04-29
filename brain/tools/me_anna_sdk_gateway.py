@@ -15,6 +15,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 import backvoice_gateway
+import me_anna_reasoning_tiers
 import me_anna_sdk_provider_envelope as sdk_envelope
 import me_anna_sdk_session_shell as sdk_session_shell
 import me_anna_sdk_adapter
@@ -480,7 +481,7 @@ def call_main_lane(
     request_kind: str = "",
 ) -> tuple[bool, dict[str, Any]]:
     timeout_seconds = max(20, int(config.get("requestTimeoutSeconds") or 150))
-    requested_thinking = coerce_text(thinking_level).lower() or "low"
+    requested_thinking = me_anna_reasoning_tiers.cognition_lane_reasoning("main", thinking_level)
     requested_kind = coerce_text(request_kind) or coerce_text(synthetic_marker) or sdk_envelope.PROBE_FAMILIES["handshake"]
     envelope = sdk_envelope.build_hidden_probe_request(
         model_alias="me-anna-main",
@@ -593,7 +594,7 @@ def call_backvoice_lane(
     request_kind: str = "",
 ) -> tuple[bool, dict[str, Any]]:
     timeout_seconds = max(20, int(config.get("requestTimeoutSeconds") or 150))
-    requested_thinking = coerce_text(thinking_level).lower() or "low"
+    requested_thinking = me_anna_reasoning_tiers.cognition_lane_reasoning("backvoice", thinking_level)
     requested_kind = coerce_text(request_kind) or coerce_text(synthetic_marker) or sdk_envelope.PROBE_FAMILIES["handshake"]
     envelope = sdk_envelope.build_hidden_probe_request(
         model_alias="me-anna-backvoice",

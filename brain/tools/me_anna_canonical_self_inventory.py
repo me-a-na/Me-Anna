@@ -35,23 +35,46 @@ def _coerce_text(value: Any) -> str:
 
 
 def _preview(value: Any, limit: int = 220) -> str:
+    # Canonical inventory fields are controller-truth/model-facing text, not
+    # previews. Keep the helper name for compatibility with older callsites,
+    # but do not truncate here.
     text = re.sub(r"\s+", " ", _coerce_text(value)).strip()
-    if len(text) <= limit:
-        return text
-    if limit <= 1:
-        return text[:limit]
-    return text[: max(0, limit - 1)].rstrip() + "…"
+    return text
 
 
 def _stable_json(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
+def _looks_truncated(value: Any) -> bool:
+    text = _coerce_text(value)
+    return bool(text) and (text.endswith("...") or text.endswith("…") or text.endswith("â€¦"))
+
+
+def _organ_inventory_summary_from_items(items: Any) -> str:
+    organ_items = items if isinstance(items, list) else []
+    parts: list[str] = []
+    for item in organ_items:
+        if not isinstance(item, dict):
+            continue
+        label = _coerce_text(item.get("label") or item.get("name") or item.get("organId"))
+        summary = _coerce_text(item.get("selfFactSummary") or item.get("summary") or item.get("role"))
+        if label and summary:
+            parts.append(f"{label}: {summary}")
+        elif summary:
+            parts.append(summary)
+        elif label:
+            parts.append(label)
+    return " ".join(parts)
+
+
 def _now_iso() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
 
 
-def _dedupe(values: list[str], *, limit: int = 12) -> list[str]:
+def _dedupe(values: Any, *, limit: int = 12) -> list[str]:
+    if not isinstance(values, list):
+        return []
     out: list[str] = []
     seen: set[str] = set()
     for raw in values:
@@ -354,7 +377,22 @@ def compile_canonical_self_inventory(
         )
         mission_summary = _promoted_fact_value(promoted_state, "mission:current_purpose") or _coerce_text(self_shape_state.get("missionSummary"))
         architect_definition = _promoted_fact_value(promoted_state, "topology:architect_mind_definition") or _coerce_text(self_shape_state.get("architectMindDefinition"))
+        organ_inventory = self_shape_state.get("organInventory") if isinstance(self_shape_state.get("organInventory"), list) else []
         organ_inventory_summary = _promoted_fact_value(promoted_state, "topology:organ_summary_current") or _coerce_text(self_shape_state.get("organInventorySummary"))
+        if _looks_truncated(organ_inventory_summary):
+            organ_inventory_summary = _organ_inventory_summary_from_items(organ_inventory) or organ_inventory_summary
+        inventory_summary = _coerce_text(self_shape_state.get("summary"))
+        if _looks_truncated(inventory_summary):
+            inventory_summary = " ".join(
+                part
+                for part in [
+                    identity_summary,
+                    mission_summary,
+                    architect_definition,
+                    organ_inventory_summary,
+                ]
+                if part
+            )
         allowed_call_names = _dedupe([outward_name, canonical_self_handle, *_dedupe(self_shape_state.get("allowedCallNames"), limit=8)], limit=8)
         forbidden_claims = _dedupe(self_shape_state.get("forbiddenClaims"), limit=16)
         doctrine_claims = []
@@ -374,7 +412,7 @@ def compile_canonical_self_inventory(
             "whatStack": _dedupe(self_shape_state.get("whatStack"), limit=16),
             "missionSummary": mission_summary,
             "architectMindDefinition": architect_definition,
-            "organInventory": self_shape_state.get("organInventory") if isinstance(self_shape_state.get("organInventory"), list) else [],
+            "organInventory": organ_inventory,
             "organInventorySummary": organ_inventory_summary,
             "authorityLaw": _coerce_text(self_shape_state.get("authorityLaw")),
             "sameSelfRule": _coerce_text(self_shape_state.get("sameSelfRule")),
@@ -397,11 +435,11 @@ def compile_canonical_self_inventory(
             ),
             "architectMind": _architect_mind_block(architect_definition),
             "organs": _organs_block(
-                self_shape_state.get("organInventory") if isinstance(self_shape_state.get("organInventory"), list) else [],
+                organ_inventory,
                 organ_inventory_summary,
             ),
             "selfShapeFacts": {
-                "summary": _coerce_text(self_shape_state.get("summary")),
+                "summary": inventory_summary,
             },
             "sourcePrecedence": [
                 "promoted_facts",
@@ -415,7 +453,7 @@ def compile_canonical_self_inventory(
             ],
             "truthRefs": _dedupe([*_dedupe(self_shape_state.get("sourceRefs"), limit=16), *truth_refs, *promoted_truth_refs], limit=24),
             "styleAndPosture": _style_and_posture_block(state),
-            "summary": _coerce_text(self_shape_state.get("summary")),
+            "summary": inventory_summary,
         }
         inventory_hash = hashlib.sha256(_stable_json(core).encode("utf-8")).hexdigest()[:16]
         return {
@@ -545,6 +583,20 @@ def compile_canonical_self_inventory(
         ),
         320,
     )
+    if _looks_truncated(organ_inventory_summary):
+        organ_inventory_summary = _organ_inventory_summary_from_items(organ_inventory) or organ_inventory_summary
+    inventory_summary = _preview(
+        " ".join(
+            part
+            for part in [
+                identity_statement,
+                mission_summary,
+                organ_inventory_summary,
+            ]
+            if part
+        ),
+        420,
+    )
     core = {
         "available": True,
         "schemaVersion": "v1",
@@ -602,18 +654,7 @@ def compile_canonical_self_inventory(
         ],
         "truthRefs": truth_refs,
         "styleAndPosture": _style_and_posture_block(state),
-        "summary": _preview(
-            " ".join(
-                part
-                for part in [
-                    identity_statement,
-                    mission_summary,
-                    organ_inventory_summary,
-                ]
-                if part
-            ),
-            420,
-        ),
+        "summary": inventory_summary,
     }
     inventory_hash = hashlib.sha256(_stable_json(core).encode("utf-8")).hexdigest()[:16]
     return {

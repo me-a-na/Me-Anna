@@ -301,8 +301,8 @@ def main() -> int:
     )
     require(
         main_ctl_unavailable_seed.get("failClosedNotice")
-        == "I cannot safely answer because Main/CTL structured semantic ownership is unavailable for this turn.",
-        "Main/CTL unavailable path must use its own fail-closed notice instead of the legacy draft answer",
+        == "I need the exact visible item or missing context clarified before I answer this turn.",
+        "Main/CTL unavailable path must use concrete clarification text instead of legacy draft or machinery diagnostics",
     )
     fail_closed = core.turn_understanding_fail_closed_decision(
         main_ctl_unavailable,

@@ -253,7 +253,10 @@ type RunLogDraft = {
     structuralDecayBlendLongWeight?: number;
     injectedCount: number;
     injectedPaths: string[];
+    injectedChars?: number;
+    queryType?: string;
   };
+  transportPolicy?: TransportPolicy;
   continuity?: {
     canonicalSessionKey: string;
     injectedLineCount: number;
@@ -279,6 +282,19 @@ type RunLogDraft = {
     startupTurnCount?: number;
     startupSessionFile?: string;
     startupBootAt?: string;
+  };
+  startupContinuity?: {
+    lineCount: number;
+    turnCount: number;
+    sessionFile: string;
+  };
+  inputs?: {
+    executiveChars: number;
+    recallChars: number;
+    continuityChars: number;
+    archivedChars: number;
+    startupChars: number;
+    policyChars: number;
   };
   executive?: {
     role: ExecutiveRole;
@@ -911,6 +927,20 @@ type RecoverySnapshotRecord = {
   createdAt?: string;
 };
 
+type FinalVisibleOutputSourceContract = {
+  kind?: string;
+  turnId?: string;
+  semanticFamily?: string;
+  frameSource?: string;
+  sourceKind?: string;
+  sourcePath?: string;
+  text?: string;
+  textSha256?: string;
+  validationStatus?: string;
+  deliveryMode?: string;
+  immutableForTurnEnd?: boolean;
+};
+
 type MeAnnaTurnStartResult = {
   status: string;
   turnId: string;
@@ -923,6 +953,7 @@ type MeAnnaTurnStartResult = {
   ordinaryTurnConsultDegradedReason?: string;
   ordinaryTurnConsultRetryCount?: number;
   controllerReplyOnly?: string;
+  finalVisibleOutputSourceContract?: FinalVisibleOutputSourceContract;
   implementationTruthNotice?: string;
   plan?: TurnPlanRecord;
   dispatches?: ExecutiveDispatchSummary[];
@@ -949,6 +980,8 @@ type MeAnnaTurnStartResult = {
   transportSessionEvidence?: Record<string, unknown>;
   controllerTruthFamilyClass?: string;
   mainDirectTurnClass?: string;
+  duplicateSuppressed?: boolean;
+  duplicateReason?: string;
   directTurnInterpretation?: Record<string, unknown>;
   interpretationClass?: string;
   wantsDepth?: boolean;
@@ -971,6 +1004,7 @@ type MeAnnaTurnStateBundle = {
   verificationState?: string;
   nextAction?: string;
   controllerReplyOnly?: string;
+  finalVisibleOutputSourceContract?: FinalVisibleOutputSourceContract;
   plan?: TurnPlanRecord;
   dispatches?: ExecutiveDispatchSummary[];
   commitments?: CommitmentRecord[];
@@ -1091,10 +1125,12 @@ type MeAnnaTurnEndResult = {
   blockedEvents?: BlockedToolEvent[];
   criticalBlockerMatrix?: Record<string, unknown>[];
   requestAttribution?: Record<string, unknown>;
+  mainDirectTurnClass?: string;
 };
 
 type TurnEndCallMetadata = {
   requestId?: string;
+  turnId?: string;
   traceId?: string;
   callId?: string;
   providerRef?: string;
@@ -1120,6 +1156,7 @@ type TurnEndCallMetadata = {
   archivedSessionFile?: string;
   archivedSessionRowCount?: number;
   archivedSessionByteSize?: number;
+  archiveReason?: string;
   turnSelfPacketHash?: string;
   routeFamily?: string;
   consultClass?: string;
@@ -1164,6 +1201,8 @@ type TurnEndCallMetadata = {
   replyCommittedAt?: string;
   telegramSendStartedAt?: string;
   telegramSendCompletedAt?: string;
+  telegramDeliveryMessageId?: string;
+  telegramDeliveryTarget?: string;
   hotPathFailureClass?: string;
   hotPathFailureReason?: string;
   duplicateSuppressed?: boolean;
@@ -1175,6 +1214,8 @@ type TurnEndCallMetadata = {
   toolWorkStartedAt?: string;
   toolWorkCompletedAt?: string;
   endToEndTotalMs?: number;
+  latestTotalMs?: number;
+  latestPhaseTimingsMs?: Record<string, unknown>;
   unattributedGapMs?: number;
   promptContaminationClass?: string;
   promptContaminationReason?: string;
@@ -1304,8 +1345,14 @@ type SdkRuntimeState = {
 type PendingLifecycleTurn = {
   turnId: string;
   sessionKey: string;
+  createdAt?: string;
   authorityClass?: string;
   verificationState?: string;
+};
+
+type PendingLifecycleTurnLoadOptions = {
+  notBeforeIso?: string;
+  maxAgeMs?: number;
 };
 
 function applyMeAnnaInlineReplyPrefix<T extends { text?: string }>(
@@ -1324,9 +1371,13 @@ function shouldExactClampControllerReply(params: {
   controllerReplyOnly?: string;
   mainDirectTurnClass?: string;
   transportPolicy?: TransportPolicy | null | undefined;
+  forceExact?: boolean;
 }) {
   const controllerReplyOnly = typeof params.controllerReplyOnly === "string" ? params.controllerReplyOnly.trim() : "";
   const mainDirectTurnClass = typeof params.mainDirectTurnClass === "string" ? params.mainDirectTurnClass.trim() : "";
+  if (params.forceExact === true) {
+    return Boolean(controllerReplyOnly);
+  }
   return Boolean(
     controllerReplyOnly &&
       (
@@ -1334,6 +1385,11 @@ function shouldExactClampControllerReply(params: {
         (mainDirectTurnClass !== "advisory_plan" && mainDirectTurnClass !== "self_truth_detailed")
       ),
   );
+}
+
+function isBindableExactReplySessionKey(value: unknown): boolean {
+  const key = normalizeSessionKey(value);
+  return Boolean(key && key !== "__no_session__" && !key.startsWith("anon:"));
 }
 
 function replaceAssistantMessageText(message: unknown, exactText: string) {
@@ -1366,16 +1422,19 @@ function rememberExactControllerReplyClamp(
   controllerReplyOnly: string | undefined,
   mainDirectTurnClass: string | undefined,
   transportPolicy: TransportPolicy | null | undefined,
+  forceExact = false,
 ) {
   const normalizedSessionKey = normalizeSessionKey(sessionKey);
   const normalizedTurnId = typeof turnId === "string" ? turnId.trim() : "";
   const normalizedReply = typeof controllerReplyOnly === "string" ? controllerReplyOnly.trim() : "";
   if (
+    !isBindableExactReplySessionKey(normalizedSessionKey) ||
     !normalizedTurnId ||
     !shouldExactClampControllerReply({
       controllerReplyOnly: normalizedReply,
       mainDirectTurnClass,
       transportPolicy,
+      forceExact,
     })
   ) {
     exactControllerReplyClampBySession.delete(normalizedSessionKey);
@@ -1384,12 +1443,132 @@ function rememberExactControllerReplyClamp(
   exactControllerReplyClampBySession.set(normalizedSessionKey, {
     turnId: normalizedTurnId,
     content: normalizedReply,
+    createdAtMs: Date.now(),
   });
 }
 
 function exactControllerReplyClampForSession(sessionKey: string | undefined) {
-  const entry = exactControllerReplyClampBySession.get(normalizeSessionKey(sessionKey));
+  const normalizedSessionKey = normalizeSessionKey(sessionKey);
+  if (!isBindableExactReplySessionKey(normalizedSessionKey)) {
+    exactControllerReplyClampBySession.delete(normalizedSessionKey);
+    return "";
+  }
+  const entry = exactControllerReplyClampBySession.get(normalizedSessionKey);
+  if (!entry) {
+    return "";
+  }
+  if (Date.now() - entry.createdAtMs > EXACT_CONTROLLER_REPLY_CLAMP_TTL_MS) {
+    exactControllerReplyClampBySession.delete(normalizedSessionKey);
+    return "";
+  }
+  const activeTurn = meAnnaTurnBySession.get(normalizedSessionKey);
+  const activeTurnId = typeof activeTurn?.turnId === "string" ? activeTurn.turnId.trim() : "";
+  if (!activeTurnId || activeTurnId !== entry.turnId) {
+    exactControllerReplyClampBySession.delete(normalizedSessionKey);
+    return "";
+  }
   return typeof entry?.content === "string" ? entry.content.trim() : "";
+}
+
+function freshExactControllerReplyClampEntries() {
+  const entries: Array<{ sessionKey: string; turnId: string; content: string; createdAtMs: number }> = [];
+  for (const sessionKey of Array.from(exactControllerReplyClampBySession.keys())) {
+    const content = exactControllerReplyClampForSession(sessionKey);
+    const entry = exactControllerReplyClampBySession.get(sessionKey);
+    if (!content || !entry) {
+      continue;
+    }
+    entries.push({
+      sessionKey,
+      turnId: entry.turnId,
+      content,
+      createdAtMs: entry.createdAtMs,
+    });
+  }
+  return entries;
+}
+
+function singleFreshExactControllerReplyClamp() {
+  const entries = freshExactControllerReplyClampEntries();
+  return entries.length === 1 ? entries[0] : null;
+}
+
+function rememberFinalVisibleContractDelivery(
+  sessionKey: string,
+  turnId: string | undefined,
+  content: string | undefined,
+) {
+  const normalizedSessionKey = normalizeSessionKey(sessionKey);
+  const normalizedTurnId = typeof turnId === "string" ? turnId.trim() : "";
+  const normalizedContent = typeof content === "string" ? content.trim() : "";
+  if (!isBindableExactReplySessionKey(normalizedSessionKey) || !normalizedTurnId || !normalizedContent) {
+    finalVisibleContractDeliveryBySession.delete(normalizedSessionKey);
+    return;
+  }
+  finalVisibleContractDeliveryBySession.set(normalizedSessionKey, {
+    turnId: normalizedTurnId,
+    content: normalizedContent,
+    createdAtMs: Date.now(),
+  });
+}
+
+function finalVisibleContractDeliveryForSession(sessionKey: string | undefined) {
+  const normalizedSessionKey = normalizeSessionKey(sessionKey);
+  if (!isBindableExactReplySessionKey(normalizedSessionKey)) {
+    finalVisibleContractDeliveryBySession.delete(normalizedSessionKey);
+    return "";
+  }
+  const entry = finalVisibleContractDeliveryBySession.get(normalizedSessionKey);
+  if (!entry) {
+    return "";
+  }
+  if (Date.now() - entry.createdAtMs > FINAL_VISIBLE_CONTRACT_DELIVERY_TTL_MS) {
+    finalVisibleContractDeliveryBySession.delete(normalizedSessionKey);
+    return "";
+  }
+  return typeof entry.content === "string" ? entry.content.trim() : "";
+}
+
+function freshFinalVisibleContractDeliveryEntries() {
+  const entries: Array<{ sessionKey: string; turnId: string; content: string; createdAtMs: number }> = [];
+  for (const sessionKey of Array.from(finalVisibleContractDeliveryBySession.keys())) {
+    const content = finalVisibleContractDeliveryForSession(sessionKey);
+    const entry = finalVisibleContractDeliveryBySession.get(sessionKey);
+    if (!content || !entry) {
+      continue;
+    }
+    entries.push({
+      sessionKey,
+      turnId: entry.turnId,
+      content,
+      createdAtMs: entry.createdAtMs,
+    });
+  }
+  return entries;
+}
+
+function singleFreshFinalVisibleContractDelivery() {
+  const entries = freshFinalVisibleContractDeliveryEntries();
+  return entries.length === 1 ? entries[0] : null;
+}
+
+function finalVisibleOutputContractText(value: unknown): string {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return "";
+  }
+  const item = value as Record<string, unknown>;
+  const text = typeof item.text === "string" ? item.text.trim() : "";
+  if (!text) {
+    return "";
+  }
+  const validationStatus = typeof item.validationStatus === "string" ? item.validationStatus.trim().toUpperCase() : "PASS";
+  if (validationStatus && validationStatus !== "PASS") {
+    return "";
+  }
+  if (item.immutableForTurnEnd === false) {
+    return "";
+  }
+  return text;
 }
 
 function buildExactReplyOverrideMarker(text: string | undefined) {
@@ -1465,7 +1644,8 @@ function normalizeMainTransportEvidence(value: unknown): MainTransportEvidence {
 function normalizeTransportPolicy(value: unknown): TransportPolicy {
   const item = typeof value === "object" && value ? (value as Record<string, unknown>) : {};
   const policy: TransportPolicy = {};
-  const stringKeys: Array<keyof TransportPolicy> = [
+  const policyRecord = policy as Record<string, string | number | boolean | MainTransportEvidence | undefined>;
+  const stringKeys = [
     "sessionMode",
     "contextProfile",
     "budgetClass",
@@ -1493,7 +1673,7 @@ function normalizeTransportPolicy(value: unknown): TransportPolicy {
   for (const key of stringKeys) {
     const candidate = typeof item[key] === "string" ? item[key].trim() : "";
     if (candidate) {
-      policy[key] = candidate;
+      policyRecord[key] = candidate;
     }
   }
   if (typeof item.retryAfterRotate === "number" && Number.isFinite(item.retryAfterRotate)) {
@@ -1909,11 +2089,25 @@ function trimAutoBlock(text: string, maxLines: number, maxChars: number): string
   }
   const lines = raw.split(/\r?\n/);
   const head = lines.shift() || "";
-  const bounded = [head, ...lines.filter((line) => line.trim().length > 0).slice(0, Math.max(0, maxLines))].join("\n");
-  if (bounded.length <= maxChars) {
-    return bounded;
+  const budget = Math.max(0, maxChars);
+  const selected: string[] = head ? [head] : [];
+  let omitted = 0;
+  for (const line of lines.filter((candidate) => candidate.trim().length > 0)) {
+    if (selected.length - (head ? 1 : 0) >= Math.max(0, maxLines)) {
+      omitted += 1;
+      continue;
+    }
+    const candidate = [...selected, line].join("\n");
+    if (budget > 0 && candidate.length > budget) {
+      omitted += 1;
+      continue;
+    }
+    selected.push(line);
   }
-  return `${bounded.slice(0, Math.max(0, maxChars - 3))}...`;
+  if (omitted > 0) {
+    selected.push(`[omitted ${omitted} continuity line(s); request explicit retrieval for the full source]`);
+  }
+  return selected.join("\n");
 }
 
 function trimRecallContextForOrdinaryHot(text: string, maxItems: number, maxChars: number): string {
@@ -1923,12 +2117,27 @@ function trimRecallContextForOrdinaryHot(text: string, maxItems: number, maxChar
   }
   const lines = raw.split(/\r?\n/);
   const header = lines.shift() || "";
-  const items = lines.filter((line) => line.trim().startsWith("- ")).slice(0, Math.max(0, maxItems));
-  const bounded = [header, ...items].join("\n");
-  if (bounded.length <= maxChars) {
-    return bounded;
+  const budget = Math.max(0, maxChars);
+  const selected: string[] = header ? [header] : [];
+  let selectedItems = 0;
+  let omitted = 0;
+  for (const item of lines.filter((line) => line.trim().startsWith("- "))) {
+    if (selectedItems >= Math.max(0, maxItems)) {
+      omitted += 1;
+      continue;
+    }
+    const candidate = [...selected, item].join("\n");
+    if (budget > 0 && candidate.length > budget) {
+      omitted += 1;
+      continue;
+    }
+    selected.push(item);
+    selectedItems += 1;
   }
-  return `${bounded.slice(0, Math.max(0, maxChars - 3))}...`;
+  if (omitted > 0) {
+    selected.push(`- Omitted ${omitted} recall item(s) due ordinary-hot budget; request explicit retrieval for full evidence.`);
+  }
+  return selected.join("\n");
 }
 
 function formatCondensedExecutiveContext(plan: ExecutiveTurnPlan | null): string {
@@ -2443,6 +2652,7 @@ function resolveRecallReplySurfaceContextProfile(
 async function loadPendingMainTurnFromLifecycle(
   workspaceDir: string,
   sessionKey: string,
+  options: PendingLifecycleTurnLoadOptions = {},
 ): Promise<PendingLifecycleTurn | null> {
   const abs = path.resolve(workspaceDir, "brain/_state/lifecycle/main-lifecycle-state.json");
   try {
@@ -2455,12 +2665,26 @@ async function loadPendingMainTurnFromLifecycle(
     const eventType = typeof latestEvent.eventType === "string" ? latestEvent.eventType.trim() : "";
     const eventSessionKey = typeof latestEvent.sessionKey === "string" ? latestEvent.sessionKey.trim() : "";
     const turnId = typeof latestEvent.turnId === "string" ? latestEvent.turnId.trim() : "";
+    const createdAt = typeof latestEvent.createdAt === "string" ? latestEvent.createdAt.trim() : "";
     if (eventType !== "main_turn_started" || !turnId || eventSessionKey !== sessionKey) {
+      return null;
+    }
+    const createdAtMs = createdAt ? Date.parse(createdAt) : Number.NaN;
+    if (!Number.isFinite(createdAtMs)) {
+      return null;
+    }
+    const notBeforeMs = options.notBeforeIso ? Date.parse(options.notBeforeIso) : Number.NaN;
+    if (Number.isFinite(notBeforeMs) && createdAtMs + 5_000 < notBeforeMs) {
+      return null;
+    }
+    const maxAgeMs = Math.max(1_000, Number(options.maxAgeMs || PENDING_LIFECYCLE_TURN_BACKFILL_MAX_AGE_MS));
+    if (Date.now() - createdAtMs > maxAgeMs) {
       return null;
     }
     return {
       turnId,
       sessionKey: eventSessionKey,
+      createdAt,
       authorityClass: typeof latestEvent.authorityClass === "string" ? latestEvent.authorityClass.trim() : "",
       verificationState: typeof latestEvent.verificationState === "string" ? latestEvent.verificationState.trim() : "",
     };
@@ -2883,7 +3107,11 @@ const executiveTurnPlanBySession = new Map<string, ExecutiveTurnPlan>();
 const meAnnaTurnBySession = new Map<string, MeAnnaTurnStartResult>();
 const blockedToolEventsBySession = new Map<string, BlockedToolEvent[]>();
 const pendingTransportMetaBySession = new Map<string, TurnEndCallMetadata>();
-const exactControllerReplyClampBySession = new Map<string, { turnId: string; content: string }>();
+const EXACT_CONTROLLER_REPLY_CLAMP_TTL_MS = 10 * 60 * 1000;
+const FINAL_VISIBLE_CONTRACT_DELIVERY_TTL_MS = 2 * 60 * 1000;
+const PENDING_LIFECYCLE_TURN_BACKFILL_MAX_AGE_MS = 2 * 60 * 1000;
+const exactControllerReplyClampBySession = new Map<string, { turnId: string; content: string; createdAtMs: number }>();
+const finalVisibleContractDeliveryBySession = new Map<string, { turnId: string; content: string; createdAtMs: number }>();
 const recallQueryClassBySession = new Map<string, string>();
 const historyRecallFallbackAllowedBySession = new Map<string, boolean>();
 const explicitForensicsRequestedBySession = new Map<string, boolean>();
@@ -6350,21 +6578,47 @@ async function loadMeAnnaTurnState(
   workspaceDir: string,
   turnId: string | undefined,
   timeoutMs = DEFAULT_ME_ANNA_CTL_FOLLOWUP_TIMEOUT_MS,
+  options: MeAnnaTurnStateLoadOptions = {},
 ): Promise<MeAnnaBundleLoadResult<MeAnnaTurnStateBundle>> {
   const normalizedTurnId = typeof turnId === "string" ? turnId.trim() : "";
   if (!normalizedTurnId) {
     return { bundle: null, source: "none" };
   }
-  const fileParsed = await readJsonRecordFile(turnStateBundleAbsPath(workspaceDir, normalizedTurnId));
-  if (fileParsed && typeof fileParsed.turnId === "string") {
-    return {
-      bundle: fileParsed as unknown as MeAnnaTurnStateBundle,
-      source: "file",
-    };
+  const requireFinalVisibleContract = options.requireFinalVisibleContract === true;
+  const pollIntervalMs = Math.max(100, Math.min(2000, options.pollIntervalMs ?? 500));
+  const deadlineMs = Date.now() + Math.max(1, timeoutMs);
+  let lastFileBundle: MeAnnaTurnStateBundle | null = null;
+  while (true) {
+    const fileParsed = await readJsonRecordFile(turnStateBundleAbsPath(workspaceDir, normalizedTurnId));
+    if (fileParsed && typeof fileParsed.turnId === "string") {
+      const fileBundle = fileParsed as unknown as MeAnnaTurnStateBundle;
+      lastFileBundle = fileBundle;
+      if (!requireFinalVisibleContract || finalVisibleOutputContractText(fileBundle.finalVisibleOutputSourceContract)) {
+        return {
+          bundle: fileBundle,
+          source: "file",
+        };
+      }
+    }
+    if (!requireFinalVisibleContract || Date.now() >= deadlineMs) {
+      break;
+    }
+    await sleep(Math.min(pollIntervalMs, Math.max(1, deadlineMs - Date.now())));
   }
-  const raw = await runMeAnnaCtlCommand(workspaceDir, "turn-state", { turnId: normalizedTurnId }, timeoutMs);
+  const raw = await runMeAnnaCtlCommand(
+    workspaceDir,
+    "turn-state",
+    { turnId: normalizedTurnId },
+    Math.max(1, deadlineMs - Date.now()),
+  );
   const parsed = raw && typeof raw.status === "string" ? (raw as unknown as MeAnnaTurnStateResult) : null;
   if (!parsed || parsed.status.toUpperCase() === "FAIL" || !parsed.turnState || typeof parsed.turnState !== "object") {
+    if (lastFileBundle) {
+      return {
+        bundle: lastFileBundle,
+        source: "file",
+      };
+    }
     return {
       bundle: null,
       source: "none",
@@ -6375,6 +6629,48 @@ async function loadMeAnnaTurnState(
     bundle: parsed.turnState,
     source: "ctl",
   };
+}
+
+async function loadFreshFinalVisibleContractDeliveryFromLifecycle(
+  workspaceDir: string,
+  options: { maxAgeMs?: number } = {},
+): Promise<{ sessionKey: string; turnId: string; content: string; createdAtMs: number } | null> {
+  const maxAgeMs = Math.max(1_000, Number(options.maxAgeMs || FINAL_VISIBLE_CONTRACT_DELIVERY_TTL_MS));
+  const lifecycleAbs = path.resolve(workspaceDir, "brain/_state/lifecycle/main-lifecycle-state.json");
+  try {
+    const raw = await fs.readFile(lifecycleAbs, "utf8");
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const latestEvent =
+      parsed.latestEvent && typeof parsed.latestEvent === "object"
+        ? (parsed.latestEvent as Record<string, unknown>)
+        : {};
+    const eventType = typeof latestEvent.eventType === "string" ? latestEvent.eventType.trim() : "";
+    const sessionKey = typeof latestEvent.sessionKey === "string" ? latestEvent.sessionKey.trim() : "";
+    const turnId = typeof latestEvent.turnId === "string" ? latestEvent.turnId.trim() : "";
+    const createdAt = typeof latestEvent.createdAt === "string" ? latestEvent.createdAt.trim() : "";
+    const createdAtMs = createdAt ? Date.parse(createdAt) : Number.NaN;
+    if (eventType !== "main_turn_started" || !sessionKey || !turnId || !Number.isFinite(createdAtMs)) {
+      return null;
+    }
+    if (Date.now() - createdAtMs > maxAgeMs) {
+      return null;
+    }
+    const turnState = await loadMeAnnaTurnState(workspaceDir, turnId, 1_000, { requireFinalVisibleContract: true });
+    const content =
+      finalVisibleOutputContractText(turnState.bundle?.finalVisibleOutputSourceContract) ||
+      (typeof turnState.bundle?.controllerReplyOnly === "string" ? turnState.bundle.controllerReplyOnly.trim() : "");
+    if (!content) {
+      return null;
+    }
+    return {
+      sessionKey,
+      turnId,
+      content,
+      createdAtMs,
+    };
+  } catch {
+    return null;
+  }
 }
 
 async function loadMeAnnaDebugContext(
@@ -9022,6 +9318,8 @@ type GatewayTurnTelemetry = {
   replyCommittedAt?: string;
   telegramSendStartedAt?: string;
   telegramSendCompletedAt?: string;
+  telegramDeliveryMessageId?: string;
+  telegramDeliveryTarget?: string;
   hotPathFailureClass?: string;
   hotPathFailureReason?: string;
   duplicateSuppressed?: boolean;
@@ -9206,6 +9504,11 @@ type MeAnnaBundleLoadResult<T> = {
   source: "file" | "ctl" | "none";
   failureClass?: string;
   failureReason?: string;
+};
+
+type MeAnnaTurnStateLoadOptions = {
+  requireFinalVisibleContract?: boolean;
+  pollIntervalMs?: number;
 };
 
 function classifyMeAnnaCtlFailureReason(reason: string | undefined): {
@@ -9445,7 +9748,7 @@ async function patchHotPathLatencyState(
       lastUpdatedAt: recordedAt,
     });
     const eventKind = classifyHotPathTelemetryEvent(eventPatch);
-    const next =
+    const next: Record<string, unknown> =
       eventKind === "canonical_turn"
         ? applyDerivedGatewayTelemetry({
             ...parsed,
@@ -9595,17 +9898,17 @@ function isoDeltaMs(startIso: unknown, endIso: unknown): number {
 }
 
 function applyDerivedGatewayTelemetry<T extends Record<string, unknown>>(payload: T): T {
-  const next = { ...payload } as T & Record<string, unknown>;
+  const next: Record<string, unknown> = { ...payload };
   const endToEndTotalMs = isoDeltaMs(next.gatewayIngressAt, next.replyCommittedAt);
   if (endToEndTotalMs > 0) {
-    next.endToEndTotalMs = endToEndTotalMs;
-    next.latestTotalMs = endToEndTotalMs;
+    next["endToEndTotalMs"] = endToEndTotalMs;
+    next["latestTotalMs"] = endToEndTotalMs;
     const latestPhaseTimings =
       next.latestPhaseTimingsMs && typeof next.latestPhaseTimingsMs === "object"
         ? { ...(next.latestPhaseTimingsMs as Record<string, unknown>) }
         : {};
     latestPhaseTimings.total = endToEndTotalMs;
-    next.latestPhaseTimingsMs = latestPhaseTimings;
+    next["latestPhaseTimingsMs"] = latestPhaseTimings;
   }
   const stageSegments = [
     isoDeltaMs(next.gatewayIngressAt, next.controllerTurnStartAt),
@@ -9618,9 +9921,9 @@ function applyDerivedGatewayTelemetry<T extends Record<string, unknown>>(payload
     isoDeltaMs(next.telegramSendStartedAt, next.telegramSendCompletedAt),
   ].reduce((sum, item) => sum + item, 0);
   if (endToEndTotalMs > 0) {
-    next.unattributedGapMs = Math.max(0, endToEndTotalMs - stageSegments);
+    next["unattributedGapMs"] = Math.max(0, endToEndTotalMs - stageSegments);
   }
-  return next;
+  return next as T;
 }
 
 function percentileInt(values: number[], pct: number): number {
@@ -15528,8 +15831,11 @@ export default function register(api: any) {
 
   api.on(
     "before_prompt_build",
-    async (event: { prompt: string }, ctx: { agentId?: string; sessionKey?: string; messageProvider?: string; workspaceDir?: string }) => {
-      const provider = normalizeProvider(ctx?.messageProvider);
+    async (
+      event: { prompt: string },
+      ctx: { agentId?: string; sessionKey?: string; messageProvider?: string; channelId?: string; workspaceDir?: string },
+    ) => {
+      const provider = normalizeProvider(ctx?.messageProvider || ctx?.channelId);
       const sessionKeyForReset = normalizeSessionKey(ctx?.sessionKey);
       const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
 
@@ -15547,6 +15853,7 @@ export default function register(api: any) {
         meAnnaTurnBySession.delete(sessionKeyForReset);
         pendingDurableSemanticAnswerBySession.delete(sessionKeyForReset);
         exactControllerReplyClampBySession.delete(sessionKeyForReset);
+        finalVisibleContractDeliveryBySession.delete(sessionKeyForReset);
         recallQueryClassBySession.delete(sessionKeyForReset);
         historyRecallFallbackAllowedBySession.delete(sessionKeyForReset);
         explicitForensicsRequestedBySession.delete(sessionKeyForReset);
@@ -15604,6 +15911,7 @@ export default function register(api: any) {
         meAnnaTurnBySession.delete(sessionKey);
         pendingDurableSemanticAnswerBySession.delete(sessionKey);
         exactControllerReplyClampBySession.delete(sessionKey);
+        finalVisibleContractDeliveryBySession.delete(sessionKey);
         recallQueryClassBySession.delete(sessionKey);
         historyRecallFallbackAllowedBySession.delete(sessionKey);
         explicitForensicsRequestedBySession.delete(sessionKey);
@@ -15667,6 +15975,7 @@ export default function register(api: any) {
         meAnnaTurnBySession.delete(sessionKey);
         pendingDurableSemanticAnswerBySession.delete(sessionKey);
         exactControllerReplyClampBySession.delete(sessionKey);
+        finalVisibleContractDeliveryBySession.delete(sessionKey);
         recallQueryClassBySession.delete(sessionKey);
       historyRecallFallbackAllowedBySession.delete(sessionKey);
       explicitForensicsRequestedBySession.delete(sessionKey);
@@ -15694,8 +16003,10 @@ export default function register(api: any) {
       let routeTurn: MeAnnaRouteTurnResult | null = null;
       let meAnnaContext = "";
       let meAnnaControllerReplyOnly = "";
+      let meAnnaFinalVisibleContractReply = "";
       let meAnnaInlineReplyPrefix = "";
       let meAnnaTurn: MeAnnaTurnStartResult | null = null;
+      let meAnnaTurnId = "";
       let preserveOriginalUserPrompt = false;
       const sdkHiddenSyntheticMainProbe = (ctx?.agentId ?? "main") === "main" && isSdkHiddenSyntheticMainPrompt(query);
       let meAnnaControllerSessionKey = sdkHiddenSyntheticMainProbe ? buildSdkHiddenSyntheticControllerSessionKey() : sessionKey;
@@ -15705,6 +16016,23 @@ export default function register(api: any) {
       let pendingTransportMeta: TurnEndCallMetadata = {};
       let pendingTurnTelemetry: GatewayTurnTelemetry | null = null;
       let directTurnInterpretation: Record<string, unknown> | null = null;
+      let archivedSessionHistoryContext = "";
+      let historyRecallContext = "";
+      let durableSemanticRecallContext = "";
+      let controllerHistoryRecallContext = "";
+      let controllerDurableSemanticRecallContext = "";
+      let controllerRecallQueryClass = "";
+      let controllerRecallConfidenceClass = "";
+      let controllerHistoryRecallProvenanceClass = "";
+      let controllerRecallBindSummary = "";
+      let controllerHistoryRecallFailureReplyOnly = "";
+      let controllerHistoryRecallQuestionRows: Record<string, unknown>[] = [];
+      let controllerHistoryRecallPriorAnswerCandidates: Record<string, unknown>[] = [];
+      let historyRecallAvailable = false;
+      let historyRecallFallbackAllowed = false;
+      let explicitForensicsRequested = false;
+      let historyRecallSufficient = false;
+      let historyRecallFailureReason = "";
       const shouldInspectDirectTelegramSession =
         shouldInspectTelegramDirectSessionHistory(query, sessionKey);
       try {
@@ -15811,8 +16139,13 @@ export default function register(api: any) {
             }
           }
         }
+        const controllerFinalizationRequired =
+          executivePlan?.role === "main" &&
+          (provider === "telegram" || Boolean(directTelegramChatId) || Boolean(wrappedTelegramMeta.messageId));
         const meAnnaTurnStartTimeoutMs =
-          routeTurn?.backvoiceRequirement?.required === true || executivePlan?.backvoice?.required
+          routeTurn?.backvoiceRequirement?.required === true ||
+          executivePlan?.backvoice?.required ||
+          controllerFinalizationRequired
             ? DEFAULT_ME_ANNA_CTL_TURN_START_TIMEOUT_MS
             : DEFAULT_ME_ANNA_CTL_TIMEOUT_MS;
         const meAnnaResultRaw = await runMeAnnaCtlCommand(
@@ -15855,7 +16188,7 @@ export default function register(api: any) {
           await patchHotPathLatencyState(workspaceDir, duplicateReplayTelemetry);
           return;
         }
-        const meAnnaTurnId = typeof meAnnaResultAny?.turnId === "string" ? meAnnaResultAny.turnId.trim() : "";
+        meAnnaTurnId = typeof meAnnaResultAny?.turnId === "string" ? meAnnaResultAny.turnId.trim() : "";
         pendingTurnTelemetry = {
           ...baseTurnTelemetry,
           turnId: meAnnaTurnId,
@@ -16017,8 +16350,15 @@ export default function register(api: any) {
           meAnnaResultAny?.status && meAnnaResultAny.status.toUpperCase() !== "FAIL"
             ? meAnnaResultAny
             : null;
+        const inlineFinalVisibleContractText = finalVisibleOutputContractText(
+          (meAnnaResultAny as Record<string, unknown> | null)?.finalVisibleOutputSourceContract,
+        );
+        if (inlineFinalVisibleContractText) {
+          meAnnaFinalVisibleContractReply = inlineFinalVisibleContractText;
+        }
         const inlineControllerReplyOnly =
-          typeof meAnnaResultAny?.controllerReplyOnly === "string" ? meAnnaResultAny.controllerReplyOnly.trim() : "";
+          inlineFinalVisibleContractText ||
+          (typeof meAnnaResultAny?.controllerReplyOnly === "string" ? meAnnaResultAny.controllerReplyOnly.trim() : "");
         if (inlineControllerReplyOnly) {
           meAnnaControllerReplyOnly = inlineControllerReplyOnly;
           meAnnaContext = meAnnaControllerReplyOnly;
@@ -16036,9 +16376,9 @@ export default function register(api: any) {
             directTelegramChatId,
             wantsDepth,
             mainDirectTurnClass: pendingTurnTelemetry.mainDirectTurnClass,
-          });
+        });
         if (directReplyFastPathEligible) {
-          meAnnaControllerReplyOnly = directReplyText || inlineControllerReplyOnly;
+          meAnnaControllerReplyOnly = meAnnaFinalVisibleContractReply || directReplyText || inlineControllerReplyOnly;
           meAnnaContext = "";
           meAnnaInlineReplyPrefix = "";
           preserveOriginalUserPrompt = true;
@@ -16058,8 +16398,15 @@ export default function register(api: any) {
         if (meAnnaResult?.status && meAnnaResult.status.toUpperCase() !== "FAIL") {
           let meAnnaTurnState: MeAnnaTurnStateBundle | null = null;
           let meAnnaDebugContext: MeAnnaDebugContextBundle | null = null;
+          const inlineMeAnnaFinalVisibleContractText = finalVisibleOutputContractText(
+            meAnnaResult.finalVisibleOutputSourceContract,
+          );
+          if (inlineMeAnnaFinalVisibleContractText) {
+            meAnnaFinalVisibleContractReply = inlineMeAnnaFinalVisibleContractText;
+          }
           const inlineMeAnnaControllerReplyOnly =
-            typeof meAnnaResult.controllerReplyOnly === "string" ? meAnnaResult.controllerReplyOnly.trim() : "";
+            inlineMeAnnaFinalVisibleContractText ||
+            (typeof meAnnaResult.controllerReplyOnly === "string" ? meAnnaResult.controllerReplyOnly.trim() : "");
           const inlineMeAnnaContext = typeof meAnnaResult.context === "string" ? meAnnaResult.context.trim() : "";
           const inlineMeAnnaReplyPrefix =
             typeof meAnnaResult.inlineReplyPrefix === "string" ? meAnnaResult.inlineReplyPrefix.trim() : "";
@@ -16080,14 +16427,20 @@ export default function register(api: any) {
             meAnnaTurnBySession.delete(sessionKey);
             pendingDurableSemanticAnswerBySession.delete(sessionKey);
             exactControllerReplyClampBySession.delete(sessionKey);
+            finalVisibleContractDeliveryBySession.delete(sessionKey);
           }
           if (!directReplyFastPathEligible) {
             pendingTurnTelemetry.postControllerFetchStartedAt = nowIso();
             if (meAnnaResult.turnId) {
+              const requireFinalVisibleContract =
+                !inlineMeAnnaFinalVisibleContractText && !inlineMeAnnaControllerReplyOnly;
               const meAnnaTurnStateLoad = await loadMeAnnaTurnState(
                 workspaceDir,
                 meAnnaResult.turnId,
-                DEFAULT_ME_ANNA_CTL_FOLLOWUP_TIMEOUT_MS,
+                requireFinalVisibleContract
+                  ? DEFAULT_ME_ANNA_CTL_TURN_START_TIMEOUT_MS
+                  : DEFAULT_ME_ANNA_CTL_FOLLOWUP_TIMEOUT_MS,
+                { requireFinalVisibleContract },
               );
               meAnnaTurnState = meAnnaTurnStateLoad.bundle;
               if (!pendingTurnTelemetry.hotPathFailureClass && meAnnaTurnStateLoad.failureClass) {
@@ -16130,6 +16483,16 @@ export default function register(api: any) {
           meAnnaControllerReplyOnly = backfilledTurnStart.meAnnaControllerReplyOnly;
           meAnnaInlineReplyPrefix = backfilledTurnStart.meAnnaInlineReplyPrefix;
           meAnnaContext = backfilledTurnStart.meAnnaContext;
+          const persistedFinalVisibleContractText = finalVisibleOutputContractText(
+            meAnnaTurnState?.finalVisibleOutputSourceContract,
+          );
+          if (inlineMeAnnaFinalVisibleContractText || persistedFinalVisibleContractText) {
+            meAnnaFinalVisibleContractReply = inlineMeAnnaFinalVisibleContractText || persistedFinalVisibleContractText;
+            meAnnaControllerReplyOnly = meAnnaFinalVisibleContractReply;
+            meAnnaContext = meAnnaFinalVisibleContractReply;
+            meAnnaInlineReplyPrefix = "";
+            rememberFinalVisibleContractDelivery(sessionKey, meAnnaResult.turnId, meAnnaFinalVisibleContractReply);
+          }
           const meAnnaDispatches = Array.isArray(meAnnaResult.dispatches)
             ? meAnnaResult.dispatches
             : Array.isArray(meAnnaTurnState?.dispatches)
@@ -16200,7 +16563,10 @@ export default function register(api: any) {
         } else {
           const lifecyclePendingTurn =
             !bodySession && executivePlan?.role === "main"
-              ? await loadPendingMainTurnFromLifecycle(workspaceDir, sessionKey)
+              ? await loadPendingMainTurnFromLifecycle(workspaceDir, sessionKey, {
+                  notBeforeIso: gatewayHookStartedAt,
+                  maxAgeMs: PENDING_LIFECYCLE_TURN_BACKFILL_MAX_AGE_MS,
+                })
               : null;
           const lifecycleTurnStateLoad =
             lifecyclePendingTurn?.turnId
@@ -16294,11 +16660,17 @@ export default function register(api: any) {
         rememberExactControllerReplyClamp(
           sessionKey,
             meAnnaTurn?.turnId,
-            meAnnaControllerReplyOnly,
+            meAnnaFinalVisibleContractReply || meAnnaControllerReplyOnly,
             transportSessionPolicy.mainDirectTurnClass ||
               meAnnaTurn?.mainDirectTurnClass ||
               pendingTurnTelemetry.mainDirectTurnClass,
             transportSessionPolicy,
+            Boolean(meAnnaFinalVisibleContractReply),
+          );
+          rememberFinalVisibleContractDelivery(
+            sessionKey,
+            meAnnaTurn?.turnId,
+            meAnnaFinalVisibleContractReply || meAnnaControllerReplyOnly,
           );
           if (exactControllerReplyClampForSession(sessionKey)) {
             api.logger?.info?.(
@@ -16355,6 +16727,7 @@ export default function register(api: any) {
         meAnnaTurnBySession.delete(sessionKey);
         pendingDurableSemanticAnswerBySession.delete(sessionKey);
         exactControllerReplyClampBySession.delete(sessionKey);
+        finalVisibleContractDeliveryBySession.delete(sessionKey);
         blockedToolEventsBySession.delete(sessionKey);
         pendingTransportMetaBySession.delete(sessionKey);
         const failureTelemetry: GatewayTurnTelemetry = {
@@ -16384,6 +16757,17 @@ export default function register(api: any) {
           await patchTurnTelemetry(workspaceDir, meAnnaTurn.turnId, pendingTurnTelemetry);
         }
       };
+      if (meAnnaFinalVisibleContractReply) {
+        await markGatewayPromptReady();
+        const replyOverrideMarker = buildExactReplyOverrideMarker(meAnnaFinalVisibleContractReply);
+        // Phase 14g: immutable controller speech is already finalized; do not build ordinary-hot outer context.
+        return {
+          prependSystemContext: replyOverrideMarker,
+          systemPrompt: "Deliver the ME-ANNA final visible output contract exactly.",
+          replyOverrideText: meAnnaFinalVisibleContractReply,
+          forcedFirstReplyLine: undefined,
+        };
+      }
       const baselineThresholds = resolveSignatureThresholds(rawCfg);
       const autoTuneEnabled =
         typeof rawCfg.autoTuneEnabled === "boolean" ? rawCfg.autoTuneEnabled : DEFAULT_AUTOTUNE_ENABLED;
@@ -17028,9 +17412,6 @@ export default function register(api: any) {
       let startupContinuityLineCount = 0;
       let startupContinuityTurnCount = 0;
       let startupContinuitySessionFile = "";
-      let archivedSessionHistoryContext = "";
-      let historyRecallContext = "";
-      let durableSemanticRecallContext = "";
       const continuitySessionEnabled = continuityEnabled && !bodySession;
       if (continuitySessionEnabled) {
         const continuityFreshHalfLifeDays = clampInt(
@@ -17239,15 +17620,15 @@ export default function register(api: any) {
         effectiveTransportPolicy.contextProfile === "history_retrieval" ||
         effectiveTransportPolicy.contextProfile === "semantic_retrieval"
       ) {
-        let controllerHistoryRecallContext = "";
-        let controllerDurableSemanticRecallContext = "";
-        let controllerRecallQueryClass = "";
-        let controllerRecallConfidenceClass = "";
-        let controllerHistoryRecallProvenanceClass = "";
-        let controllerRecallBindSummary = "";
-        let controllerHistoryRecallFailureReplyOnly = "";
-        let controllerHistoryRecallQuestionRows: Record<string, unknown>[] = [];
-        let controllerHistoryRecallPriorAnswerCandidates: Record<string, unknown>[] = [];
+        controllerHistoryRecallContext = "";
+        controllerDurableSemanticRecallContext = "";
+        controllerRecallQueryClass = "";
+        controllerRecallConfidenceClass = "";
+        controllerHistoryRecallProvenanceClass = "";
+        controllerRecallBindSummary = "";
+        controllerHistoryRecallFailureReplyOnly = "";
+        controllerHistoryRecallQuestionRows = [];
+        controllerHistoryRecallPriorAnswerCandidates = [];
         let shouldBindRecall = false;
         if (shouldRunRecallFamilyReview(effectiveTransportPolicy.contextProfile)) {
           controllerRecallQueryClass = preflightRecallQueryClass;
@@ -17305,11 +17686,11 @@ export default function register(api: any) {
           explicitForensicsRequestedBySession.set(sessionKey, false);
           historyRecallFallbackAllowedBySession.set(sessionKey, false);
         }
-        let historyRecallAvailable = false;
-        let historyRecallFallbackAllowed = preflightHistoryRecallFallbackAllowed;
-        let explicitForensicsRequested = preflightExplicitForensicsRequested;
-        let historyRecallSufficient = false;
-        let historyRecallFailureReason = "";
+        historyRecallAvailable = false;
+        historyRecallFallbackAllowed = preflightHistoryRecallFallbackAllowed;
+        explicitForensicsRequested = preflightExplicitForensicsRequested;
+        historyRecallSufficient = false;
+        historyRecallFailureReason = "";
         if (shouldBindRecall) {
           try {
             const memoryIndexRaw = await runMeAnnaCtlCommand(
@@ -17389,6 +17770,32 @@ export default function register(api: any) {
           } catch (err) {
             api.logger?.debug?.(`[brain-autorecall] memory-index refresh failed: ${String(err)}`);
           }
+        }
+        if (executivePlan?.role === "main" && Object.keys(pendingTransportMeta).length > 0) {
+          pendingTransportMeta = {
+            ...pendingTransportMeta,
+            recallQueryClass: controllerRecallQueryClass || pendingTransportMeta.recallQueryClass,
+            recallConfidenceClass: controllerRecallConfidenceClass || pendingTransportMeta.recallConfidenceClass,
+            historyRecallAvailable,
+            historyRecallSufficient,
+            historyRecallFallbackAllowed,
+            historyRecallFailureReason: historyRecallFailureReason || pendingTransportMeta.historyRecallFailureReason,
+            historyRecallProvenanceClass:
+              controllerHistoryRecallProvenanceClass || pendingTransportMeta.historyRecallProvenanceClass,
+            historyRecallContext: historyRecallContext || pendingTransportMeta.historyRecallContext,
+            durableSemanticRecallContext:
+              durableSemanticRecallContext || pendingTransportMeta.durableSemanticRecallContext,
+            recallBindSummary: controllerRecallBindSummary || pendingTransportMeta.recallBindSummary,
+            historyRecallQuestionRows:
+              controllerHistoryRecallQuestionRows.length > 0
+                ? controllerHistoryRecallQuestionRows
+                : pendingTransportMeta.historyRecallQuestionRows,
+            historyRecallPriorAnswerCandidates:
+              controllerHistoryRecallPriorAnswerCandidates.length > 0
+                ? controllerHistoryRecallPriorAnswerCandidates
+                : pendingTransportMeta.historyRecallPriorAnswerCandidates,
+          };
+          pendingTransportMetaBySession.set(sessionKey, pendingTransportMeta);
         }
         if (pendingTurnTelemetry) {
           pendingTurnTelemetry.mainDirectTurnClass = resolveGatewayMainDirectTurnClass(
@@ -17487,6 +17894,9 @@ export default function register(api: any) {
               lexicalCount: lexicalResults.length,
               graphCount: graphResults.length,
               hebbianCount: hebbianResults.length,
+              structuralCount: 0,
+              injectedCount: 0,
+              injectedPaths: [],
               injectedChars: prependContext.length,
               queryType: controllerRecallQueryClass || replySurfaceTransportPolicy.contextProfile || "ordinary_hot",
             },
@@ -17529,13 +17939,18 @@ export default function register(api: any) {
             historyRecallFallbackAllowed,
             explicitForensicsRequested,
           });
-          const replyOverrideText = shouldExactClampControllerReply({
-            controllerReplyOnly: meAnnaControllerReplyOnly,
-            mainDirectTurnClass: replySurfaceTransportPolicy.mainDirectTurnClass,
-            transportPolicy: replySurfaceTransportPolicy,
-          })
-            ? meAnnaControllerReplyOnly
-            : undefined;
+          const replyOverrideText =
+            meAnnaFinalVisibleContractReply ||
+            meAnnaControllerReplyOnly ||
+            finalVisibleContractDeliveryForSession(sessionKey) ||
+            exactControllerReplyClampForSession(sessionKey) ||
+            (shouldExactClampControllerReply({
+              controllerReplyOnly: meAnnaControllerReplyOnly,
+              mainDirectTurnClass: replySurfaceTransportPolicy.mainDirectTurnClass,
+              transportPolicy: replySurfaceTransportPolicy,
+            })
+              ? meAnnaControllerReplyOnly
+              : undefined);
           const replyOverrideMarker = buildExactReplyOverrideMarker(replyOverrideText);
 
           return {
@@ -17557,13 +17972,18 @@ export default function register(api: any) {
           }
           api.logger?.debug?.(`[brain-autorecall] reply-surface augmentation failed: ${String(err)}`);
           await markGatewayPromptReady();
-          const replyOverrideText = shouldExactClampControllerReply({
-            controllerReplyOnly: meAnnaControllerReplyOnly,
-            mainDirectTurnClass: replySurfaceTransportPolicy.mainDirectTurnClass,
-            transportPolicy: replySurfaceTransportPolicy,
-          })
-            ? meAnnaControllerReplyOnly
-            : undefined;
+          const replyOverrideText =
+            meAnnaFinalVisibleContractReply ||
+            meAnnaControllerReplyOnly ||
+            finalVisibleContractDeliveryForSession(sessionKey) ||
+            exactControllerReplyClampForSession(sessionKey) ||
+            (shouldExactClampControllerReply({
+              controllerReplyOnly: meAnnaControllerReplyOnly,
+              mainDirectTurnClass: replySurfaceTransportPolicy.mainDirectTurnClass,
+              transportPolicy: replySurfaceTransportPolicy,
+            })
+              ? meAnnaControllerReplyOnly
+              : undefined);
           const replyOverrideMarker = buildExactReplyOverrideMarker(replyOverrideText);
           return {
             prependSystemContext: [meAnnaContext, replyOverrideMarker].filter((item) => typeof item === "string" && item.trim()).join("\n\n"),
@@ -17628,7 +18048,19 @@ export default function register(api: any) {
       })
         .filter((s) => typeof s === "string" && s.trim().length > 0)
         .join("\n\n");
-      if (!prependContext) {
+      const preContextReplyOverrideText =
+        meAnnaFinalVisibleContractReply ||
+        meAnnaControllerReplyOnly ||
+        finalVisibleContractDeliveryForSession(sessionKey) ||
+        exactControllerReplyClampForSession(sessionKey) ||
+        (shouldExactClampControllerReply({
+          controllerReplyOnly: meAnnaControllerReplyOnly,
+          mainDirectTurnClass: effectiveTransportPolicy.mainDirectTurnClass,
+          transportPolicy: effectiveTransportPolicy,
+        })
+          ? meAnnaControllerReplyOnly
+          : undefined);
+      if (!prependContext && !preContextReplyOverrideText) {
         return;
       }
 
@@ -17772,13 +18204,19 @@ export default function register(api: any) {
         recallQueryClass: "",
         recallConfidenceClass: "",
       });
-      const replyOverrideText = shouldExactClampControllerReply({
-        controllerReplyOnly: meAnnaControllerReplyOnly,
-        mainDirectTurnClass: effectiveTransportPolicy.mainDirectTurnClass,
-        transportPolicy: effectiveTransportPolicy,
-      })
-        ? meAnnaControllerReplyOnly
-        : undefined;
+      const replyOverrideText =
+        preContextReplyOverrideText ||
+        meAnnaFinalVisibleContractReply ||
+        meAnnaControllerReplyOnly ||
+        finalVisibleContractDeliveryForSession(sessionKey) ||
+        exactControllerReplyClampForSession(sessionKey) ||
+        (shouldExactClampControllerReply({
+          controllerReplyOnly: meAnnaControllerReplyOnly,
+          mainDirectTurnClass: effectiveTransportPolicy.mainDirectTurnClass,
+          transportPolicy: effectiveTransportPolicy,
+        })
+          ? meAnnaControllerReplyOnly
+          : undefined);
       const replyOverrideMarker = buildExactReplyOverrideMarker(replyOverrideText);
 
       await markGatewayPromptReady();
@@ -17806,9 +18244,6 @@ export default function register(api: any) {
         return;
       }
       const sessionKey = normalizeSessionKey(ctx?.sessionKey);
-      if (!isMainDirectSessionKey(sessionKey)) {
-        return;
-      }
       if (toMessageRole(event?.message) !== "assistant") {
         return;
       }
@@ -17911,7 +18346,7 @@ export default function register(api: any) {
 
   api.on(
     "message_sending",
-    (
+    async (
       event: { to?: string; content?: string },
       ctx: { channelId?: string; accountId?: string; conversationId?: string },
     ) => {
@@ -17921,12 +18356,38 @@ export default function register(api: any) {
       }
       const rawTarget = typeof event?.to === "string" ? event.to.trim() : "";
       const normalizedTarget = rawTarget.replace(/^telegram:/i, "").trim();
-      const pending = pendingTelegramSendByChatId.get(normalizedTarget);
+      let pending = pendingTelegramSendByChatId.get(normalizedTarget);
       if (!pending?.sessionKey) {
-        return;
+        const onlyFreshClamp = singleFreshExactControllerReplyClamp();
+        if (!onlyFreshClamp) {
+          const onlyFreshContract =
+            singleFreshFinalVisibleContractDelivery() ||
+            (await loadFreshFinalVisibleContractDeliveryFromLifecycle(resolveWorkspaceDir(api, undefined)));
+          if (!onlyFreshContract) {
+            return;
+          }
+          pending = {
+            sessionKey: onlyFreshContract.sessionKey,
+            turnId: onlyFreshContract.turnId,
+            exactControllerReplyOnly: onlyFreshContract.content,
+          };
+          if (normalizedTarget) {
+            pendingTelegramSendByChatId.set(normalizedTarget, pending);
+          }
+        } else {
+          pending = {
+            sessionKey: onlyFreshClamp.sessionKey,
+            turnId: onlyFreshClamp.turnId,
+            exactControllerReplyOnly: onlyFreshClamp.content,
+          };
+          if (normalizedTarget) {
+            pendingTelegramSendByChatId.set(normalizedTarget, pending);
+          }
+        }
       }
       const exactReply =
         (typeof pending.exactControllerReplyOnly === "string" ? pending.exactControllerReplyOnly.trim() : "") ||
+        finalVisibleContractDeliveryForSession(pending.sessionKey) ||
         exactControllerReplyClampForSession(pending.sessionKey);
       if (!exactReply) {
         return;
@@ -17953,7 +18414,22 @@ export default function register(api: any) {
       }
       const rawTarget = typeof event?.to === "string" ? event.to.trim() : "";
       const normalizedTarget = rawTarget.replace(/^telegram:/i, "").trim();
-      const pending = pendingTelegramSendByChatId.get(normalizedTarget);
+      let pending = pendingTelegramSendByChatId.get(normalizedTarget);
+      if (!pending?.sessionKey) {
+        const onlyFreshClamp = singleFreshExactControllerReplyClamp();
+        const onlyFreshContract = onlyFreshClamp ? null : singleFreshFinalVisibleContractDelivery();
+        if (onlyFreshClamp || onlyFreshContract) {
+          const source = onlyFreshClamp || onlyFreshContract;
+          pending = {
+            sessionKey: source.sessionKey,
+            turnId: source.turnId,
+            exactControllerReplyOnly: source.content,
+          };
+          if (normalizedTarget) {
+            pendingTelegramSendByChatId.set(normalizedTarget, pending);
+          }
+        }
+      }
       if (!pending?.turnId) {
         return;
       }
@@ -17973,7 +18449,7 @@ export default function register(api: any) {
   api.on(
     "message_sent",
     async (
-      event: { to: string; content: string; success: boolean; error?: string },
+      event: { to: string; content: string; success: boolean; error?: string; messageId?: string | number },
       ctx: { channelId: string; accountId?: string; conversationId?: string },
     ) => {
       const channelId = normalizeProvider(ctx?.channelId);
@@ -17982,17 +18458,47 @@ export default function register(api: any) {
       if (channelId === "telegram") {
         const pending = pendingTelegramSendByChatId.get(normalizedTarget);
         if (pending?.turnId) {
+          const deliveredAt = nowIso();
+          const deliveryMessageIdRaw = event?.messageId;
+          const deliveryMessageId =
+            typeof deliveryMessageIdRaw === "number"
+              ? String(deliveryMessageIdRaw)
+              : typeof deliveryMessageIdRaw === "string"
+                ? deliveryMessageIdRaw.trim()
+                : "";
           const patch: GatewayTurnTelemetry = {
             ...(gatewayTurnTelemetryBySession.get(pending.sessionKey) ?? {
               sessionKey: pending.sessionKey,
             }),
             turnId: pending.turnId,
-            telegramSendCompletedAt: nowIso(),
+            telegramSendCompletedAt: deliveredAt,
+            telegramDeliveryMessageId: deliveryMessageId,
+            telegramDeliveryTarget: normalizedTarget || rawTarget,
           };
           gatewayTurnTelemetryBySession.set(pending.sessionKey, patch);
           await patchTurnTelemetry(resolveWorkspaceDir(api, undefined), pending.turnId, patch);
+          if (event?.success && deliveryMessageId) {
+            await runMeAnnaCtlCommand(
+              resolveWorkspaceDir(api, undefined),
+              "record-telegram-delivery-receipt",
+              {
+                turnId: pending.turnId,
+                sessionKey: pending.sessionKey,
+                deliveryMessageId,
+                telegramDeliveryMessageId: deliveryMessageId,
+                target: normalizedTarget || rawTarget,
+                to: rawTarget,
+                content: typeof event?.content === "string" ? event.content : "",
+                accountId: ctx?.accountId ?? "",
+                deliveredAt,
+                telegramSendCompletedAt: deliveredAt,
+              },
+              15_000,
+            );
+          }
           pendingTelegramSendByChatId.delete(normalizedTarget);
           exactControllerReplyClampBySession.delete(pending.sessionKey);
+          finalVisibleContractDeliveryBySession.delete(pending.sessionKey);
         }
       }
       const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
@@ -18153,7 +18659,13 @@ export default function register(api: any) {
         }
       }
       if (!meAnnaTurn?.turnId && !bodySession) {
-        const pendingLifecycleTurn = await loadPendingMainTurnFromLifecycle(workspaceDir, sessionKey);
+        const pendingLifecycleTurn = await loadPendingMainTurnFromLifecycle(workspaceDir, sessionKey, {
+          notBeforeIso:
+            typeof latestTurnTelemetry.gatewayHookStartedAt === "string"
+              ? latestTurnTelemetry.gatewayHookStartedAt
+              : "",
+          maxAgeMs: PENDING_LIFECYCLE_TURN_BACKFILL_MAX_AGE_MS,
+        });
         if (pendingLifecycleTurn?.turnId) {
           meAnnaTurn = {
             status: "PASS",
@@ -18195,7 +18707,7 @@ export default function register(api: any) {
           const verificationEvidence = deriveVerificationEvidence(startDispatches);
           const meAnnaEndRaw = await runMeAnnaCtlCommand(workspaceDir, "turn-end", {
             turnId: meAnnaTurn.turnId,
-            sessionKey: meAnnaTurn.sessionKey || meAnnaControllerSessionKey || sessionKey,
+            sessionKey: meAnnaTurn.sessionKey || sessionKey,
             success: Boolean(event?.success || finalReplyVisible),
             prompt,
             assistantText: latestAssistantText,
@@ -18326,8 +18838,9 @@ export default function register(api: any) {
       } else if (shouldCaptureConfirmedDurableSemantic || prompt.trim()) {
         pendingDurableSemanticAnswerBySession.delete(sessionKey);
       }
-      if (!directTelegramChatId) {
+      if (!directTelegramChatId && !exactControllerReplyClampForSession(sessionKey)) {
         exactControllerReplyClampBySession.delete(sessionKey);
+        finalVisibleContractDeliveryBySession.delete(sessionKey);
       }
       let errorLearningSummary = {
         eventsCount: 0,
@@ -18462,9 +18975,10 @@ export default function register(api: any) {
         policyTuneContextBySession.delete(sessionKey);
         continuityCanonicalBySession.delete(sessionKey);
         executiveTurnPlanBySession.delete(sessionKey);
-        meAnnaTurnBySession.delete(sessionKey);
-        pendingDurableSemanticAnswerBySession.delete(sessionKey);
-        exactControllerReplyClampBySession.delete(sessionKey);
+            meAnnaTurnBySession.delete(sessionKey);
+            pendingDurableSemanticAnswerBySession.delete(sessionKey);
+            exactControllerReplyClampBySession.delete(sessionKey);
+            finalVisibleContractDeliveryBySession.delete(sessionKey);
         blockedToolEventsBySession.delete(sessionKey);
         return;
       }
@@ -19337,6 +19851,7 @@ export default function register(api: any) {
       executiveTurnPlanBySession.delete(sessionKey);
       meAnnaTurnBySession.delete(sessionKey);
       exactControllerReplyClampBySession.delete(sessionKey);
+      finalVisibleContractDeliveryBySession.delete(sessionKey);
       blockedToolEventsBySession.delete(sessionKey);
     },
     { priority: 50 },

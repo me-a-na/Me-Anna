@@ -149,6 +149,16 @@ def normalize_preview(value: Any, limit: int = 220) -> str:
     return text[: max(0, limit - 3)].rstrip() + "..."
 
 
+def normalize_model_context_text(value: Any, *, source_ref: str = "") -> str:
+    text = " ".join(coerce_text(value).split())
+    if not text:
+        return ""
+    if text.endswith("...") or text.endswith("…") or text.endswith("â€¦") or text.endswith("Ã¢â‚¬Â¦"):
+        ref = coerce_text(source_ref) or "compact_self_map"
+        return f"[legacy_truncated_context_omitted source={ref}]"
+    return text
+
+
 def dedupe_strings(values: list[str], max_items: int = 16) -> list[str]:
     out: list[str] = []
     seen: set[str] = set()
@@ -327,7 +337,10 @@ def build_compact_self_map(
         {
             "organId": coerce_text(item.get("organId")),
             "title": coerce_text(item.get("name")) or coerce_text(item.get("organId")),
-            "summary": normalize_preview(item.get("summary") or item.get("role"), 180),
+            "summary": normalize_model_context_text(
+                item.get("summary") or item.get("role"),
+                source_ref="canonicalSelfInventory.organInventory.summary",
+            ),
             "currentState": coerce_text(item.get("availability")) or "available",
         }
         for item in (inventory.get("organInventory") if isinstance(inventory.get("organInventory"), list) else [])[:12]
@@ -335,8 +348,8 @@ def build_compact_self_map(
     ]
     active_commitments_summary = dedupe_strings(
         [
-            coerce_text(active_self_workspace.get("activeFrontierSummary")),
-            coerce_text(active_self_workspace.get("summary")),
+            normalize_model_context_text(active_self_workspace.get("activeFrontierSummary"), source_ref="activeSelfWorkspace.activeFrontierSummary"),
+            normalize_model_context_text(active_self_workspace.get("summary"), source_ref="activeSelfWorkspace.summary"),
         ],
         6,
     )
@@ -345,10 +358,20 @@ def build_compact_self_map(
         "contextInventoryId": coerce_text(context_inventory.get("contextInventoryId")),
         "selfHandle": coerce_text(inventory.get("canonicalSelfHandle")),
         "outerName": coerce_text(inventory.get("outwardName")),
-        "missionSummary": coerce_text(inventory.get("missionSummary")),
+        "missionSummary": normalize_model_context_text(inventory.get("missionSummary"), source_ref="canonicalSelfInventory.missionSummary"),
         "activeCommitmentsSummary": active_commitments_summary,
-        "operatorRelationshipSummary": coerce_text(((context_inventory.get("operatorRelationship") or {}) if isinstance(context_inventory.get("operatorRelationship"), dict) else {}).get("currentSummary")),
-        "currentConstraintsSummary": dedupe_strings([item for item in current_constraints if coerce_text(item)], 8),
+        "operatorRelationshipSummary": normalize_model_context_text(
+            ((context_inventory.get("operatorRelationship") or {}) if isinstance(context_inventory.get("operatorRelationship"), dict) else {}).get("currentSummary"),
+            source_ref="currentOperatorContextInventory.operatorRelationship.currentSummary",
+        ),
+        "currentConstraintsSummary": dedupe_strings(
+            [
+                normalize_model_context_text(item, source_ref="currentOperatorContextInventory.currentConstraints")
+                for item in current_constraints
+                if coerce_text(item)
+            ],
+            8,
+        ),
         "selfTags": self_tags,
         "currentPostures": current_postures,
         "organSummaries": organ_summaries,
@@ -360,7 +383,7 @@ def build_compact_self_map(
         "compiledAt": me_anna_memory_promotion.now_iso(),
         **payload,
         "statePath": str(COMPACT_SELF_MAP_REL),
-        "summary": normalize_preview(
+        "summary": normalize_model_context_text(
             " / ".join(
                 [
                     coerce_text(payload.get("missionSummary")),
@@ -368,7 +391,7 @@ def build_compact_self_map(
                     ", ".join(item.get("title") for item in self_tags[:4] if isinstance(item, dict) and coerce_text(item.get("title"))),
                 ]
             ),
-            320,
+            source_ref="compactSelfMap.summary",
         ),
     }
 

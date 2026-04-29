@@ -1,0 +1,627 @@
+#!/usr/bin/env python3
+"""Delivery-grounded visible transcript ledger for ME-ANNA."""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import uuid
+from datetime import datetime, timezone
+from typing import Any
+
+
+VISIBLE_TRANSCRIPT_LEDGER_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "visible-transcript-ledger.jsonl"
+VISIBLE_TRANSCRIPT_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "visible-transcript-state.json"
+
+VISIBLE_CLASSES = {"visible_operator", "visible_me_anna", "leaked_internal_residue"}
+INTERNAL_RESIDUE_CLASSES = {"none", "leaked_11d", "leaked_fail_closed", "leaked_debug", "leaked_review_notice"}
+VISIBLE_CHANNELS = {"telegram", "proof_harness", "browser", "web", "local", "cli", "other"}
+
+MACHINERY_DIAGNOSTICS = (
+    "Main/CTL structured semantic ownership is unavailable",
+    "Main/CTL family authority is incomplete",
+    "shadow_contract_only",
+    "legacy_fallback",
+)
+
+
+def now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def coerce_text(value: Any) -> str:
+    return str(value or "").strip()
+
+
+def coerce_int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value)
+    except Exception:
+        return int(default)
+
+
+def normalize_preview(value: Any, max_chars: int = 320) -> str:
+    text = " ".join(coerce_text(value).split())
+    if not text:
+        return ""
+    if len(text) <= max_chars:
+        return text
+    return text[: max_chars - 3] + "..."
+
+
+def resolve_visible_channel(*, session_key: Any = "", source_surface: Any = "", fallback: Any = "") -> str:
+    """Resolve the actual operator-visible delivery surface.
+
+    `originClass` values such as `operator` or `main` are authority/role
+    metadata, not delivery channels. This resolver is intentionally metadata
+    based and does not infer semantic meaning from prompt text.
+    """
+
+    candidates = [source_surface, fallback]
+    for raw in candidates:
+        candidate = coerce_text(raw).lower()
+        if not candidate:
+            continue
+        if candidate in {"operator", "operator_visible", "main", "main_visible", "system", "internal"}:
+            continue
+        if "telegram" in candidate:
+            return "telegram"
+        if "proof_harness" in candidate or "proof-harness" in candidate:
+            return "proof_harness"
+        if "browser" in candidate:
+            return "browser"
+        if candidate in {"web", "local", "cli"}:
+            return candidate
+        if candidate in VISIBLE_CHANNELS:
+            return candidate
+    session_lower = coerce_text(session_key).lower()
+    if "telegram" in session_lower:
+        return "telegram"
+    if "proof_harness" in session_lower or "proof-harness" in session_lower:
+        return "proof_harness"
+    if "browser" in session_lower:
+        return "browser"
+    return "other"
+
+
+def read_json(path: pathlib.Path, default: Any) -> Any:
+    if not path.exists():
+        return default
+    try:
+        return json.loads(path.read_text(encoding="utf-8-sig"))
+    except Exception:
+        return default
+
+
+def read_jsonl(path: pathlib.Path, *, limit: int = 0) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    rows: list[dict[str, Any]] = []
+    with path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            try:
+                parsed = json.loads(line)
+            except Exception:
+                continue
+            if isinstance(parsed, dict):
+                rows.append(parsed)
+    if limit > 0:
+        return rows[-limit:]
+    return rows
+
+
+def write_json(path: pathlib.Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+
+
+def append_jsonl(path: pathlib.Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(payload, ensure_ascii=True, sort_keys=True) + "\n")
+
+
+def classify_internal_residue(text: Any, *, source_lane: Any = "", source_role: Any = "", visibility_class: Any = "") -> str:
+    normalized = coerce_text(text)
+    lowered = normalized.lower()
+    lane = coerce_text(source_lane).lower()
+    role = coerce_text(source_role).lower()
+    visibility = coerce_text(visibility_class).lower()
+    if not normalized:
+        return "none"
+    if any(marker in normalized for marker in MACHINERY_DIAGNOSTICS):
+        return "leaked_fail_closed"
+    if "promote this" in lowered or "review candidate" in lowered or "review-candidate" in lowered:
+        return "leaked_review_notice"
+    if lane in {"11d", "learning_11d"} or "11d" in role:
+        return "leaked_11d"
+    if visibility == "internal_only" or role in {"internal_residue", "debug"}:
+        return "leaked_debug"
+    return "none"
+
+
+def normalize_frame(value: Any) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    text = coerce_text(payload.get("visibleText") or payload.get("text") or payload.get("message"))
+    residue = coerce_text(payload.get("internalResidueClass"))
+    if residue not in INTERNAL_RESIDUE_CLASSES:
+        residue = classify_internal_residue(
+            text,
+            source_lane=payload.get("sourceLane"),
+            source_role=payload.get("sourceRole"),
+            visibility_class=payload.get("visibilityClass"),
+        )
+    visibility = coerce_text(payload.get("visibilityClass"))
+    if visibility not in VISIBLE_CLASSES:
+        if residue != "none":
+            visibility = "leaked_internal_residue"
+        else:
+            speaker = coerce_text(payload.get("speaker"))
+            visibility = "visible_operator" if speaker == "operator" else "visible_me_anna"
+    speaker = coerce_text(payload.get("speaker"))
+    if speaker not in {"operator", "me_anna"}:
+        speaker = "operator" if visibility == "visible_operator" else "me_anna"
+    return {
+        "frameId": coerce_text(payload.get("frameId")) or f"vf-{uuid.uuid4().hex[:16]}",
+        "turnId": coerce_text(payload.get("turnId")),
+        "sessionKey": coerce_text(payload.get("sessionKey")),
+        "messageId": coerce_text(payload.get("messageId")),
+        "deliveryMessageId": coerce_text(payload.get("deliveryMessageId")) or coerce_text(payload.get("telegramMessageId")),
+        "deliveryReceiptAt": coerce_text(payload.get("deliveryReceiptAt")),
+        "sourceMessageId": coerce_text(payload.get("sourceMessageId")),
+        "channel": resolve_visible_channel(
+            session_key=payload.get("sessionKey"),
+            source_surface=payload.get("channel"),
+            fallback=payload.get("sourceSurface"),
+        ),
+        "speaker": speaker,
+        "visibleText": text,
+        "visibleTextPreview": normalize_preview(text, 500),
+        "visibilityClass": visibility,
+        "internalResidueClass": residue,
+        "sourceLane": coerce_text(payload.get("sourceLane")) or ("operator" if speaker == "operator" else "main"),
+        "sourceRole": coerce_text(payload.get("sourceRole")) or ("operator" if speaker == "operator" else "main_visible"),
+        "answerFrameKind": coerce_text(payload.get("answerFrameKind")) or ("operator_message" if speaker == "operator" else "answer"),
+        "sourceBundleId": coerce_text(payload.get("sourceBundleId")),
+        "referentRefs": [coerce_text(item) for item in (payload.get("referentRefs") if isinstance(payload.get("referentRefs"), list) else []) if coerce_text(item)][:12],
+        "supersedesFrameId": coerce_text(payload.get("supersedesFrameId")),
+        "createdAt": coerce_text(payload.get("createdAt")) or now_iso(),
+    }
+
+
+def default_state() -> dict[str, Any]:
+    return {
+        "kind": "me_anna_visible_transcript_state_v1",
+        "available": True,
+        "latestFrame": {},
+        "latestOperatorFrame": {},
+        "latestMeAnnaFrame": {},
+        "recentFrames": [],
+        "summary": "No visible transcript frames recorded yet.",
+        "ledgerPath": str(VISIBLE_TRANSCRIPT_LEDGER_REL),
+        "statePath": str(VISIBLE_TRANSCRIPT_STATE_REL),
+        "lastUpdatedAt": "",
+    }
+
+
+def load_state(workspace: pathlib.Path) -> dict[str, Any]:
+    state = default_state()
+    payload = read_json(workspace / VISIBLE_TRANSCRIPT_STATE_REL, {})
+    if isinstance(payload, dict):
+        state.update(payload)
+    state["ledgerPath"] = str(VISIBLE_TRANSCRIPT_LEDGER_REL)
+    state["statePath"] = str(VISIBLE_TRANSCRIPT_STATE_REL)
+    return state
+
+
+def record_visible_frame(workspace: pathlib.Path, payload: dict[str, Any]) -> dict[str, Any]:
+    frame = normalize_frame(payload)
+    if not frame["visibleText"]:
+        return {}
+    try:
+        existing_frames = read_jsonl(workspace / VISIBLE_TRANSCRIPT_LEDGER_REL)
+    except Exception:
+        existing_frames = []
+    for existing in existing_frames:
+        if not isinstance(existing, dict):
+            continue
+        if coerce_text(existing.get("turnId")) != frame["turnId"]:
+            continue
+        if coerce_text(existing.get("speaker")) != frame["speaker"]:
+            continue
+        if coerce_text(existing.get("visibleText")) == frame["visibleText"]:
+            return normalize_frame(existing)
+    append_jsonl(workspace / VISIBLE_TRANSCRIPT_LEDGER_REL, frame)
+    refresh_visible_transcript_state(workspace, read_jsonl(workspace / VISIBLE_TRANSCRIPT_LEDGER_REL))
+    return frame
+
+
+def refresh_visible_transcript_state(workspace: pathlib.Path, frames: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    normalized: list[dict[str, Any]] = []
+    for item in frames if isinstance(frames, list) else read_jsonl(workspace / VISIBLE_TRANSCRIPT_LEDGER_REL):
+        if not isinstance(item, dict):
+            continue
+        frame = normalize_frame(item)
+        if frame.get("visibleText"):
+            normalized.append(frame)
+    state = load_state(workspace)
+    recent = list(reversed(normalized[-24:]))
+    latest = recent[0] if recent else {}
+    state["latestFrame"] = latest
+    state["latestOperatorFrame"] = next((item for item in recent if item.get("speaker") == "operator"), {})
+    state["latestMeAnnaFrame"] = next((item for item in recent if item.get("speaker") == "me_anna"), {})
+    state["recentFrames"] = recent
+    state["summary"] = (
+        f"{latest.get('speaker')} visible frame: {latest.get('visibleText')}"
+        if latest
+        else "No visible transcript frames recorded yet."
+    )
+    state["summaryPreview"] = normalize_preview(state["summary"], 240)
+    state["lastUpdatedAt"] = coerce_text(latest.get("createdAt")) if latest else now_iso()
+    state["ledgerPath"] = str(VISIBLE_TRANSCRIPT_LEDGER_REL)
+    state["statePath"] = str(VISIBLE_TRANSCRIPT_STATE_REL)
+    write_json(workspace / VISIBLE_TRANSCRIPT_STATE_REL, state)
+    return state
+
+
+def attach_me_anna_delivery_receipt(
+    workspace: pathlib.Path,
+    *,
+    turn_id: str,
+    session_key: str = "",
+    text: str = "",
+    delivery_message_id: str,
+    channel: str = "telegram",
+    delivered_at: str = "",
+) -> dict[str, Any]:
+    delivery_id = coerce_text(delivery_message_id)
+    if not delivery_id:
+        return {"status": "FAIL", "reason": "delivery_message_id_required", "updated": False}
+    normalized_turn_id = coerce_text(turn_id)
+    if not normalized_turn_id:
+        return {"status": "FAIL", "reason": "turn_id_required", "updated": False}
+    target_text = coerce_text(text)
+    frames = read_jsonl(workspace / VISIBLE_TRANSCRIPT_LEDGER_REL)
+    updated_frames: list[dict[str, Any]] = []
+    matched_frame: dict[str, Any] = {}
+    updated = False
+    for raw in frames:
+        if not isinstance(raw, dict):
+            continue
+        frame = normalize_frame(raw)
+        if (
+            coerce_text(frame.get("turnId")) == normalized_turn_id
+            and coerce_text(frame.get("speaker")) == "me_anna"
+            and (not target_text or coerce_text(frame.get("visibleText")) == target_text)
+        ):
+            previous_message_id = coerce_text(frame.get("messageId"))
+            if previous_message_id and previous_message_id != delivery_id and not coerce_text(frame.get("sourceMessageId")):
+                frame["sourceMessageId"] = previous_message_id
+            frame["messageId"] = delivery_id
+            frame["deliveryMessageId"] = delivery_id
+            frame["channel"] = resolve_visible_channel(
+                session_key=session_key or frame.get("sessionKey"),
+                source_surface=channel,
+                fallback=frame.get("channel"),
+            )
+            frame["sessionKey"] = coerce_text(frame.get("sessionKey")) or coerce_text(session_key)
+            frame["deliveryReceiptAt"] = coerce_text(delivered_at) or now_iso()
+            matched_frame = frame
+            updated = True
+        updated_frames.append(frame)
+    if updated:
+        ledger_path = workspace / VISIBLE_TRANSCRIPT_LEDGER_REL
+        ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        ledger_path.write_text(
+            "".join(json.dumps(item, ensure_ascii=True, sort_keys=True) + "\n" for item in updated_frames),
+            encoding="utf-8",
+        )
+        state = refresh_visible_transcript_state(workspace, updated_frames)
+        return {
+            "status": "PASS",
+            "reason": "delivery_receipt_attached",
+            "updated": True,
+            "created": False,
+            "deliveryMessageId": delivery_id,
+            "frame": matched_frame,
+            "state": state,
+        }
+    if target_text:
+        frame = record_me_anna_frame(
+            workspace,
+            turn_id=normalized_turn_id,
+            session_key=session_key,
+            text=target_text,
+            channel=channel,
+            delivery_message_id=delivery_id,
+            delivery_receipt_at=delivered_at or now_iso(),
+            created_at=delivered_at or now_iso(),
+        )
+        return {
+            "status": "PASS" if frame else "FAIL",
+            "reason": "delivery_receipt_frame_created" if frame else "delivery_receipt_frame_missing",
+            "updated": bool(frame),
+            "created": bool(frame),
+            "deliveryMessageId": delivery_id,
+            "frame": frame,
+            "state": load_state(workspace),
+        }
+    return {
+        "status": "FAIL",
+        "reason": "matching_me_anna_frame_not_found",
+        "updated": False,
+        "deliveryMessageId": delivery_id,
+    }
+
+def record_operator_frame(
+    workspace: pathlib.Path,
+    *,
+    turn_id: str,
+    session_key: str,
+    text: str,
+    channel: str = "operator_visible",
+    message_id: str = "",
+    created_at: str = "",
+) -> dict[str, Any]:
+    return record_visible_frame(
+        workspace,
+        {
+            "turnId": turn_id,
+            "sessionKey": session_key,
+            "messageId": message_id,
+            "channel": resolve_visible_channel(session_key=session_key, source_surface=channel),
+            "speaker": "operator",
+            "visibleText": text,
+            "visibilityClass": "visible_operator",
+            "sourceLane": "operator",
+            "sourceRole": "operator",
+            "answerFrameKind": "operator_message",
+            "createdAt": created_at or now_iso(),
+        },
+    )
+
+
+def record_me_anna_frame(
+    workspace: pathlib.Path,
+    *,
+    turn_id: str = "",
+    session_key: str = "",
+    text: str,
+    channel: str = "telegram",
+    message_id: str = "",
+    delivery_message_id: str = "",
+    source_message_id: str = "",
+    source_lane: str = "main",
+    source_role: str = "main_visible",
+    delivery_receipt_at: str = "",
+    created_at: str = "",
+) -> dict[str, Any]:
+    residue = classify_internal_residue(text, source_lane=source_lane, source_role=source_role, visibility_class="operator_visible")
+    delivery_id = coerce_text(delivery_message_id)
+    source_id = coerce_text(source_message_id)
+    frame_message_id = delivery_id or coerce_text(message_id)
+    return record_visible_frame(
+        workspace,
+        {
+            "turnId": turn_id,
+            "sessionKey": session_key,
+            "messageId": frame_message_id,
+            "deliveryMessageId": delivery_id,
+            "deliveryReceiptAt": coerce_text(delivery_receipt_at),
+            "sourceMessageId": source_id or (coerce_text(message_id) if delivery_id else ""),
+            "channel": resolve_visible_channel(session_key=session_key, source_surface=channel),
+            "speaker": "me_anna",
+            "visibleText": text,
+            "visibilityClass": "leaked_internal_residue" if residue != "none" else "visible_me_anna",
+            "internalResidueClass": residue,
+            "sourceLane": source_lane,
+            "sourceRole": source_role if residue == "none" else "internal_residue",
+            "answerFrameKind": "notice_explanation" if residue != "none" else "answer",
+            "createdAt": created_at or now_iso(),
+        },
+    )
+
+
+def compact_frame(frame: dict[str, Any]) -> dict[str, Any]:
+    item = normalize_frame(frame)
+    return {
+        "frameId": item["frameId"],
+        "turnId": item["turnId"],
+        "sessionKey": item["sessionKey"],
+        "messageId": item["messageId"],
+        "deliveryMessageId": coerce_text(item.get("deliveryMessageId")),
+        "sourceMessageId": coerce_text(item.get("sourceMessageId")),
+        "channel": item["channel"],
+        "speaker": item["speaker"],
+        "visibleText": item["visibleText"],
+        "visibilityClass": item["visibilityClass"],
+        "internalResidueClass": item["internalResidueClass"],
+        "answerFrameKind": item["answerFrameKind"],
+        "createdAt": item["createdAt"],
+    }
+
+
+def frame_anchor(frame: dict[str, Any], *, anchor_kind: str, offset_field: str, offset_value: int) -> dict[str, Any]:
+    return {
+        "anchorId": f"{anchor_kind}:{coerce_int(offset_value, 0)}:{coerce_text(frame.get('frameId'))}",
+        "anchorKind": anchor_kind,
+        "frameId": coerce_text(frame.get("frameId")),
+        "turnId": coerce_text(frame.get("turnId")),
+        "speaker": coerce_text(frame.get("speaker")),
+        "visibilityClass": coerce_text(frame.get("visibilityClass")),
+        "internalResidueClass": coerce_text(frame.get("internalResidueClass")),
+        "offsetField": offset_field,
+        "offsetValue": coerce_int(offset_value, 0),
+        "messageId": coerce_text(frame.get("messageId")),
+        "deliveryMessageId": coerce_text(frame.get("deliveryMessageId")),
+        "sourceMessageId": coerce_text(frame.get("sourceMessageId")),
+        "channel": coerce_text(frame.get("channel")),
+        "createdAt": coerce_text(frame.get("createdAt")),
+        "visibleText": coerce_text(frame.get("visibleText")),
+        "visibleTextPreview": normalize_preview(frame.get("visibleText"), 500),
+    }
+
+
+def visible_transcript_deck(workspace: pathlib.Path, *, session_key: str = "", limit: int = 12) -> dict[str, Any]:
+    state = load_state(workspace)
+    frames = [item for item in (state.get("recentFrames") if isinstance(state.get("recentFrames"), list) else []) if isinstance(item, dict)]
+    if session_key:
+        session_frames = [item for item in frames if coerce_text(item.get("sessionKey")) == session_key]
+        if session_frames:
+            frames = session_frames
+    compact = [compact_frame(item) for item in frames[: max(1, coerce_int(limit, 12))]]
+    me_anna_ordinal = 0
+    operator_ordinal = 0
+    visible_frame_by_offset: list[dict[str, Any]] = []
+    me_anna_frame_by_offset: list[dict[str, Any]] = []
+    operator_frame_by_offset: list[dict[str, Any]] = []
+    leaked_internal_residue_frames: list[dict[str, Any]] = []
+    for offset, frame in enumerate(compact):
+        frame["visibleFrameOffset"] = offset
+        frame["discoursePosition"] = "current_visible_frame" if offset == 0 else f"previous_visible_frame_{offset}"
+        visible_frame_by_offset.append(frame_anchor(frame, anchor_kind="visible_frame", offset_field="visibleFrameOffset", offset_value=offset))
+        speaker = coerce_text(frame.get("speaker"))
+        if speaker == "me_anna":
+            me_anna_ordinal += 1
+            frame["sameSpeakerFrameOffset"] = me_anna_ordinal
+            frame["meAnnaAnswerOffset"] = me_anna_ordinal
+            frame["speakerDiscoursePosition"] = f"me_anna_visible_answer_{me_anna_ordinal}"
+            me_anna_frame_by_offset.append(frame_anchor(frame, anchor_kind="previous_me_anna_frame", offset_field="meAnnaAnswerOffset", offset_value=me_anna_ordinal))
+        elif speaker == "operator":
+            operator_ordinal += 1
+            frame["sameSpeakerFrameOffset"] = operator_ordinal
+            frame["operatorMessageOffset"] = operator_ordinal
+            frame["speakerDiscoursePosition"] = f"operator_visible_message_{operator_ordinal}"
+            operator_frame_by_offset.append(frame_anchor(frame, anchor_kind="previous_operator_frame", offset_field="operatorMessageOffset", offset_value=operator_ordinal))
+        else:
+            frame["sameSpeakerFrameOffset"] = 0
+            frame["speakerDiscoursePosition"] = "unknown_speaker_visible_frame"
+        if coerce_text(frame.get("visibilityClass")) == "leaked_internal_residue":
+            leaked_internal_residue_frames.append(frame_anchor(frame, anchor_kind="internal_leak_residue", offset_field="visibleFrameOffset", offset_value=offset))
+    current_frame = compact[0] if compact else {}
+    prior_frames = compact[1:] if coerce_text(current_frame.get("speaker")) == "operator" else compact
+    previous_visible_frame = prior_frames[0] if prior_frames else {}
+    previous_me_anna_frame = next((item for item in prior_frames if coerce_text(item.get("speaker")) == "me_anna"), {})
+    second_previous_me_anna_frame = next(
+        (item for item in prior_frames if coerce_text(item.get("speaker")) == "me_anna" and coerce_int(item.get("meAnnaAnswerOffset"), 0) >= 2),
+        {},
+    )
+    previous_operator_frame = next((item for item in prior_frames if coerce_text(item.get("speaker")) == "operator"), {})
+    second_previous_operator_frame = next(
+        (item for item in prior_frames if coerce_text(item.get("speaker")) == "operator" and coerce_int(item.get("operatorMessageOffset"), 0) >= 2),
+        {},
+    )
+    second_previous_visible_frame = prior_frames[1] if len(prior_frames) > 1 else {}
+    leak_count = sum(1 for item in compact if item.get("visibilityClass") == "leaked_internal_residue")
+    return {
+        "available": True,
+        "ledgerId": f"visible-transcript:{coerce_text(session_key) or 'global'}",
+        "frameCount": len(compact),
+        "leakedInternalResidueCount": leak_count,
+        "frames": compact,
+        "deicticCenter": {
+            "speaker": "operator",
+            "addressee": "me_anna",
+            "utteranceTime": coerce_text(current_frame.get("createdAt")) or now_iso(),
+            "utterancePlace": coerce_text(current_frame.get("channel")) or "unknown",
+            "currentFrameId": coerce_text(current_frame.get("frameId")),
+            "sessionKey": coerce_text(session_key),
+        },
+        "ordinalAnchors": {
+            "visibleFrameByOffset": visible_frame_by_offset,
+            "meAnnaFrameByOffset": me_anna_frame_by_offset,
+            "operatorFrameByOffset": operator_frame_by_offset,
+            "leakedInternalResidueFrames": leaked_internal_residue_frames,
+        },
+        "deicticAnchor": {
+            "currentOperatorFrameId": coerce_text(current_frame.get("frameId")) if coerce_text(current_frame.get("speaker")) == "operator" else "",
+            "previousVisibleFrameId": coerce_text(previous_visible_frame.get("frameId")),
+            "secondPreviousVisibleFrameId": coerce_text(second_previous_visible_frame.get("frameId")),
+            "previousMeAnnaFrameId": coerce_text(previous_me_anna_frame.get("frameId")),
+            "secondPreviousMeAnnaFrameId": coerce_text(second_previous_me_anna_frame.get("frameId")),
+            "previousOperatorFrameId": coerce_text(previous_operator_frame.get("frameId")),
+            "secondPreviousOperatorFrameId": coerce_text(second_previous_operator_frame.get("frameId")),
+            "previousVisibleText": coerce_text(previous_visible_frame.get("visibleText")),
+            "secondPreviousVisibleText": coerce_text(second_previous_visible_frame.get("visibleText")),
+            "previousMeAnnaText": coerce_text(previous_me_anna_frame.get("visibleText")),
+            "secondPreviousMeAnnaText": coerce_text(second_previous_me_anna_frame.get("visibleText")),
+            "previousOperatorText": coerce_text(previous_operator_frame.get("visibleText")),
+            "secondPreviousOperatorText": coerce_text(second_previous_operator_frame.get("visibleText")),
+            "visibleFrameByOffset": visible_frame_by_offset,
+            "meAnnaFrameByOffset": me_anna_frame_by_offset,
+            "operatorFrameByOffset": operator_frame_by_offset,
+            "leakedInternalResidueFrameIds": [coerce_text(item.get("frameId")) for item in leaked_internal_residue_frames if coerce_text(item.get("frameId"))],
+        },
+        "latestFrameId": coerce_text((compact[0] if compact else {}).get("frameId")),
+        "summary": " / ".join(
+            f"{item.get('speaker')}:{item.get('visibleText')}"
+            for item in compact[:3]
+            if coerce_text(item.get("visibleText"))
+        ),
+        "summaryPreview": normalize_preview(
+            " / ".join(
+                f"{item.get('speaker')}:{item.get('visibleText')}"
+                for item in compact[:3]
+                if coerce_text(item.get("visibleText"))
+            ),
+            500,
+        ),
+        "statePath": str(VISIBLE_TRANSCRIPT_STATE_REL),
+        "ledgerPath": str(VISIBLE_TRANSCRIPT_LEDGER_REL),
+    }
+
+
+def visible_transcript_coverage_report(workspace: pathlib.Path) -> dict[str, Any]:
+    frames = read_jsonl(workspace / VISIBLE_TRANSCRIPT_LEDGER_REL)
+    telegram_operator = 0
+    telegram_me_anna = 0
+    telegram_sessions: set[str] = set()
+    missing_message_ids = 0
+    telegram_me_anna_delivery_receipts = 0
+    mismatched_channel_frames: list[dict[str, Any]] = []
+    for raw in frames:
+        raw_payload = raw if isinstance(raw, dict) else {}
+        frame = normalize_frame(raw_payload)
+        session_key = coerce_text(frame.get("sessionKey"))
+        raw_channel = coerce_text(raw_payload.get("channel")).lower()
+        channel = raw_channel or coerce_text(frame.get("channel"))
+        speaker = coerce_text(frame.get("speaker"))
+        session_is_telegram = "telegram" in session_key.lower()
+        if channel == "telegram" or session_is_telegram:
+            if session_key:
+                telegram_sessions.add(session_key)
+            if not coerce_text(frame.get("messageId")):
+                missing_message_ids += 1
+        if channel == "telegram" and speaker == "operator":
+            telegram_operator += 1
+        if channel == "telegram" and speaker == "me_anna":
+            telegram_me_anna += 1
+            if coerce_text(frame.get("deliveryMessageId")) or coerce_text(frame.get("messageId")):
+                telegram_me_anna_delivery_receipts += 1
+        if session_is_telegram and raw_channel != "telegram":
+            mismatched_channel_frames.append(
+                {
+                    "frameId": coerce_text(frame.get("frameId")),
+                    "turnId": coerce_text(frame.get("turnId")),
+                    "sessionKey": session_key,
+                    "speaker": speaker,
+                    "channel": raw_channel or "missing",
+                    "resolvedChannel": coerce_text(frame.get("channel")),
+                    "messageId": coerce_text(frame.get("messageId")),
+                    "createdAt": coerce_text(frame.get("createdAt")),
+                }
+            )
+    return {
+        "kind": "visible_transcript_telegram_coverage_report_v1",
+        "available": True,
+        "ledgerPath": str(VISIBLE_TRANSCRIPT_LEDGER_REL),
+        "totalFrameCount": len(frames),
+        "telegramOperatorFrameCount": telegram_operator,
+        "telegramMeAnnaFrameCount": telegram_me_anna,
+        "telegramMeAnnaDeliveryReceiptCount": telegram_me_anna_delivery_receipts,
+        "telegramSessionCount": len(telegram_sessions),
+        "telegramMissingMessageIdCount": missing_message_ids,
+        "telegramMismatchedChannelCount": len(mismatched_channel_frames),
+        "telegramMismatchedChannelFrames": mismatched_channel_frames[:24],
+        "generatedAt": now_iso(),
+    }

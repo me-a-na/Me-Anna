@@ -70,6 +70,7 @@ Shared self-awareness does not widen authority.
   - active self workspace visibility
   - proof coverage
 - On Windows in this repo, WinSW is the default service supervision model. Treat guardian-era code as fallback, residue, or rollback surface unless current evidence proves live ownership.
+- ME-ANNA/OpenClaw live, proof, Telegram, Main, Backvoice, dream/idle/reflection, 11D, semantic judge, turn-understanding, and model-helper paths must default and floor model reasoning/thinking to `xhigh`. Do not use `--thinking low`, `--thinking off`, `--reasoning-effort high`, or weaker tiers for real ME-ANNA proof/live work unless the user explicitly requests a downgrade/protocol test, and disclose that exception.
 - Do not add lexical or prompt-text ownership for semantic meaning.
 - Do not let phrases, token tables, or keyword branches decide semantic family, truth owner, proposal carry, consult ownership, or bound surface ownership.
 - If a clean implementation would require phrase heuristics for semantic meaning or ownership, stop and report the blocker instead of adding them.

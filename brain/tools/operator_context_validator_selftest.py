@@ -62,6 +62,70 @@ def main() -> int:
     require("context_inventory_mismatch_against_base_deck" in subtype_issues, "context inventory mismatch must fail")
     require("operator_context_missing_or_invalid_query_subtype" in subtype_issues, "operator-context subtype must be required")
 
+    surface_alias_ok = validators.validate_main_ctl_decision(
+        {
+            "semanticOwner": "main_ctl",
+            "semanticFamily": "operator_context",
+            "inventoryId": "canonical_self_inventory_live",
+            "contextInventoryId": "current_operator_context_inventory_live",
+            "requiredSurfaceClass": "current_operator_context_truth",
+            "finalAnswerOwnerSurface": "current_operator_context",
+            "controllerTruthQuerySubtype": "operator_relationship_query",
+            "candidateVisibleAnswer": "You are my operator, and I am ME-ANNA.",
+            "answerClaimLedger": [
+                {
+                    "claimId": "relationship",
+                    "claimText": "You are my operator, and I am ME-ANNA.",
+                    "supportingFactIds": ["current_operator_context_inventory:operator_relationship"],
+                    "status": "supported",
+                }
+            ],
+        },
+        {"facts": [], "excludedFacts": [], "unresolvedRequests": []},
+        {"inventoryId": "canonical_self_inventory_live", "contextInventoryId": "current_operator_context_inventory_live"},
+    )
+    require(
+        "operator_context_wrong_required_surface:current_operator_context_truth" not in surface_alias_ok.get("issues", []),
+        "current_operator_context_truth must normalize to current_operator_context before validation",
+    )
+    singular_surface_alias_ok = validators.validate_main_ctl_decision(
+        {
+            "semanticOwner": "main_ctl",
+            "semanticFamily": "operator_context",
+            "inventoryId": "canonical_self_inventory_live",
+            "contextInventoryId": "current_operator_context_inventory_live",
+            "requiredSurfaceClass": "current_operator_truth_surface",
+            "finalAnswerOwnerSurface": "current_operator_context",
+            "controllerTruthQuerySubtype": "operator_relationship_query",
+            "candidateVisibleAnswer": "The current operator relationship is bounded evidence.",
+            "answerClaimLedger": [
+                {
+                    "claimId": "relationship",
+                    "claimText": "The current operator relationship is bounded evidence.",
+                    "supportingFactIds": ["current_operator_context_inventory:operator_relationship"],
+                    "status": "supported",
+                }
+            ],
+        },
+        {
+            "facts": [
+                {
+                    "factId": "current_operator_context_inventory:operator_relationship",
+                    "sourceRole": "controller",
+                    "sourceSurface": "current_operator_context_inventory",
+                    "text": "relationship evidence",
+                }
+            ],
+            "excludedFacts": [],
+            "unresolvedRequests": [],
+        },
+        {"inventoryId": "canonical_self_inventory_live", "contextInventoryId": "current_operator_context_inventory_live"},
+    )
+    require(
+        singular_surface_alias_ok.get("status") == "PASS",
+        "current_operator_truth_surface must normalize to current_operator_context before validation",
+    )
+
     contract = core.enforce_turn_understanding_contract_consistency(
         {
             "available": True,
@@ -87,7 +151,7 @@ def main() -> int:
         core.coerce_text(contract.get("contextInventoryId")) == "current_operator_context_inventory_live",
         "turn understanding normalization must preserve contextInventoryId",
     )
-    active_scoped_reply = core.main_ctl_controller_truth_candidate_reply_only(
+    active_candidate_reply = core.main_ctl_controller_truth_candidate_reply_only(
         {
             "turnUnderstandingContract": {
                 "available": True,
@@ -118,7 +182,42 @@ def main() -> int:
             },
         }
     )
-    require(active_scoped_reply == "Active directive only.", "active directive subtype must render only the active directive slot")
+    require(
+        active_candidate_reply == "Active directive. Pending directive. Runtime policy.",
+        "validated Main/CTL operator-context candidate must win when present",
+    )
+    active_scoped_reply = core.main_ctl_controller_truth_candidate_reply_only(
+        {
+            "turnUnderstandingContract": {
+                "available": True,
+                "turnId": "turn-active-directive-slot-scope",
+                "contractId": "contract-active-directive-slot-scope",
+                "semanticFamily": "operator_context",
+                "frameSource": "main_ctl_shadow_authoritative",
+                "controllerTruthQuerySubtype": "active_operator_directive_query",
+                "answerSeed": {
+                    "requiredSurfaceClass": "current_operator_context",
+                    "requiredSubtype": "active_operator_directive_query",
+                    "candidateVisibleAnswer": "",
+                },
+            },
+            "currentOperatorContextInventory": {
+                "contextInventoryId": "current_operator_context_inventory_live",
+                "directives": {
+                    "activeSummaryCurrent": [
+                        {"currentSummary": "Active directive only."}
+                    ],
+                    "pendingCurrent": [
+                        {"currentSummary": "Pending directive must not leak."}
+                    ],
+                    "runtimePolicySummaryCurrent": [
+                        {"currentSummary": "Runtime policy must not leak."}
+                    ],
+                },
+            },
+        }
+    )
+    require(active_scoped_reply == "Active directive only.", "active directive fallback must render only the active directive slot")
 
     print("PASS operator_context_validator_selftest")
     return 0

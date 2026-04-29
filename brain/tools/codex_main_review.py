@@ -27,7 +27,7 @@ def reasoning_effort_for_requirement_class(review_requirement_class: str) -> str
     normalized = coerce_text(review_requirement_class).lower()
     if normalized in {"operator_facing_boundary_crossing", "meaningful_non_automated"}:
         return "xhigh"
-    return "high"
+    return "xhigh"
 
 
 def parse_args() -> argparse.Namespace:
@@ -129,7 +129,7 @@ def main() -> int:
     resolved_reasoning_effort = (
         reasoning_effort_for_requirement_class(args.review_requirement_class)
         if coerce_text(args.reasoning_effort).lower() == "auto"
-        else coerce_text(args.reasoning_effort) or "high"
+        else "xhigh"
     )
     schema = {
         "type": "object",

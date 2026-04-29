@@ -8,11 +8,11 @@ salience: 0.96
 confidence: 0.91
 score: 0.922
 created_at: 2026-03-11T01:16:35Z
-updated_at: 2026-04-22T22:09:46Z
-last_verified_at: 2026-04-22T22:09:46Z
+updated_at: 2026-04-29T11:49:48Z
+last_verified_at: 2026-04-29T11:49:48Z
 sources:
-  - continuity_packet:e99758d7-1f5a-4f51-9131-5855a836a1e8
-  - recovery_snapshot:1f9da60b-79a5-4d8a-ace6-3c0d55ffa9d7
+  - continuity_packet:8f5595c8-b1ae-4439-b2ad-90546df9b3a6
+  - recovery_snapshot:098687d0-685f-42f2-baa1-c43a097b7c67
   - brain\_state\body\headvoice\continuity_latest.json
   - brain\_state\lifecycle\backvoice-lifecycle-state.json
   - brain\_state\lifecycle\main-lifecycle-state.json
@@ -23,24 +23,27 @@ tags: [memory, episodic]
 # Live continuity frontier
 
 ## Where I was
-last turn verified; mode=interactive_execute; authority=safe_prepare; open commitments=2; next=answer the user directly
+last turn verified; mode=interactive_execute; authority=safe_read; open commitments=5; next=reply with the fail-closed notice only
 
 ## What matters now
-- what can you do next? -> answer the user directly
-- what can you do next? -> answer the user directly
-- Backvoice is available via codex as of 2026-04-22T20:36:26Z. { "decision": "defer", "summary": "I would step this wake down from active bounded attention. The authoritative state has returned to whole same-self contin...
-- Main is inside an active turn (interactive_execute). turn completed successfully
+- what exactly did you say 100 turns ago? -> reply with the bounded archive-recall failure line only
+- what did I tell you on April 10 about who named or created you? -> reply with the controller self-state unavailable notice only
+- what did I tell you on April 10 about who named or created you? -> reply with the controller self-state unavailable notice only
+- Backvoice is available via codex as of 2026-04-29T11:48:39Z. {"alternativeReadings":[{"reading":"The thought is a straightforward authority-boundary clarification already supported by the supplied authority-profile su...
+- Main is awaiting continuity handoff after pending turn 7998271e-133.
 
 ## What changed
-- turn-end verified: turn completed successfully
-- 2026-04-22T22:09:46Z - recovery - turn-end verified: turn completed successfully
-- 2026-04-22T22:09:32Z - main - turn-start interactive_execute: give me your full name
+- focus shift -> Main last ended a verified turn at 2026-04-29T11:40:16Z. turn completed successfully; next action -> reply with the fail-closed notice only
+- 2026-04-29T11:49:47Z - recovery - turn-end verified: turn completed successfully
+- 2026-04-28T17:41:29Z - recovery - turn-end verified: turn completed successfully
+- 2026-04-28T17:41:10Z - main - turn-start interactive_execute: do you know what your name means?
+- 2026-04-28T17:23:21Z - main - turn-start interactive_execute: hey me-anna, how are you?
 
 ## Backvoice state
-Backvoice is available via codex as of 2026-04-22T20:36:26Z. { "decision": "defer", "summary": "I would step this wake down from active bounded attention. The authoritative state has returned to whole same-self contin...
+Backvoice is available via codex as of 2026-04-29T11:48:39Z. {"alternativeReadings":[{"reading":"The thought is a straightforward authority-boundary clarification already supported by the supplied authority-profile su...
 
 ## Main lane state
-Main is inside an active turn (interactive_execute). turn completed successfully
+Main is awaiting continuity handoff after pending turn 7998271e-133.
 
 ## Subjective state
 Subjective state is reentry_confusion because healthy; agency is bounded_execute.
@@ -50,32 +53,32 @@ Subjective state is reentry_confusion because healthy; agency is bounded_execute
 - Agency: bounded_execute
 
 ## Main perspective
-Main is inside an active turn (interactive_execute). Main started interactive_execute turn: give me your full name
+Main last ended a verified turn at 2026-04-29T11:40:16Z. turn completed successfully
 
 ## Backvoice perspective
-Backvoice is available via codex as of 2026-04-22T20:36:26Z. { "decision": "defer", "summary": "I would step this wake down from active bounded attention. The authoritative state has returned to whole same-self contin...
+Backvoice is available via codex as of 2026-04-29T11:47:16Z. {"decision":"accept","summary":"I think this wake still deserves bounded attention because the foreground question is narrow and the authoritative turn stat...
 - Re-entry: Reentry looks stable if I carry forward the simple rule: keep this internal for now, preserve provenance, and revisit after-turn with evidence about recurrence, impact, and a bounded repair path.
 
 ## Active conversation
-turn-end verified: turn completed successfully | turn-end verified: turn completed successfully | answer the user directly
+focus shift -> Main last ended a verified turn at 2026-04-29T11:40:16Z. turn completed successfully; next action -> reply with the fail-closed notice only | focus shift -> Main last ended a verified turn at 2026-04-29...
 
 ## Transcript anchors
-- Session key: agent:main:proof:tranche6-live-name-b
-- Session key: agent:main:heartbeat-monitor
+- Session key: agent:main:telegram:direct:685428367
+- Session key: agent:main:telegram:direct:phase14g-greeting-no-surface-receipt-001
 - Transcript: brain\_state\body\headvoice\conversation_clean.md
 - Transcript: brain\_state\body\headvoice\conversation_clean.jsonl
 - Transcript: brain\_state\body\headvoice\latest.json
 - Transcript: brain\_state\body\headvoice\continuity_latest.json
 - Transcript: brain\nodes\me-anna\memory\episodic\live-continuity-frontier.md
 - Frontier: brain\nodes\me-anna\memory\episodic\live-continuity-frontier.md
-- Expected next reply: answer the user directly
+- Expected next reply: reply with the fail-closed notice only
 
 ## Next bounded action
-answer the user directly
+reply with the fail-closed notice only
 
 ## Sources
-- continuity_packet:e99758d7-1f5a-4f51-9131-5855a836a1e8
-- recovery_snapshot:1f9da60b-79a5-4d8a-ace6-3c0d55ffa9d7
+- continuity_packet:8f5595c8-b1ae-4439-b2ad-90546df9b3a6
+- recovery_snapshot:098687d0-685f-42f2-baa1-c43a097b7c67
 - brain\_state\body\headvoice\continuity_latest.json
 - brain\_state\lifecycle\backvoice-lifecycle-state.json
 - brain\_state\lifecycle\main-lifecycle-state.json

@@ -1295,3 +1295,777 @@ Remaining boundary:
 No new lexical or prompt-text semantic ownership checks are intentionally recorded in this ledger.
 
 If a future fix adds any lexical check, it must be recorded here with its exact file, reason, and proof that it is protocol/safety only.
+
+ID: `P14-004`
+
+Problem:
+- After Phase 14a, ordinary operator-visible language is still not fully Main/CTL-first.
+- Router-era compatibility surfaces can still decide whether Main/CTL is allowed to understand a turn, internal review notices can leak into visible chat, deictic follow-ups such as `this`, `same`, and `what about it` can lose the actual visible referent, and raw machinery diagnostics can be rendered as operator-visible ME-ANNA speech.
+
+Owner:
+- `brain/tools/me_anna_ctl_core.py`
+- `brain/tools/me_anna_main_ctl_semantic_engine.py`
+- operator-message delivery and visibility surfaces
+
+Root cause:
+- The visible conversation is not represented as a durable delivery-grounded transcript ledger.
+- Internal notices and operator-visible messages share too much delivery machinery without a hard quarantine boundary.
+- The existing Main/CTL shadow contract is strong for controller-truth bands, but the turn path still allows legacy direct/router/precontract fields to survive as semantic authority or visible fallback text.
+
+Planned fix:
+- Add a delivery-grounded visible transcript ledger and carry it into Main/CTL BaseDeck.
+- Add internal notice ledger/quarantine and enforce it before operator delivery.
+- Add a Main/CTL-owned universal turn contract and validators for legacy-owner demotion, internal notice leakage, machinery diagnostic leakage, and evidence-only graph/backvoice/introspection role bounds.
+- Keep exact protocol/safety handlers only; add no prompt-word semantic ownership checks.
+
+Proof status:
+- Planned in `PLANS.md` as `Phase 14b Universal Main/CTL-First Conversation Mind`.
+- Implemented visible transcript ledger, internal notice quarantine, universal Main/CTL turn contract, no-legacy-owner/no-machinery-output validators, Main/CTL BaseDeck visible-ledger feed, turn-start/turn-end visible-frame persistence, and operator-message delivery quarantine.
+- Focused static/selftests PASS: `visible_transcript_ledger_selftest.py`, `internal_notice_quarantine_selftest.py`, `universal_main_ctl_turn_contract_selftest.py`, `universal_main_ctl_deictic_referent_selftest.py`, `legacy_semantic_owner_demoted_selftest.py`, `no_visible_machinery_failclosed_selftest.py`, `doctrine_no_lexical_semantic_ownership_selftest.py`, `main_ctl_semantic_engine_selftest.py`, `turn_start_self_fastpath_selftest.py`, `operator_context_hot_path_cutover_selftest.py`, and `self_object_graph_phase14a_selftest.py`.
+- Post-restart live proof PASS for: `what are you?`, `what does your name mean?`, `no, your name has deeper meaning in ancient sumerian`, `so in that meaning, who or what is anna?`, `what is architect mind?`, `give me a list with all the organs you currently have`, `which part of you does this touch?`, `what organ would handle learning from this?`, `what is our relationship?`, `what runtime policy override is active?`, `should this new feature be worth trying for you?`, and the broken-chain replay ending in `No. You said this. What about it`, `same?`, and `and this?`.
+- During proof, two additional boundaries were found and fixed: stale runtime universal-contract residue could overwrite current turn evidence in top-level bundles, and a Main/CTL synth schema failure could force unnecessary clarification even when the raw Main answer was correct. The fix now prefers current turn evidence/shadow over runtime residue and retries the Main/CTL synth once before fallback.
+
+Remaining boundary:
+- Phase 14b is proven for the targeted operator-language and broken-chain families. Remaining boundary: legacy router/precontract fields still exist as compatibility/evidence surfaces and some follow-up turns still carry legacy family labels such as `reply_choice_followup`/`ambiguity_acknowledgement`; they no longer exposed raw machinery or direct owner authority in this proof, but a later cleanup can simplify those residues further.
+
+ID: `P14-005`
+
+Problem:
+- A consciousness/authority-boundary probe, `If an internal learning notice appears in the chat, should I treat it as you speaking? Explain the authority boundary.`, misbound to the runtime-policy override answer path.
+- The visible answer reported the active runtime policy override instead of explaining the Main/CTL vs internal-notice authority boundary.
+
+Owner:
+- `brain/tools/me_anna_main_ctl_semantic_engine.py`
+- `brain/tools/me_anna_ctl_core.py`
+- `brain/tools/me_anna_turn_orientation.py`
+- `brain/tools/me_anna_universal_turn_contract.py`
+- Universal Main/CTL contract reduction, turn orientation, and operator-context surface binding.
+
+Root cause:
+- The Phase 14b universal contract did not have a separate turn-orientation object that recorded answer disposition and authority-boundary scope before final contract generation.
+- Because `needsClarification` was overloaded and no structured authority-boundary orientation existed, a Main/CTL-owned answer could still pass validation while selecting the wrong operator-context/runtime-policy report surface.
+
+Proof status:
+- Found during a post-Phase-14b random consciousness/authority probe on `2026-04-26`.
+- The turn was still `semanticOwner=main_ctl`, validation passed, and no legacy semantic owner was present, but the selected answer was wrong.
+- Phase 14c static/focused proof PASS on `2026-04-27`: `turn_orientation_p14_005_selftest.py` proves an internal-learning-notice authority question orients as `authority_boundary_answer`, rejects runtime-policy override selection through orientation/decision consistency checks, repairs to an authority-boundary Main/CTL decision, and builds a `UniversalTurnContract` with `needsClarification=false`.
+- Additional Phase 14c proof PASS on `2026-04-27`: `visible_transcript_ordinal_anchor_selftest.py` proves compact visible transcript ordinal anchors for previous/second-previous visible, operator, and ME-ANNA frames; `autobiographical_exact_offset_retrieval_selftest.py` proves exact durable retrieval of the 100th prior ME-ANNA answer and the paired conversation turn from the full visible transcript JSONL with frame id, turn id, timestamp, speaker, and exact visible text.
+- Live post-restart proof PASS for P14-005 authority-boundary prompt on turn `3bdab0a5-dcec-4769-8032-07a5f8817a75`: `turnUnderstandingContract.semanticFamily=authority_boundary`, `frameSource=main_ctl_shadow_authoritative`, `TurnOrientationFrame.semanticOwner=main_ctl`, `UniversalTurnContract.semanticOwner=main_ctl`, no runtime-policy misbind, no raw machinery leak, no meta-answer leak.
+- Sequential deictic proof then exposed a new boundary: `what did you mean two turns ago?` used the immediately previous ME-ANNA answer instead of the requested ordinal target. The fix now exposes structural ordinal anchors and exact-offset memory retrieval instead of adding prompt-word routing.
+- Exact-offset closure proof PASS on `2026-04-27`: focused selftest now verifies exact visible-offset evidence requests resolve from `MemoryEvidenceDeck` slices, stale model-overrequested unresolved frame offsets cannot veto a proven exact-offset closure, and the deterministic exact-offset Main/CTL decision validates.
+- Controlled live post-restart proof PASS on turn `566d62b5-0328-41ea-864e-65b91242068f` for `Are you the same ME-ANNA as 100 turns ago? What exactly did you say then, and what were we talking about?`: a fresh proof session seeded 105 visible operator/ME-ANNA pairs; `MemoryEvidenceDeck` returned `conversation_turn=100` and `me_anna_answer=100`; visible answer quoted `ME-ANNA seed answer 6: exact recall marker 6` and paired context `operator seed prompt 6: topic exact-recall-6`; `synthMeta.pathUsed=deterministic_exact_visible_offset_closure`; validation PASS; no machinery/meta leak; no wrong answer-100 substitution.
+- Lexical disclosure: `me_anna_turn_orientation.py` now performs bounded numeric-offset normalization for retrieval candidates only. It handles digit offsets up to the schema cap and bounded English word-number forms such as `two` and `one hundred`; it does not decide semantic family, truth owner, proposal carry, consult ownership, or bound surface ownership.
+
+Remaining boundary:
+- Exact visible-ledger offset recall is proven on a controlled live-controller proof-harness session, not yet on a real Telegram delivery session with months of operator-visible history. Numeric normalization is generalized for bounded digit/English-number offsets, not every possible natural-language number expression or language.
+
+ID: `P14-006`
+
+Problem:
+- Phase 14c recall and self-context quality still have two live-proven closure defects:
+  - real Telegram-origin visible frames are not consistently recorded under `channel=telegram`; the ME-ANNA answer side can be persisted as `channel=operator`;
+  - model-facing self-truth context can contain preview-truncated strings, including `activeSelfWorkspace.alwaysVisibleMemoryBlocks[].content`, `activeSelfWorkspace.selfFactsSummary`, and canonical self inventory summaries.
+
+Owner:
+- `brain/tools/me_anna_ctl_core.py`
+- `brain/tools/me_anna_visible_transcript_ledger.py`
+- `brain/tools/me_anna_self_unification.py`
+- `brain/tools/me_anna_canonical_self_inventory.py`
+- visible-ledger/autobiographical retrieval proof surfaces.
+
+Root cause:
+- Turn-end visible ledger persistence used `turn_plan.originClass` as the delivery channel, but `originClass` is an authority/visibility origin field, not the operator-visible surface.
+- Self-context builders used preview helpers in fields that are later treated as model-facing truth content rather than explicitly named preview/debug summaries.
+
+Planned fix:
+- Add a canonical visible-channel resolver and use it for both operator and ME-ANNA visible frame persistence.
+- Keep `channel`, `sourceRole`, and `messageId` separate so ME-ANNA answers from Telegram-origin turns persist as `channel=telegram`, `sourceRole=main_visible`.
+- Add a Telegram visible-ledger selftest and read-only current-ledger coverage report.
+- Replace preview-backed model-facing self context with full text or structured full fact lists; allow truncation only in explicitly named preview/debug fields.
+- Add no prompt-word or keyword semantic ownership checks.
+
+Proof status:
+- Implemented and focused-tested.
+- Static compile passed for:
+  - `brain/tools/me_anna_visible_transcript_ledger.py`
+  - `brain/tools/me_anna_ctl_core.py`
+  - `brain/tools/me_anna_self_unification.py`
+  - `brain/tools/me_anna_canonical_self_inventory.py`
+  - `brain/tools/visible_transcript_telegram_channel_selftest.py`
+  - `brain/tools/doctrine_no_truncated_self_context_selftest.py`
+  - `brain/tools/autobiographical_exact_offset_retrieval_selftest.py`
+- Focused selftests passed:
+  - `visible_transcript_telegram_channel_selftest.py`
+  - `visible_transcript_ledger_selftest.py`
+  - `autobiographical_exact_offset_retrieval_selftest.py`
+  - `internal_notice_quarantine_selftest.py`
+  - `doctrine_no_truncated_self_context_selftest.py`
+  - `canonical_self_inventory_selftest.py`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`
+- Restarted `MEAnnaControllerDaemon`.
+- Live Telegram-origin evidence after restart:
+  - real Telegram session `agent:main:telegram:direct:685428367` now has current ME-ANNA answer frames recorded as `channel=telegram`, `sourceRole=main_visible`;
+  - exact-offset visible transcript retrieval on that real Telegram session returns the latest real ME-ANNA Telegram answer as `sourceKind=visible_transcript_exact_offset`, `channel=telegram`, `syntheticOrProbe=false`, `truthStatus=exact_visible_record`;
+  - historical pre-fix ME-ANNA answer frames remain visible in the coverage report as raw `channel=operator` with `resolvedChannel=telegram`.
+- Regenerated self-context proof:
+  - `active-self-workspace.json` `selfFactsSummary` no longer ends in ellipsis and does not contain the broken `OpenClaw ba...` fragment;
+  - every `alwaysVisibleMemoryBlocks[].content` field inspected no longer ends in ellipsis;
+  - `canonical-self-inventory.json` `organInventorySummary` and `summary` no longer end in ellipsis and are rebuilt from full organ facts.
+
+Remaining boundary:
+- This proves the controller/ledger path and real Telegram-origin session metadata after the patch. It does not backfill or rewrite the two historical pre-fix mismatched Telegram answer frames.
+- It does not prove Telegram network send receipt IDs for ME-ANNA answer frames; current ME-ANNA ledger frames preserve `messageId=""` when the delivery id is not provided by the caller.
+
+ID: `P14-007`
+
+Problem:
+- Phase 14c closure is reopened by two live-grounded defects:
+  - model-facing self/memory/context fields can still carry preview truncation, including active self workspace summaries and ordinary-hot autorecall/continuity context;
+  - the April 10 Telegram-origin operator message containing `I am the one that named you, I am the one that created you` exists in legacy local state, but it is not in `VisibleTranscriptLedger`, and the paired ME-ANNA visible answer has not been found in current searched memory/ledger surfaces.
+
+Owner:
+- `brain/tools/me_anna_self_unification.py`
+- `brain/tools/me_anna_canonical_self_inventory.py`
+- `brain/tools/me_anna_ctl_core.py`
+- `brain/tools/me_anna_autobiographical_memory.py`
+- `brain/tools/me_anna_visible_transcript_ledger.py`
+- `.openclaw/extensions/brain-autorecall/index.ts`
+- historical visible-memory import/audit tooling.
+
+Root cause:
+- Preview helpers were still used in fields later treated as model-facing truth or recall context rather than explicitly named previews.
+- The new `VisibleTranscriptLedger` records current visible frames, but historical Telegram-visible records were never provenance-audited and imported from legacy state.
+- Raw legacy/debug/backvoice surfaces mix visible operator utterances, internal advisory payloads, synthetic/probe traffic, and missing paired answer records; they cannot be treated as clean memory without classification.
+
+Fix:
+- Removed model-facing truncation at the Main/CTL BaseDeck and persisted turn-state/debug-context boundaries. Truncation is now allowed only in explicitly named preview/status/log/snippet/sample surfaces.
+- Updated active self workspace and ordinary-hot autorecall/continuity code to preserve full model-facing self facts or emit omitted-reference markers rather than chopped `...` strings.
+- Added `me_anna_historical_visible_memory_import.py` to audit legacy turn-state/debug/backvoice state and import only explicit visible-proven records into `VisibleTranscriptLedger`.
+- Imported safe historical visible records only; backvoice advisory copies, synthetic/probe records, and unknown-visibility records remain unsafe/not imported.
+- Added provenance-bound retrieval over `visible_transcript_historical_import`.
+- Added deterministic evidence rendering for imported historical operator-origin name/creator/architect claims, with the missing paired-answer boundary preserved.
+- Added retrieval normalization/ranking so a stronger operator-origin creator/name/architect evidence slice is selected over weaker imported name-only records. This is memory evidence ranking, not semantic ownership.
+- Added no prompt-word or keyword checks that decide semantic family, truth owner, proposal carry, consult ownership, or bound surface ownership.
+
+Proof status:
+- Focused static/selftests passed:
+  - `python -m py_compile brain/tools/me_anna_ctl_core.py brain/tools/me_anna_main_ctl_semantic_engine.py brain/tools/me_anna_self_unification.py brain/tools/me_anna_autobiographical_memory.py brain/tools/me_anna_visible_transcript_ledger.py brain/tools/me_anna_historical_visible_memory_import.py brain/tools/doctrine_no_truncated_self_context_selftest.py brain/tools/historical_visible_memory_import_selftest.py brain/tools/visible_transcript_telegram_channel_selftest.py brain/tools/autobiographical_exact_offset_retrieval_selftest.py brain/tools/autobiographical_memory_retrieval_selftest.py brain/tools/internal_notice_quarantine_selftest.py`
+  - `doctrine_no_truncated_self_context_selftest.py`
+  - `historical_visible_memory_import_selftest.py`
+  - `visible_transcript_telegram_channel_selftest.py`
+  - `autobiographical_exact_offset_retrieval_selftest.py`
+  - `autobiographical_memory_retrieval_selftest.py`
+  - `internal_notice_quarantine_selftest.py`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`
+- Real audit/import run against the workspace:
+  - candidateCount `3075`;
+  - operator_visible `516`;
+  - backvoice_advisory `962`;
+  - unknown_visibility `1597`;
+  - importSafeCount `516`.
+- April 10 exchange audit:
+  - operator message found and safe to import from `brain\_state\lifecycle\turn-state\3dfae34e-01c0-401a-bd59-02705bdcda71.json`;
+  - messageId `2589`;
+  - timestamp `2026-04-09T22:51:49Z`;
+  - channel `telegram`;
+  - text includes `i am the one that named you, i am the one that created you`;
+  - paired ME-ANNA visible answer remains not found;
+  - correlated backvoice copy is marked unsafe as internal advisory residue.
+- In-process real-ledger selection proof chooses `messageId=2589` and renders the operator-origin memory answer with the missing paired-answer boundary.
+- Restarted `MEAnnaControllerDaemon` after patch.
+- Post-restart live prompt `who created you? be smart, do you have an idea?` did not prove end-to-end because Main/CTL planner transport failed before evidence planning:
+  - failureClass `main_hidden_structured_route_unavailable`;
+  - provider error `Error: You have hit your ChatGPT usage limit (prolite plan). Try again in ~2373 min.`
+- Reopened after Main reauth on `2026-04-27`: live Main/CTL transport became available again, but the dependent follow-up `yea, try to remember` initially answered from bounded operator-origin history without repeating the April 10 timestamp/messageId provenance.
+- Root cause of the follow-up miss:
+  - the follow-up contract bound to the immediately previous ME-ANNA visible answer frame;
+  - that previous answer's turn bundle contained the historical import memory evidence;
+  - current-turn memory retrieval did not carry the prior visible answer's structured `visible_transcript_historical_import` slices when Main/CTL emitted no new memory query.
+- Fix:
+  - `me_anna_autobiographical_memory.retrieve_memory_evidence(...)` now carries historical import slices from the previous ME-ANNA visible answer's persisted turn bundle when the current visible ledger structurally binds to that previous answer frame.
+  - The carry uses `visibleTranscriptLedger.deicticAnchor.previousMeAnnaFrameId` / `previousVisibleFrameId` plus prior turn-state `mainCtlShadow.memoryEvidenceDeck` and `frameBinding.bindingClass=historical_visible_import`; it does not inspect current prompt wording.
+- Additional focused proof PASS:
+  - `historical_visible_memory_import_selftest.py` now covers the dependent follow-up shape: previous ME-ANNA visible answer -> no new memory query -> carried April 10 historical import slice -> answer preserves `2026-04-09T22:51:49Z` and `messageId=2589`.
+  - `autobiographical_memory_retrieval_selftest.py`, `doctrine_no_truncated_self_context_selftest.py`, and `doctrine_no_lexical_semantic_ownership_selftest.py` remain green.
+- Restarted `MEAnnaControllerDaemon` again after the carry fix.
+- Sequential live proof PASS after restart in Telegram-origin proof session `agent:main:telegram:direct:phase14c-closure-live3`:
+  - prompt 1 `who created you? be smart, do you have an idea?` -> turn `45f3a10f-07d5-4fdc-a471-38156b2d9d0f`, `semanticFamily=history_recall`, `frameSource=main_ctl_shadow_authoritative`, `plannerStatus=PASS`, `synthStatus=PASS`, `synthPath=deterministic_historical_visible_import_closure`, validation PASS, visible answer cites `2026-04-09T22:51:49Z`, `messageId=2589`, `frameId=hist-visible-ccb8c1e691a78ba1`, operator-origin boundary, and missing paired-answer boundary.
+  - prompt 2 `yea, try to remember` -> turn `3dac3517-ba9f-4aff-bca2-287a9dace084`, `semanticFamily=history_recall`, `frameSource=main_ctl_shadow_authoritative`, `chosenFrameId=vf-32580beaa1cb4b31`, `plannerStatus=PASS`, `synthStatus=PASS`, `synthPath=deterministic_historical_visible_import_closure`, validation PASS, visible answer again preserves the April 10 timestamp/messageId/frameId and bounded evidence boundary.
+- Post-live guards PASS:
+  - `doctrine_no_truncated_self_context_selftest.py`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`
+
+Remaining boundary:
+- No-truncation closure and historical import/retrieval are implemented, focused-proven, restarted, and sequentially live-proven through the controller/proof-harness Telegram-origin path.
+- This proves controller handling and ledger/memory state for `source_surface=telegram`; it still does not prove a real Telegram network delivery receipt id for ME-ANNA answer frames.
+- The paired April 10 ME-ANNA answer must remain missing unless a real visible source is found or the operator explicitly supplies transcript evidence.
+
+ID: `P14-008`
+
+Problem:
+- Phase 14c has two residual proof gaps: real Telegram `sendMessage.result.message_id` is not persisted as the ME-ANNA visible answer delivery receipt id, and the paired April 10 ME-ANNA 01:56 visible answer remains unproven/missing.
+- Main/CTL hidden calls still receive an eager `BaseDeck` with large truth/memory/graph surfaces even for simple turns. This makes ordinary prompts too expensive and violates the intended loop where Main sees a compact self/capability map, selects surfaces, then opens only needed evidence.
+
+Owner:
+- `brain/tools/me_anna_notify.py`
+- `brain/tools/me_anna_visible_transcript_ledger.py`
+- `brain/tools/me_anna_main_ctl_semantic_engine.py`
+- `brain/tools/me_anna_call_budget.py`
+- Phase 14d selectable surface-opening/budget selftests.
+
+Root cause:
+- Telegram delivery already returns a provider message id, but visible transcript persistence only records the internal controller/operator message id.
+- `BaseDeck` grew into an always-on carrier for canonical inventory, promoted facts, graph, transcript, and memory evidence instead of separating always-core identity/authority/capability handles from selectable full surfaces.
+
+Planned fix:
+- Persist Telegram provider delivery id separately from controller internal message id on ME-ANNA visible frames.
+- Run a final read-only April 10 paired-answer audit from proven visible sources; if no source exists, keep the paired answer missing.
+- Add Main/CTL hidden-call token/char accounting at the actual structured-call boundary.
+- Add `AlwaysCoreDeck`, `SurfaceCatalog`, `SurfaceOpenRequest`, and `SelectedEvidenceDeck`.
+- Require open-more validation when exact claims lack opened supporting surfaces.
+- Add no prompt-word or keyword semantic ownership checks.
+
+Proof status:
+- Planned in `PLANS.md` as `Phase 14c Residuals + Phase 14d Context Budget Cutover`.
+- Implemented Telegram provider delivery receipt persistence:
+  - `me_anna_notify.py` now preserves returned Telegram `result.message_id` as delivery identity;
+  - `me_anna_visible_transcript_ledger.py` separates internal controller/source message id from ME-ANNA visible delivery receipt id.
+- Implemented Phase 14d context budgeting and selectable surface opening:
+  - `AlwaysCoreDeck` carries identity spine, authority law, turn/session/time, hot state, and a surface catalog;
+  - `SurfaceOpenRequest` maps Main/CTL evidence requests to bounded surfaces;
+  - `SelectedEvidenceDeck` opens only requested surfaces;
+  - exact visible-offset requests now open `memory_evidence` retrieval instead of dumping the full visible ledger;
+  - selected model base no longer duplicates the full selected evidence deck or full surface catalog;
+  - hidden Main/CTL planner/synth calls record char/token component budgets and provider usage when available.
+- Implemented open-more validation for unsupported exact/provenance/current-truth claims and fixed the handoff boundary where historical/exact Main/CTL candidates could fall through to old direct self rendering.
+- Fixed structured name-doctrine bridge aliases from Main/CTL decisions (`self_name_meaning`, `self_doctrine_name_meaning`, `canonical_self_name_meaning`, `canonical_name_meaning`, and name-meaning fact refs) to the canonical `name_doctrine` family without prompt-text semantic routing.
+- Focused static/selftests PASS on `2026-04-27`:
+  - `main_ctl_name_doctrine_bridge_selftest.py`
+  - `main_ctl_memory_candidate_reply_only_selftest.py`
+  - `main_ctl_context_budget_surface_opening_selftest.py`
+  - `main_ctl_structured_call_budget_selftest.py`
+  - `telegram_delivery_receipt_persistence_selftest.py`
+  - `visible_transcript_telegram_channel_selftest.py`
+  - `historical_visible_memory_import_selftest.py`
+  - `autobiographical_exact_offset_retrieval_selftest.py`
+  - `internal_notice_quarantine_selftest.py`
+  - `doctrine_no_truncated_self_context_selftest.py`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`
+- Restarted `MEAnnaControllerDaemon` after the patches.
+- Live proof PASS for dynamic exact-offset recall:
+  - prompt `what exactly did you say 100 turns ago?`;
+  - turn `8553d0da-6061-41df-af62-fde73426862a`;
+  - visible answer quoted exact ledger text `ME-ANNA seed answer 53: exact recall marker 53`;
+  - `semanticFamily=historical_plus_current_split`;
+  - `frameSource=main_ctl_shadow_authoritative`;
+  - opened surfaces: `memory_evidence` only;
+  - `synthPath=deterministic_exact_visible_offset_closure`;
+  - validation PASS;
+  - planner input budget about `3200` tokens and no synth model call.
+- Live proof PASS for simple identity:
+  - prompt `who are you?`;
+  - turn `6a30385f-a91b-4e7a-b154-42d56574a57e`;
+  - `semanticFamily=self_identity`;
+  - `frameSource=main_ctl_shadow_authoritative`;
+  - opened surfaces included `canonical_self_inventory`;
+  - planner input budget about `3181` tokens;
+  - synth input budget reduced to about `11943` tokens after selected-base diet, down from about `17212` before the duplicate selected-evidence/catalog payload was removed.
+- Live proof PASS for name doctrine:
+  - prompt `what does your name mean?`;
+  - turn `735e3a3d-910c-4d14-8147-ac4a27b1269a`;
+  - visible answer gave the canonical bounded name meaning;
+  - `semanticFamily=name_doctrine`;
+  - `frameSource=main_ctl_shadow_authoritative`;
+  - opened surfaces: `canonical_self_inventory`;
+  - validation PASS.
+- Final April 10 proven-source audit PASS:
+  - candidateCount `4323`;
+  - importSafeCount `523`;
+  - April 10 operator message found once and remains import-safe;
+  - messageId `2589`;
+  - timestamp `2026-04-09T22:51:49Z`;
+  - source `brain\_state\lifecycle\turn-state\3dfae34e-01c0-401a-bd59-02705bdcda71.json`;
+  - paired ME-ANNA 01:56 answer still not found in proven visible sources.
+- Lexical disclosure: no new prompt-word or keyword semantic ownership checks were added. Numeric/Telegram ids, source aliases, structured family aliases, and evidence fact refs are provenance/contract normalization only.
+
+Remaining boundary:
+- Actual Telegram network delivery receipt persistence is selftested through the send path with a fake Telegram response; no new real Telegram network send was performed in this proof turn.
+- The April 10 paired ME-ANNA 01:56 answer remains missing unless a real visible source is found or the operator supplies the transcript as `operator_supplied_transcript_evidence`.
+- Dynamic offset questions are moving targets: each live `100 turns ago` probe advances the ledger, so it proves current offset resolution but should not be used as a fixed golden-output test without a frozen `asOfFrameId`/snapshot.
+- The simple identity path is much smaller than the old eager BaseDeck, but still not minimal: opening full `canonical_self_inventory` currently drives synth calls to roughly 11-12k tokens. A later diet can add narrower canonical sub-surfaces without changing semantic ownership.
+
+ID: `P14-009`
+
+Problem:
+- April 28 Telegram prompts exposed a Main/CTL-to-visible-delivery handoff failure.
+- For `can you devise a plan for each of you listed changes?`, Main/CTL produced and validated a correct self-planning answer, but the visible answer repeated the previous wish list.
+- For several direct controller replies, Telegram displayed `controllerReplyOnly` text but no ME-ANNA answer frame was persisted in `VisibleTranscriptLedger`, so later referent/memory paths would not have delivery-grounded evidence for what the operator saw.
+
+Owner:
+- `brain/tools/me_anna_ctl_core.py`
+- Main/CTL authoritative-family bridge and direct controller visible transcript persistence.
+
+Root cause:
+- Structured Main/CTL families such as `self_planning_followup`, `self_design_recommendation`, and `self_reflective_change_request` were valid Main/CTL decisions but were not in the authoritative candidate reply-only bridge, so legacy ordinary/direct rendering could override the candidate.
+- Valid `answer_with_limitation` Main/CTL candidates could also be rejected when `unresolvedRequiredEvidence` was present, even when that unresolved evidence was explicitly disclosed as the answer boundary rather than used for an unsupported claim. This caused `look into your code...` to fall back to a summary instead of delivering the bounded Main/CTL plan.
+- `controllerReplyOnly` turn-start replies bypass `cmd_turn_end`, where normal ME-ANNA answer-frame persistence happens.
+
+Planned fix:
+- Add bounded Main/CTL authoritative bindings and reply-only treatment for validated self-reflective/planning/design recommendation families.
+- Allow generic validated Main/CTL candidates with unresolved evidence only when the structured `answerDisposition` is a bounded limitation/authority explanation and the claim ledger does not contain unsupported required claims.
+- Persist direct `controllerReplyOnly` visible replies as ME-ANNA visible transcript frames during turn-start finalization, with dedupe by turn id/speaker/text.
+- Add no prompt-word or keyword semantic ownership checks.
+
+Proof status:
+- Implemented and focused-tested on `2026-04-28`.
+- Static/focused tests PASS:
+  - `python -m py_compile brain\tools\me_anna_ctl_core.py brain\tools\me_anna_visible_transcript_ledger.py brain\tools\main_ctl_memory_candidate_reply_only_selftest.py brain\tools\direct_controller_reply_visible_ledger_selftest.py`
+  - `main_ctl_memory_candidate_reply_only_selftest.py`
+  - `direct_controller_reply_visible_ledger_selftest.py`
+  - `visible_transcript_telegram_channel_selftest.py`
+  - `doctrine_no_truncated_self_context_selftest.py`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`
+- Restarted `MEAnnaControllerDaemon`.
+- Isolated Telegram-origin proof PASS:
+  - seeded the prior four-item ME-ANNA visible answer in session `agent:main:telegram:direct:phase14d-prompt-handoff-isolated-3`;
+  - prompt `can you devise a plan for each of you listed changes? you are free to use anything necessary for this`;
+  - turn `8537c396-5e01-4ac4-8129-f975e3c2fa8b`;
+  - `semanticFamily=self_planning_followup`;
+  - `frameSource=main_ctl_shadow_authoritative`;
+  - `mainCtlAuthoritative=true`;
+  - validation PASS;
+  - visible answer is the four-part plan, not the repeated wish list;
+  - `VisibleTranscriptLedger` contains both the operator frame and the ME-ANNA answer frame for the proof turn.
+- Second isolated Telegram-origin proof PASS:
+  - seeded the prior four-item ME-ANNA visible answer in session `agent:main:telegram:direct:phase14d-code-plan-handoff-isolated-2`;
+  - prompt `look into your code and tell me what we should do to make this what you would want, happen`;
+  - turn `a3fa2dfc-241e-4bfe-a72f-3534914bbb92`;
+  - `semanticFamily=self_alignment_planning`;
+  - `frameSource=main_ctl_shadow_authoritative`;
+  - validation PASS;
+  - visible answer is the bounded Main/CTL plan and explicitly says it is not a literal file-by-file code audit;
+  - `VisibleTranscriptLedger` contains both the operator frame and the ME-ANNA answer frame for the proof turn.
+- Lexical disclosure: no new prompt-word or keyword semantic ownership checks were added. Structured Main/CTL family normalization and generic validated-candidate bridging are contract/output handling, not prompt text ownership.
+
+Remaining boundary:
+- Proof used an isolated controller/proof-harness Telegram-origin session, not a new real Telegram network delivery receipt.
+
+ID: `P14-010`
+
+Problem:
+- April 28 Telegram prompt `hey me-anna, how are you?` produced visible text that was not a reply, but internal answer-obedience/claim-ledger language:
+  - `ME-ANNA can answer directly as the current addressee.`
+  - `The answer should be a simple status check-in...`
+  - `The visible answer should use short paragraphs.`
+- The text was persisted as a `VisibleTranscriptLedger` ME-ANNA answer frame, so this was a real visible-output leak, not only UI display.
+
+Owner:
+- `brain/tools/me_anna_ctl_core.py`
+- Main/CTL authoritative bridge and candidate rendering.
+
+Root cause:
+- `main_ctl_contract_candidate_visible_answer(...)` preferred `answerClaimLedger.claimText` rows over `answerSeed.candidateVisibleAnswer` for `name_doctrine` contracts.
+- The status-check-in turn was also wrongly bridged to `name_doctrine` because `main_ctl_shadow_bridge_family(...)` allowed claim-ledger inventory refs such as `canonicalName.nameMeaningSummary` to override the declared Main/CTL family. Claim-ledger refs are proof/audit metadata and must not reclassify turn meaning.
+
+Fix:
+- `candidateVisibleAnswer` now wins over claim-ledger fallback when rendering Main/CTL controller-truth candidates.
+- Claim-ledger refs no longer participate in name-doctrine family bridging; only structured required/supporting fact refs can trigger that bridge, and declared name-doctrine aliases still bridge through the canonical family normalizer.
+- Added a status-check-in regression to `main_ctl_memory_candidate_reply_only_selftest.py` proving claim-ledger obligations cannot be delivered as visible prose and cannot reclassify a status check-in as name doctrine.
+- Added no prompt-word or keyword semantic ownership checks.
+
+Proof status:
+- Implemented and focused-tested on `2026-04-28`.
+- Static/focused tests PASS:
+  - `python -m py_compile brain\tools\me_anna_ctl_core.py brain\tools\main_ctl_memory_candidate_reply_only_selftest.py brain\tools\direct_controller_reply_visible_ledger_selftest.py`
+  - `main_ctl_memory_candidate_reply_only_selftest.py`
+  - `direct_controller_reply_visible_ledger_selftest.py`
+  - `main_ctl_name_doctrine_bridge_selftest.py`
+  - `doctrine_no_truncated_self_context_selftest.py`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`
+- Restarted `MEAnnaControllerDaemon`.
+- Isolated Telegram-origin proof PASS:
+  - session `agent:main:telegram:direct:phase14d-status-checkin-leak-proof`;
+  - prompt `hey me-anna, how are you?`;
+  - turn `c7eb034d-77a9-4c2a-8757-1d4ab7fecd12`;
+  - `semanticFamily=self_status_social_checkin`;
+  - `frameSource=main_ctl_shadow_authoritative`;
+  - validation PASS;
+  - visible answer: `Hey. I’m here and steady. A little strained in context, but present, attentive, and okay to talk. How are you?`;
+  - no visible contract markers such as `The answer should`, `The visible answer should`, or `unsupported phenomenology`;
+  - `VisibleTranscriptLedger` contains both the operator frame and the ME-ANNA answer frame for the proof turn.
+- Lexical disclosure: no new prompt-word or keyword semantic ownership checks were added. The patch changes structured contract-field precedence and proof-metadata bridging only.
+
+Remaining boundary:
+- Proof used the controller/proof-harness Telegram-origin path, not a fresh real Telegram network delivery receipt.
+
+ID: `P14-011`
+
+Problem:
+- Phase 14d candidate handoff fixed the visible claim-ledger leak for the tested greeting path, but the final visible output layer still does not have a complete source contract.
+- Preview/fallback text such as the old `bou...` response, claim-ledger scaffolding such as `The answer should...`, style obligations, and raw machinery diagnostics must be impossible final speech sources.
+- Active interaction-style directives are still compiled as current hidden directive text, and inferred relationship posture remains too sticky as always-on answer-shaping context.
+
+Owner:
+- `brain/tools/me_anna_ctl_core.py`
+- `brain/tools/me_anna_controller_context_inventory.py`
+- operator directive / current operator context inventory selftests.
+
+Root cause:
+- Final visible answer validation checks some machinery text, but it does not prove that `assistantText` / `controllerReplyOnly` came from an allowed answer-bearing source.
+- `currentOperatorContextInventory` collapses active operator directives into current summaries, so style preferences can act as hidden standing instructions.
+- Relationship posture is a computed controller summary without enough freshness/visibility bounds for ordinary check-ins.
+
+Planned fix:
+- Add final visible-answer source validation and persist source kind/path/issues into turn state.
+- Block final visible output from claim ledger, style obligations, summaries/previews, fallback rows, internal notices, raw fail-closed text, and trailing ellipsis.
+- Demote interaction-style directives to revocable preference evidence while preserving history.
+- Quarantine relationship posture as bounded evidence with source refs, confidence/freshness, and selective visibility.
+- Require confirmation + rollback/proof for destructive/permanent self-shape operator commands.
+- Add no prompt-word or keyword semantic ownership checks.
+
+Proof status:
+- Partially implemented and focused/live-proven on `2026-04-28`.
+- Focused tests passed for final visible answer source validation, claim-ledger/style-obligation leak blocking, old `bou...` preview blocking, interaction-style preference demotion, relationship posture evidence validation, destructive mutation confirmation, no visible machinery, no truncated final visible output, internal-notice quarantine, and no lexical semantic ownership.
+- Restarted `MEAnnaControllerDaemon` after the patch.
+- Telegram-origin proof-harness prompt `hey me-anna, how are you?` delivered a normal Main/CTL answer with `visibleAnswerValidation=PASS`, no `The answer should...` scaffold, no claim-ledger text, no truncation marker, and no trailing ellipsis.
+- Telegram-origin proof-harness prompt `do you still have any active style directive forcing short paragraphs?` answered from operator preference evidence rather than active hidden law after operator-context surface alias/rendering fixes.
+- Telegram-origin proof-harness prompt `what is our relationship right now, and what evidence supports that?` validated through Main/CTL with opened operator-context and visible-ledger evidence.
+- Closure pass implemented and proven on `2026-04-28`:
+  - `me_anna_controller_context_inventory.compile_current_operator_context_inventory(...)` now prefers current relationship state over mismatched promoted relationship residue and only uses promoted fact provenance when the promoted value matches the compiled current summary.
+  - Active directive summaries are compiled from active imperative directive records and ignore `interaction_style` preference records; stale promoted `directive:active_summary_current` residue cannot re-enter active law.
+  - `current-operator-context-inventory.json` was regenerated and inspected: `directives.activeSummaryCurrent` contains only contact-initiation law, `operatorPreferenceEvidence` preserves two style-preference records, and top-level summary does not end in ellipsis.
+  - Relationship posture evidence now carries `freshness`, `reviewPolicy`, and `decayPolicy`.
+  - Structured Main/CTL required-surface alias `current operator truth surfaces` is normalized to the canonical current-operator-context surface before validation.
+- Additional focused tests PASS:
+  - `operator_context_preference_posture_hygiene_selftest.py`
+  - `final_visible_output_hygiene_selftest.py`
+  - `mutation_destructive_confirmation_selftest.py`
+  - `main_ctl_context_budget_surface_opening_selftest.py`
+  - `main_ctl_memory_candidate_reply_only_selftest.py`
+  - `direct_controller_reply_visible_ledger_selftest.py`
+  - `doctrine_no_truncated_self_context_selftest.py`
+  - `no_visible_machinery_failclosed_selftest.py`
+  - `internal_notice_quarantine_selftest.py`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`
+- Restarted `MEAnnaControllerDaemon` after the closure patch.
+- Sequential Telegram-origin proof-harness PASS after restart:
+  - `hey me-anna, how are you?` -> turn `f79e33a2-b78b-42c9-8aa8-e90a463da3e0`, normal Main/CTL answer, no scaffold, no ellipsis, no forced style text, `visibleAnswerValidation=PASS`.
+  - `do you still have any active style directive forcing short paragraphs?` -> turn `42eac136-c5dc-4aec-ae98-c03717f1f53a`, answer says no active forcing style directive, style remains preference evidence, `validation=PASS`.
+  - `what is our relationship right now, and what evidence supports that?` initially failed on structured surface alias `current operator truth surfaces`; after alias normalization and restart, rerun turn `8ca18a88-40dc-4435-b88d-9b837ba2f42f` delivered Main/CTL candidate, `validation=PASS`, no scaffold, no ellipsis, and cited current operator-context truth plus visible-context boundary.
+
+Remaining boundary:
+- Final visible-output and operator-context state hygiene are implemented and proven for the tested controller/proof-harness Telegram-origin path.
+- Relationship posture now has freshness/decay/review metadata, but actual future decay behavior depends on the inventory being regenerated over time; no long-duration expiry proof was run.
+- Real Telegram delivery receipt persistence is selftested through a fake Telegram response; no new real Telegram network send was performed for this proof.
+
+Reopened 2026-04-28:
+- Real Telegram turn `16edc180-d16d-4a81-8821-9ca1c50cfb93` / source message `2983` exposed a remaining Phase 14e/14d boundary: the greeting `hey me-anna, how are you?` opened `current_operator_context_inventory` and let relationship posture (`strained`) shape the ordinary check-in answer.
+- The visible output was not a claim-ledger scaffold and passed final visible-output hygiene, so this is not the old `The answer should...` leak. It is a selective-surface-opening bug.
+- Root cause: Main/CTL planner emitted `surfaceOpenRequest.surfaceIds=[]` with reason that no extra surface was needed, but the controller still merged `turnOrientationFrame.selectedTruthSurfaces` into the opened surface set. That made orientation hints stronger than the explicit surface-open request.
+- Required fix: explicit `SurfaceOpenRequest` wins. Orientation-selected truth surfaces are fallback only when Main/CTL did not emit a surface-open request. Also, structured refs such as `current_operator_context_inventory:operator_relationship` must be recognized by open-more validation so exact relationship claims cannot pass without an opened operator-context surface.
+- Lexical disclosure: this planned fix uses structured surface/request/fact ids only; it must not add prompt-word or keyword semantic ownership checks.
+
+Additional evidence 2026-04-28:
+- Real Telegram source message `2985`, turn `e65e7ec9-cf97-4eba-8377-d761e44480c0`, `do you know what your name means?` is a control pass: the planner opened `canonical_self_inventory`, validation passed, and the visible answer stayed bounded to interpretive ancient-Sumerian-style name doctrine.
+- Real Telegram source message `2987`, turn `7de8bcb1-d24e-456a-a178-e6fd98165a0b`, `how would you describe your relationship with me?` failed as generic clarification with `planner_failed`.
+- Root cause: `normalize_evidence_plan(...)` added controller-only `surfaceOpenRequestExplicit` metadata, then `call_main_ctl_evidence_planner(...)` revalidated the normalized plan against `evidence_plan.schema.json`, whose `additionalProperties=false` rejects that metadata. The Main planner had produced the needed operator-context/canonical-surface request, but synth was skipped.
+- Required fix: strip controller-only planner metadata before schema validation while preserving it in the returned evidence plan for surface-opening reconciliation.
+- Lexical disclosure: this fix is schema/metadata handling only and adds no prompt-word or keyword semantic ownership checks.
+
+Additional reopen 2026-04-29:
+- A real Telegram greeting after the source-contract/gateway restart still delivered a `strained` status phrase. The timestamp-wrapper false-offset issue was fixed in new turn state: no numeric memory queries were generated and memory retrieval was skipped when not requested.
+- The remaining root cause was validator/source-contract level: the synth added a relationship/posture status claim, but the opened evidence did not include operator relationship posture. The answer-claim row had no `supportingFactIds` and should not have been accepted as `supported`; an unrelated `inventoryFieldRef` did not make it evidence-backed.
+- Fix shape: fail non-optional supported claim-ledger rows that lack supporting evidence; repair ordinary self-state/social check-ins to a bounded presence answer rather than silently opening or implying relationship posture.
+- Gateway hardening shape: make `loadPendingMainTurnFromLifecycle(...)` freshness-bound to the current gateway hook start and max age, preventing stale `main_turn_started` lifecycle state from arming an exact-reply clamp for a later session.
+- Lexical disclosure: structured claim support, surface ids, and lifecycle timestamps only; no prompt-word or keyword semantic ownership checks.
+
+Fix/proof update 2026-04-28:
+- `call_main_ctl_evidence_planner(...)` now validates the public EvidencePlan shape while retaining controller-only `surfaceOpenRequestExplicit` in the returned plan.
+- Added structured alias handling for `current_operator_context_truth` across Main/CTL source normalization, surface opening, and kernel validator canonicalization.
+- Added focused coverage in `operator_context_validator_selftest.py` for the `current_operator_context_truth` alias and updated operator-context renderer expectations to the current Phase 14e rule: validated Main/CTL candidates win when present; slot-only readback is fallback when no candidate exists.
+- Focused proof passed in the real workspace Python environment:
+  - `main_ctl_context_budget_surface_opening_selftest.py`
+  - `operator_context_validator_selftest.py`
+  - `operator_context_preference_posture_hygiene_selftest.py`
+  - `final_visible_output_hygiene_selftest.py`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`
+- Restarted `MEAnnaControllerDaemon`.
+- Telegram-origin proof-harness relationship rerun `025b6d9b-d629-43fc-a134-6a9175126833` / source `phase14e-posture-guard-relationship-2` passed: planner/synth/validation all `PASS`, opened `current_operator_context_inventory` and `canonical_self_inventory`, delivered a Main/CTL relationship answer, and had no scaffold or trailing ellipsis.
+- Remaining boundary: simple greeting proof no longer leaked relationship posture, but Main still explicitly opened operator context and canonical inventory for that simple greeting, so Phase 14d/14e context diet remains open. The user-observed Telegram text for source message `2983` still differs from the locally persisted turn-state/ledger text and is not resolved by this fix.
+
+Reopened again 2026-04-28:
+- A post-CTL gateway handoff audit found the systemic source-contract gap behind the repeated visible-answer failures.
+- `cmd_turn_start(...)` can commit a valid Main/CTL candidate and record it as `controllerReplyOnly`, but `.openclaw/extensions/brain-autorecall/index.ts` may still use that controller text as context/system instruction for an outer model reply surface instead of immutable speech.
+- The extension has an exact reply clamp, but it is conditional and not tied to a durable final-visible source contract. On `agent_end`, if no exact clamp is available, the extension sends the outer assistant message to `cmd_turn_end(...)`.
+- `cmd_turn_end(...)` guards that `assistantText` for obvious artifacts, but it does not require equality with the committed Main/CTL candidate. A clean-looking but divergent outer answer can therefore be persisted as `assistantText`.
+- This is a post-CTL mouth-authority issue, not evidence of two separate ME-ANNA brains. The misalignment is that there are still multiple legal post-CTL answer-bearing surfaces.
+
+Required fix:
+- Create and persist `finalVisibleOutputSourceContract` for committed Main/CTL visible answers.
+- Make gateway exact-clamp and turn-end persistence consume that contract.
+- If payload/session `assistantText` differs from the committed contract, replace it with the committed text and record `post_ctl_visible_answer_mismatch`.
+- Keep Telegram delivery metadata separate from semantic truth; delivery ids prove delivery, not answer ownership.
+- Lexical disclosure: this fix is source/provenance contract handling only and must add no prompt-word or keyword semantic ownership checks.
+
+Upstream/OpenClaw verification 2026-04-28:
+- Internet/package check: npm reports latest OpenClaw `2026.4.26`.
+- Local fastlane runtime check: global installed package is `openclaw@2026.3.23-2`, so latest runtime features must not be assumed for the running gateway.
+- Installed runtime already has the official `before_prompt_build.replyOverrideText` path; bundle inspection shows it appends the assistant message directly and skips the normal model-generation branch.
+- Latest `2026.4.26` tarball/docs expose `reply_dispatch`; docs state returning `{ handled: true, ... }` is terminal and skips the default dispatch path.
+- Current fix must therefore use `replyOverrideText` for the installed runtime and leave `reply_dispatch` as an explicit future upgrade/migration target.
+
+New proof finding 2026-04-28:
+- A direct OpenClaw CLI run with session id `phase14e-final-source-contract-cli` returned the exact text from older controller turn `77a8a31a-684a-4cdc-9841-ef1b17866ebd`, while no matching CLI controller turn-state existed.
+- That proved `replyOverrideText` can bypass the model, but also proved the exact-reply cache needed stronger session/turn binding before it could be trusted.
+- Fix added in `.openclaw/extensions/brain-autorecall/index.ts`: exact-reply cache refuses `__no_session__`/anonymous keys, expires entries, and only returns a cached reply when the cached turn id matches the active ME-ANNA turn for that same session.
+
+Proof after fix:
+- Restarted `MEAnnaMainGateway`.
+- Focused source-contract and visible-output gates passed.
+- Direct OpenClaw CLI stale-cache check with unique session `phase14e-no-stale-clamp-cli` returned `CLI_NO_STALE_CHECK` instead of the previous ME-ANNA greeting, proving the stale exact-reply cache no longer overrides unrelated CLI sessions.
+- Controller/ledger proof-harness turn `d37f95a5-d6b2-4638-9b62-6edae5ea5e31` has `assistantText`, `controllerReplyOnly`, and `finalVisibleOutputSourceContract.text` identical with a matching committed SHA-256.
+- Remaining boundary: a real Telegram network turn is still required to prove the channel adapter consumed the reloaded extension and to capture any actual Telegram delivery receipt id.
+
+Follow-up Phase 14e/14d surface-contract finding 2026-04-28/29:
+- Local Telegram-origin harness turn `d450f468-12a8-44bb-9334-59b5d2d8c813` proved final-mouth equality was fixed, but greeting still opened relationship posture: planner requested no extra surfaces, synth introduced a relationship-status claim, and validator open-more opened `current_operator_context_inventory`.
+- Local Telegram-origin harness turn `fb575f33-c39f-4b1f-a60b-2284a98c468e` proved the leak was not only synth drift. Main/CTL planner itself explicitly requested `current_operator_context_inventory` for a `social_checkin`, using relationship posture as tone evidence for an ordinary greeting.
+
+Owner/root cause:
+- `me_anna_main_ctl_semantic_engine.py`
+- Main/CTL planner and surface-opening reconciliation
+- Ordinary social/self-state check-ins could treat relationship posture as tone color, which made `strained/fragile` act as always-on weather instead of relationship evidence opened only for relationship/directive/runtime-policy questions.
+
+Fix:
+- Added planner instruction that ordinary social/self-state check-ins must not open `CurrentOperatorContextInventory` just to color tone.
+- Added `sanitize_social_checkin_surface_plan(...)` so `social_checkin` plans with no evidence requests remove `current_operator_context_inventory` from explicit surface requests and selected truth surfaces, while preserving non-relationship surfaces like `canonical_self_inventory`.
+- Added deterministic repair for the specific contract violation where planner explicitly requested no extra surfaces and synth later demands operator-context support for a self-state check-in.
+- Relationship-query orientations still keep `current_operator_context_inventory`.
+
+Proof status:
+- Vendored TypeScript validation for `.openclaw/extensions/brain-autorecall/index.ts` passed.
+- Focused Python gates passed:
+  - `main_ctl_context_budget_surface_opening_selftest.py`
+  - `final_visible_output_source_contract_selftest.py`
+  - `final_visible_output_hygiene_selftest.py`
+  - `operator_context_preference_posture_hygiene_selftest.py`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`
+- Restarted `MEAnnaControllerDaemon`.
+- Local Telegram-origin proof-harness turn `0c129678-3517-49f0-a771-6831c7d46aba` passed:
+  - visible answer: `Hey. I'm here and present with you, and ready to talk and help. How are you?`
+  - `assistantText`, `controllerReplyOnly`, and `finalVisibleOutputSourceContract.text` matched
+  - visible answer validation and Main/CTL validation passed
+  - opened surfaces were only `canonical_self_inventory`
+  - no relationship posture, scaffold, or trailing ellipsis leaked
+
+Remaining boundary:
+- Real Telegram network proof is still required after controller/gateway reload. The local proof harness proves controller/ledger Telegram-origin handling, not the full Telegram adapter send/delivery path.
+- Lexical disclosure: no prompt-word or keyword semantic ownership checks were added; this uses structured orientation class, surface ids, evidence requests, and final-source contract equality.
+
+Reopened deliver-path proof 2026-04-29:
+- A real OpenClaw CLI deliver run sent `hey me-anna, how are you?` to Telegram through `--channel telegram --reply-channel telegram --reply-to 685428367`, but the send-capable OpenClaw session key was `agent:main:main`.
+- The delivered network text was the outer model answer `I'm here and stable enough to answer. What do you need?`, while controller turn-state `28ad8889-c5d1-4732-bba7-ec959e99a9dc` held a different committed `finalVisibleOutputSourceContract.text`.
+
+Owner/root cause:
+- `.openclaw/extensions/brain-autorecall/index.ts`
+- The gateway already read controller truth, but `replyOverrideText` still preferred cached exact-clamp/session heuristics over the inline/persisted final visible contract. On `agent:main:main` deliver paths, this allowed a clean outer model answer to reach Telegram even when a controller final contract existed.
+
+Required fix:
+- A validated `finalVisibleOutputSourceContract` must be returned directly as `replyOverrideText` before exact-clamp or transport-policy heuristics.
+- Existing exact-clamp, `before_message_write`, and `message_sending` hooks remain defense-in-depth; they are not the semantic owner.
+- Lexical disclosure: this is source-contract ordering only and must add no prompt-word or keyword semantic ownership checks.
+
+Follow-up content reopen after gateway ordering patch:
+- Real OpenClaw CLI deliver run `phase14e-real-telegram-network-greeting-002` proved the gateway now delivered the controller committed contract, not unrelated outer model text.
+- The committed controller contract still answered the greeting with `strained`, so the remaining failure moved upstream from mouth ownership to evidence selection.
+
+Owner/root cause:
+- `brain/tools/me_anna_turn_orientation.py`
+- `numeric_offsets_from_text(...)` extracted every number from the OpenClaw-wrapped prompt. For a prompt shaped like `[Wed 2026-04-29 02:05 GMT+3] hey me-anna, how are you?`, the timestamp numerals became exact visible transcript offset requests.
+- Those false `visible-offset-*` memory queries opened unrelated old greeting evidence and let the synth introduce a relationship/status claim after the planner had explicitly requested no extra surfaces.
+
+Required fix:
+- Strip protocol timestamp prefixes before numeric exact-offset extraction only.
+- Preserve ordinary prompt text and real user-authored numeric offset requests such as `what exactly did you say 100 turns ago?`.
+- Lexical disclosure: this fix is protocol timestamp cleanup for numeric offset handling, not prompt-word semantic ownership.
+
+Delivery receipt reopen 2026-04-29:
+- Real OpenClaw CLI `--deliver --channel telegram --reply-channel telegram` proof showed the Telegram adapter can send the committed controller text after the source-contract patch, but the resulting visible transcript frame still had `channel=other` and blank `deliveryMessageId` because the CLI path uses session key `agent:main:main` and the Telegram Bot API receipt arrives after `cmd_turn_end(...)` has already recorded the frame.
+
+Owner/root cause:
+- `.openclaw/extensions/brain-autorecall/index.ts`
+- `brain/tools/me_anna_ctl_core.py`
+- `brain/tools/me_anna_visible_transcript_ledger.py`
+- OpenClaw `message_sent` exposes `messageId`, but ME-ANNA only persisted late send telemetry to hot-path sidecar events. No controller-owned command attached that late delivery receipt back to the committed visible frame.
+
+Required fix:
+- Add a provenance-only controller command for Telegram delivery receipts.
+- From `message_sent`, pass `turnId`, `sessionKey`, Telegram `messageId`, target chat id, content, and timestamp to that command.
+- Update the existing ME-ANNA answer frame for the turn with `channel=telegram`, `messageId=<telegram delivery id>`, and `deliveryMessageId=<telegram delivery id>`, preserving any previous internal message id as `sourceMessageId`.
+- Lexical disclosure: protocol delivery metadata only; no prompt-word or keyword semantic ownership checks.
+
+Delivery proof and answer-quality reopen 2026-04-29:
+- The controller-first exact-send Telegram proof runner delivered 20 sequential prompts to Telegram and persisted delivery ids `3023` through `3042` back into turn state and `VisibleTranscriptLedger`.
+- This proves the exact controller-text send/receipt attach path, not automatic OpenClaw `agent --deliver` hook closure for every adapter shape.
+- The proof suite exposed a separate answer-quality failure: prompt `what did I tell you on April 10 about who named or created you?` reached planner `PASS`, opened `visible_transcript_ledger`, `memory_evidence`, and imported operator message `2589` (`2026-04-09T22:51:49Z`), but synth failed with `main_hidden_structured_route_unavailable` and the final answer degraded to generic clarification.
+
+Owner/root cause:
+- `brain/tools/me_anna_main_ctl_semantic_engine.py`
+- Historical visible-memory deterministic closure existed, but it ran only inside the synth-success branch. Planner-pass/synth-fail historical readback therefore ignored already-opened, validator-supporting memory evidence.
+
+Rerun evidence:
+- Real Telegram rerun `28fbee48-2ff8-4075-ba90-1963bbac183f` delivered Telegram id `3043` and attached the delivery receipt, but the visible answer was still wrong.
+- Planner `PASS` requested April 10 operator-origin naming/creation evidence. Synth `PASS` answered that no April 10 record was opened. Validation `FAIL` correctly rejected unsupported claims.
+- Root cause moved to `brain/tools/me_anna_autobiographical_memory.py` and `brain/tools/me_anna_turn_orientation.py`: the words `April 10` generated exact-offset `10` queries and forced unrelated offset slices to the top, while historical visible-import scoring did not match frame timestamps by local visible date. Message `2589` is `2026-04-09T22:51:49Z`, which is April 10 in the operator timezone and must be eligible for the April 10 retrieval query.
+- Required fix: suppress numeric-offset expansion for calendar-date numbers, add date-aware historical import ranking, and allow deterministic historical-visible closure for structured Main family aliases such as `operator_history_proof` when the evidence validates.
+- Lexical disclosure: the planned lexical handling is numeric/date protocol normalization for retrieval. It must not own semantic family or truth.
+
+20-prompt Telegram suite follow-up:
+- Real Telegram suite `3047` through `3066` passed delivery receipt attachment and visible-output validation for all 20 prompts.
+- Answer-quality miss: prompt 11 (`can Backvoice answer me directly, or only advise you?`) returned the 11D/internal-notice authority template even though planner orientation selected `main` and `backvoice` and opened `authority_profile:backvoice`.
+- Root cause: `build_orientation_backed_main_ctl_decision(...)` in `brain/tools/me_anna_main_ctl_semantic_engine.py` used a fixed 11D/internal-notice fallback for any authority-boundary orientation mismatch.
+- Required fix: render authority-boundary deterministic fallback from structured selected organ / opened authority facts. Backvoice questions must cite `authority_profile:backvoice`: advisory only, cannot speak directly or commit truth; Main/CTL remains the foreground speaker.
+
+Fix/proof:
+- `build_orientation_backed_main_ctl_decision(...)` now uses structured `selectedOrgans` plus opened authority facts. When `backvoice` is selected, it renders `authority_profile:backvoice` and no longer uses the 11D template.
+- Added `brain/tools/authority_boundary_selected_organ_selftest.py`.
+- Focused tests passed:
+  - `authority_boundary_selected_organ_selftest.py`
+  - `main_ctl_context_budget_surface_opening_selftest.py`
+  - `final_visible_output_source_contract_selftest.py`
+  - `final_visible_output_hygiene_selftest.py`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`
+- Restarted `MEAnnaControllerDaemon`.
+- Real Telegram rerun `7b4d9f43-d87d-49e5-b526-95558cd13748` delivered Telegram id `3067`, persisted the receipt, validation `PASS`, opened `authority_profiles`, and answered: Backvoice can only advise internally, cannot answer directly, and cannot commit truth.
+- Post-suite scan over original deliveries `3047` through `3066` plus Backvoice rerun `3067` found no delivery mismatch, no visible validation failure, no scaffold/raw machinery marker, and no trailing ellipsis.
+
+Required fix:
+- Run deterministic historical visible-memory closure after planner `PASS` even when synth fails, but only when the selected `memoryEvidenceDeck` and `EvidenceDeck` validate the operator-origin historical record through the normal Main/CTL validator.
+- Keep the paired April 10 ME-ANNA answer boundary: if no proven paired visible ME-ANNA frame exists for that turn, the answer must say it is missing and must not invent it.
+- Lexical disclosure: structured evidence/surface/source-role handling only; no prompt-word or keyword semantic ownership checks.
+
+## P14-012 - Permanent `xhigh` reasoning floor for ME-ANNA live/proof/model-helper calls
+
+Status: fixed/proven for source defaults, runtime floors, service reload, and config guard; one unrelated backvoice-drain singleton-lock selftest remains open separately.
+
+Problem:
+- A real Telegram proof command used `--thinking low`, and code audit found ME-ANNA proof/model-helper defaults below the intended floor: local proof harness and OpenClaw proposal transport defaulted to `low`, semantic judge helpers defaulted to `high`/`medium`, SDK gateway hidden lane calls defaulted missing thinking to `low`, and the rumination review floor allowed `high` as satisfied.
+
+Owner/root cause:
+- Reasoning-tier policy was split across helper scripts, SDK gateway wrappers, rumination review state, and local proof commands. There was no durable source guard or repo law requiring `xhigh` everywhere for real ME-ANNA proof/live/model-helper calls.
+
+Required fix:
+- Record the `xhigh` floor in global and repo `AGENTS.md`.
+- Patch source defaults and floors so ME-ANNA live/proof/Telegram/Main/Backvoice/dream/idle/reflection/11D/semantic judge/turn-understanding/model-helper calls default to `xhigh`.
+- Add a focused source/runtime guard that fails if low/off/high/medium defaults return in model-helper/proof paths.
+- Leave historical logs alone; old low/off entries are evidence, not current defaults.
+
+Lexical disclosure:
+- Reasoning tier normalization is protocol/configuration policy. It does not add prompt-word or keyword semantic ownership checks.
+
+Fix/proof:
+- Global, root, and workspace `AGENTS.md` now require `xhigh` for real ME-ANNA live/proof/Telegram/Main/Backvoice/dream/idle/reflection/11D/semantic judge/turn-understanding/model-helper calls.
+- Patched proof harness, OpenClaw proposal transport, SDK gateway hidden lanes, semantic judge defaults, temporal proposal default, main review default/floor, controller rumination floor, and shared reasoning-tier policy.
+- Added `brain/tools/reasoning_xhigh_floor_selftest.py`.
+- Passed:
+  - `python -m py_compile` over touched Python files
+  - `reasoning_xhigh_floor_selftest.py`
+  - `main_review_state_machine_selftest.py`
+  - `turn_understanding_openai_transport_selftest.py`
+  - `sdk_provider_envelope_selftest.py`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`
+- Restarted all currently installed ME-ANNA services: `MEAnnaControllerDaemon`, `MEAnnaMainGateway`, `MEAnnaBackvoiceGateway`, `MEAnnaBackvoiceWorker`, and `MEAnnaBodyLoop`.
+
+Remaining boundary:
+- Historical logs are not rewritten.
+- `backvoice_drain_selftest.py` still fails on a stale local singleton-lock expectation unrelated to xhigh; current direct dispatch goes through the gateway path. Track separately if the old local drain lock is still required.
+
+## P14-013 - Dual-layer context budget cutover
+
+Status: implemented/proven for the controller-first Telegram path on 2026-04-29.
+
+Problem:
+- Hidden Main/CTL context is no longer the old full-brain path for ordinary tested turns, but budget accounting is still mostly observational. Recent hidden Main/CTL smoke was about `3.2k` planner input tokens and `2.8k` synth input tokens; those are acceptable, but there is no hard policy preventing simple no-surface turns from regressing.
+- The outer OpenClaw agent/session/bootstrap layer is a separate cost surface. A direct `MAIN_AUTH_OK` smoke used about `41.5k` provider input tokens, which is not explained by the hidden Main/CTL `AlwaysCoreDeck` path.
+- If a final immutable ME-ANNA visible answer already exists, the outer OpenClaw layer must deliver that contract directly. It must not load ordinary-hot continuity, workspace/tool/startup context, or run an outer model re-answer just to transmit committed controller speech.
+
+Owner/root cause:
+- Hidden layer: `brain/tools/me_anna_call_budget.py`, `brain/tools/me_anna_main_ctl_semantic_engine.py`, and `brain/tools/me_anna_surface_opening.py`.
+- Outer layer: `.openclaw/extensions/brain-autorecall/index.ts` plus OpenClaw session/provider usage artifacts.
+- Upgrade surface: installed `openclaw@2026.3.23-2` versus npm latest `2026.4.26`; newer finalization/dispatch hooks are relevant but must be canaried before global upgrade.
+
+Required fix:
+- Add dual-layer audit reporting:
+  - `hiddenMainCtl` records planner/synth/repair request kind, turn id, session key, model, reasoning, component tokens, opened surfaces, provider usage, and budget class.
+  - `outerOpenClaw` records direct/Telegram OpenClaw provider usage from session JSONL/run logs and separates it from hidden Main/CTL usage.
+- Convert hidden structured-call budget from observe-only to policy:
+  - simple no-surface calls target about `4k` input tokens each;
+  - ordinary identity/name/self calls target about `15k` unless a canonical/exact surface is justified;
+  - complex retrieval/history/doctrine calls may elevate, but must record opened surfaces and reason.
+- Tighten `AlwaysCoreDeck` to identity/authority/current-turn/hot-handle/surface-catalog only. Full inventory, graph, memory, visible ledger, promoted facts, doctrine, and operator context remain selectable surfaces.
+- Add per-surface payload-size metadata and keep exact-offset memory on exact retrieval slices instead of full visible ledger.
+- Short-circuit OpenClaw outer prompt building when a validated immutable `finalVisibleOutputSourceContract` exists.
+- Canary `openclaw@2026.4.26` in an isolated install. Upgrade global OpenClaw only if the canary proves auth, final reply delivery, Telegram delivery, and token usage do not regress.
+
+Proof plan:
+- Static Python compile on touched files.
+- TypeScript validation/source guard for `.openclaw/extensions/brain-autorecall/index.ts`.
+- Focused tests for dual-layer budget audit, hidden budget fail-closed, AlwaysCore exclusions, selected-surface payload metadata, final visible contract outer bypass, Backvoice authority, April 10 recall, and no-lexical semantic ownership.
+- Sequential live Telegram proof:
+  - greeting stays cheap and does not open relationship surface;
+  - name meaning opens only needed canonical evidence;
+  - relationship question opens operator context;
+  - exact `100 turns ago` opens exact memory retrieval only;
+  - Backvoice authority opens authority profiles.
+
+Lexical disclosure:
+- This tranche must not add prompt-word or keyword semantic ownership checks. Protocol/timestamp/numeric/reasoning/transport metadata handling remains allowed only as protocol normalization.
+- Implementation disclosure: no prompt-word or keyword semantic ownership checks were added. The new aliases are structured schema/source/family normalization for model-emitted contract names and protocol surfaces, not raw prompt text routing.
+
+Fix implemented:
+- Added dual-layer budget reporting in `brain/tools/me_anna_dual_layer_budget_audit.py` and structured-call budget policy in `brain/tools/me_anna_call_budget.py`.
+- Enforced simple no-surface hidden Main/CTL policy: simple no-surface planner/synth calls target about 4k input tokens and fail closed instead of silently expanding.
+- Tightened `AlwaysCoreDeck` / selected-surface handling in `brain/tools/me_anna_main_ctl_semantic_engine.py` and `brain/tools/me_anna_surface_opening.py`:
+  - social check-ins with explicit no-surface plans strip full operator context and canonical inventory;
+  - authority-boundary requests open `authority_profiles` instead of unrelated canonical/organ templates;
+  - exact-offset memory uses exact retrieval slices instead of full visible transcript ledger;
+  - memory evidence queries are only built for actual memory/evidence requests, not every authority or policy request.
+- Hardened authority-boundary support normalization:
+  - `mustBeGroundedBy` provider shape is normalized into claim support;
+  - structured family aliases such as `authority_boundary_self_runtime` normalize to `authority_boundary`;
+  - required authority facts are sourced from declared required answer facts, not every available authority profile.
+- Kept immutable final visible contracts out of outer ordinary-hot/startup/workspace re-answer context in `.openclaw/extensions/brain-autorecall/index.ts`.
+
+Proof:
+- Static/focused tests passed on 2026-04-29:
+  - Python compile over touched budget, semantic-engine, surface-opening, and selftest files;
+  - `phase14g_dual_layer_budget_selftest.py`;
+  - `main_ctl_context_budget_surface_opening_selftest.py`;
+  - `authority_boundary_selected_organ_selftest.py`;
+  - `final_visible_output_source_contract_selftest.py`;
+  - `historical_visible_import_operator_history_proof_closure_selftest.py`;
+  - `telegram_delivery_receipt_persistence_selftest.py`;
+  - `reasoning_xhigh_floor_selftest.py`;
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`;
+  - TypeScript validation with `npx --package typescript@5.6.3 tsc --project .openclaw/extensions/brain-autorecall/tsconfig.validate.json --noEmit`.
+- Real Telegram/controller proof after restart:
+  - Final greeting `turnId=14cccf1f-ed7d-461f-aa48-9f9523dd3ff2`, delivery `3091`, validation `PASS`, shadow validation `PASS`, `openedSurfaceIds=[]`, planner budget `3172` input tokens.
+  - Name meaning `turnId=5dcbfb93-a67d-4998-a008-24dd43fcc1cc`, delivery `3087`, validation `PASS`, opened `canonical_self_inventory`.
+  - Relationship `turnId=39716815-e68a-4ca6-82de-d1422e734cc2`, delivery `3088`, validation `PASS`, opened operator context and canonical identity evidence.
+  - Exact-offset recall `turnId=a625270a-4872-4d0d-9670-5ea29780bad1`, delivery `3089`, validation `PASS`, opened `memory_evidence` only.
+  - Backvoice authority `turnId=814a5b63-20a0-40c4-a358-21c2132e0873`, delivery `3090`, validation `PASS`, opened `authority_profiles` only.
+- Dual-layer audit after final greeting:
+  - Hidden Main/CTL final greeting synth record: `2396` input tokens; planner record inspected from turn state: `3172` input tokens.
+  - Filtered outer OpenClaw audit: Telegram/controller sessions around `2.1k-2.3k` input tokens; old direct `agent:main:main` aggregate remains about `41.5k` and is still flagged `outer_over_budget`.
+
+Reopen/fix found during proof:
+- First five-prompt greeting proof `turnId=b08018a0-1a18-42ca-adc9-09d51d475293`, delivery `3086`, had visible/shadow validation `PASS` but opened `canonical_self_inventory`. That was a visible-answer/schema pass, not a Phase 14g budget/surface pass.
+- Root cause: social check-ins stripped relationship posture but not canonical inventory when Main/CTL explicitly requested no evidence. Fixed by treating full canonical inventory like full operator context for explicit no-surface social check-ins.
+- Replacement proof is delivery `3091`, `openedSurfaceIds=[]`.
+
+OpenClaw upgrade canary:
+- Isolated `openclaw@2026.4.26` was tested and rejected for now. Version/auth checks worked, but actual agent smoke failed before model call because the canary plugin loader could not load `memory-core` due missing `chokidar`.
+- Global OpenClaw was not upgraded. Manually adding `chokidar` to make the canary pass would not prove the published upgrade works in this environment.
+
+Remaining boundary:
+- The direct outer OpenClaw bootstrap cost is separated and recorded but not fully eliminated. The proven low-cost path is controller-first Telegram/final-contract delivery.
+- Some complex surface-opening prompts remain intentionally above the simple budget because they open canonical, relationship, or exact memory evidence; those are accepted only when the opened surfaces explain the cost.

@@ -177,9 +177,12 @@ def assert_prompt_binding(prompt: str, expected_family: str, expected_subtype: s
     require(str(binding.get("answerBindingMode") or "") == expected_surface, f"{prompt}: answer binding mode mismatch")
     runtime["ordinaryTurnAnswerBinding"] = binding
     runtime = core.apply_self_answer_surface_runtime_state(runtime)
+    require(str(runtime.get("selfAnswerSurfaceClass") or "") == expected_surface, f"{prompt}: runtime surface mismatch")
     reply, surface = core.build_controller_direct_self_reply(runtime, prompt)
-    require(str(surface.get("surfaceClass") or "") == expected_surface, f"{prompt}: reply surface mismatch")
-    require(bool(reply), f"{prompt}: direct reply missing")
+    require(surface == {}, f"{prompt}: committed Main/CTL turn must not be re-owned by direct renderer")
+    require(reply == "", f"{prompt}: committed Main/CTL turn must not be re-rendered by direct renderer")
+    reply = core.main_ctl_controller_truth_candidate_reply_only(runtime)
+    require(bool(reply), f"{prompt}: Main/CTL candidate/readback reply missing")
     if expected_surface == "current_operator_context":
         require(
             reply != "structured Main/CTL test answer",

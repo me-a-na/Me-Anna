@@ -244,6 +244,7 @@ def patched_deliberation(
         memories: list[dict[str, Any]],
         policy: dict[str, Any],
         continuity_block: str = "",
+        **_: Any,
     ) -> dict[str, Any]:
         requirement_class = ctl.main_review_requirement_class(queue_item)
         resolved_reasoning_effort = ctl.normalize_reasoning_effort(reasoning_effort) or ctl.required_reasoning_effort_for_requirement_class(requirement_class)
@@ -653,7 +654,7 @@ def selective_xhigh_case() -> TestResult:
     ok = (
         codex_review.reasoning_effort_for_requirement_class("operator_facing_boundary_crossing") == "xhigh"
         and codex_review.reasoning_effort_for_requirement_class("meaningful_non_automated") == "xhigh"
-        and codex_review.reasoning_effort_for_requirement_class("") == "high"
+        and codex_review.reasoning_effort_for_requirement_class("") == "xhigh"
     )
     return TestResult(
         "selective_xhigh_mapping",

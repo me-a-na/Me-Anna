@@ -38,6 +38,22 @@ def coerce_text(value: Any) -> str:
     return str(value).strip()
 
 
+def canonical_required_surface_class(value: Any) -> str:
+    raw = coerce_text(value)
+    return {
+        "controller_context_and_self": "current_operator_context",
+        "controller_context_and_controller_self": "current_operator_context",
+        "current_operator_context_inventory": "current_operator_context",
+        "current_operator_context_truth": "current_operator_context",
+        "current_operator_context_with_visible_grounding": "current_operator_context",
+        "current_operator_truth": "current_operator_context",
+        "current_operator_truth_surface": "current_operator_context",
+        "current_operator_truth_surfaces": "current_operator_context",
+        "current_operator_truth_with_self_authority_boundary": "current_operator_context",
+        "current operator truth surfaces": "current_operator_context",
+    }.get(raw, raw)
+
+
 def coerce_list(value: Any) -> list[Any]:
     return value if isinstance(value, list) else []
 
@@ -190,7 +206,7 @@ def validate_main_ctl_decision(
         issues.append(f"local_self_surface_direct_owner:{owner_surface}")
     context_inventory_id = coerce_text(item.get("contextInventoryId"))
     base_context_inventory_id = coerce_text(base_deck.get("contextInventoryId"))
-    required_surface_class = coerce_text(item.get("requiredSurfaceClass"))
+    required_surface_class = canonical_required_surface_class(item.get("requiredSurfaceClass"))
     query_subtype = coerce_text(item.get("controllerTruthQuerySubtype"))
     if family == "operator_relationship" and owner_surface == "canonical_self_inventory":
         issues.append("operator_relationship_misbound_to_canonical_self_inventory")
@@ -207,6 +223,7 @@ def validate_main_ctl_decision(
     if family in OPERATOR_CONTEXT_FAMILIES and required_surface_class not in {"current_operator_context", ""}:
         issues.append(f"operator_context_wrong_required_surface:{required_surface_class}")
     valid_subtypes = {
+        "operator_relationship_query",
         "pending_operator_directive_query",
         "active_operator_directive_query",
         "runtime_policy_override_query",

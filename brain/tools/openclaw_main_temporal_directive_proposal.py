@@ -23,7 +23,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--input-json", required=True)
     parser.add_argument("--main-profile", default="fastlane")
     parser.add_argument("--proposal-agent", default="proposal")
-    parser.add_argument("--thinking", default="low")
+    parser.add_argument("--thinking", default="xhigh")
     parser.add_argument("--timeout-seconds", type=int, default=15)
     return parser.parse_args()
 
@@ -117,7 +117,7 @@ def main() -> int:
             "--model",
             model_id,
             "--reasoning-effort",
-            proposal_contract.coerce_text(getattr(args, "thinking", "")) or "low",
+            "xhigh",
             "--timeout-seconds",
             str(max(5, int(args.timeout_seconds or 15))),
         ]

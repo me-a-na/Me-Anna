@@ -77,6 +77,15 @@ def normalize_preview(value: Any, max_chars: int = 220) -> str:
     return text[: max_chars - 3] + "..."
 
 
+def normalize_model_context_text(value: Any) -> str:
+    """Normalize model-facing truth text without truncating it."""
+
+    text = " ".join(coerce_text(value).split())
+    if text.endswith("...") or text.endswith("…") or text.endswith("â€¦") or text.endswith("Ã¢â‚¬Â¦"):
+        return "[legacy_truncated_context_omitted source=active_self_workspace]"
+    return text
+
+
 def dedupe_strings(values: Any, *, max_items: int = 12) -> list[str]:
     if not isinstance(values, list):
         return []
@@ -520,39 +529,39 @@ def normalize_active_self_workspace(value: Any) -> dict[str, Any]:
         "available": bool(payload.get("available")),
         "selfShapeId": coerce_text(payload.get("selfShapeId")),
         "canonicalSelfInventoryId": coerce_text(payload.get("canonicalSelfInventoryId")),
-        "canonicalSelfSummary": normalize_preview(payload.get("canonicalSelfSummary"), 220),
-        "identitySummary": normalize_preview(payload.get("identitySummary"), 220),
+        "canonicalSelfSummary": normalize_model_context_text(payload.get("canonicalSelfSummary")),
+        "identitySummary": normalize_model_context_text(payload.get("identitySummary")),
         "sameSelfStatus": coerce_text(payload.get("sameSelfStatus")),
         "currentForegroundFocus": payload.get("currentForegroundFocus") if isinstance(payload.get("currentForegroundFocus"), dict) else {},
         "missionRole": coerce_text(payload.get("missionRole")),
-        "missionSummary": normalize_preview(payload.get("missionSummary"), 220),
-        "salienceSummary": normalize_preview(payload.get("salienceSummary"), 220),
+        "missionSummary": normalize_model_context_text(payload.get("missionSummary")),
+        "salienceSummary": normalize_model_context_text(payload.get("salienceSummary")),
         "proposalFrontier": payload.get("proposalFrontier") if isinstance(payload.get("proposalFrontier"), list) else [],
-        "proposalFrontierSummary": normalize_preview(payload.get("proposalFrontierSummary"), 220),
+        "proposalFrontierSummary": normalize_model_context_text(payload.get("proposalFrontierSummary")),
         "selfFacts": payload.get("selfFacts") if isinstance(payload.get("selfFacts"), list) else [],
-        "selfFactsSummary": normalize_preview(payload.get("selfFactsSummary"), 220),
+        "selfFactsSummary": normalize_model_context_text(payload.get("selfFactsSummary")),
         "authorityProfile": payload.get("authorityProfile") if isinstance(payload.get("authorityProfile"), dict) else {},
-        "authoritySummary": normalize_preview(payload.get("authoritySummary"), 220),
+        "authoritySummary": normalize_model_context_text(payload.get("authoritySummary")),
         "recentSelfDeltas": payload.get("recentSelfDeltas") if isinstance(payload.get("recentSelfDeltas"), list) else [],
-        "recentSelfDeltasSummary": normalize_preview(payload.get("recentSelfDeltasSummary"), 220),
+        "recentSelfDeltasSummary": normalize_model_context_text(payload.get("recentSelfDeltasSummary")),
         "recentFindings": payload.get("recentFindings") if isinstance(payload.get("recentFindings"), list) else [],
-        "recentFindingsSummary": normalize_preview(payload.get("recentFindingsSummary"), 220),
+        "recentFindingsSummary": normalize_model_context_text(payload.get("recentFindingsSummary")),
         "recentSelfDeliberations": payload.get("recentSelfDeliberations") if isinstance(payload.get("recentSelfDeliberations"), list) else [],
-        "recentSelfDeliberationsSummary": normalize_preview(payload.get("recentSelfDeliberationsSummary"), 220),
-        "subjectiveSummary": normalize_preview(payload.get("subjectiveSummary"), 220),
-        "reentrySummary": normalize_preview(payload.get("reentrySummary"), 220),
-        "topologySummary": normalize_preview(payload.get("topologySummary"), 220),
-        "organAttentionSummary": normalize_preview(payload.get("organAttentionSummary"), 220),
-        "operatorReciprocitySummary": normalize_preview(payload.get("operatorReciprocitySummary"), 220),
-        "elevenDSummary": normalize_preview(payload.get("elevenDSummary"), 220),
+        "recentSelfDeliberationsSummary": normalize_model_context_text(payload.get("recentSelfDeliberationsSummary")),
+        "subjectiveSummary": normalize_model_context_text(payload.get("subjectiveSummary")),
+        "reentrySummary": normalize_model_context_text(payload.get("reentrySummary")),
+        "topologySummary": normalize_model_context_text(payload.get("topologySummary")),
+        "organAttentionSummary": normalize_model_context_text(payload.get("organAttentionSummary")),
+        "operatorReciprocitySummary": normalize_model_context_text(payload.get("operatorReciprocitySummary")),
+        "elevenDSummary": normalize_model_context_text(payload.get("elevenDSummary")),
         "elevenDOpenGroups": payload.get("elevenDOpenGroups") if isinstance(payload.get("elevenDOpenGroups"), list) else [],
-        "elevenDOpenGroupsSummary": normalize_preview(payload.get("elevenDOpenGroupsSummary"), 220),
+        "elevenDOpenGroupsSummary": normalize_model_context_text(payload.get("elevenDOpenGroupsSummary")),
         "activeLearningProposal": payload.get("activeLearningProposal") if isinstance(payload.get("activeLearningProposal"), dict) else {},
         "learningReviewQueue": payload.get("learningReviewQueue") if isinstance(payload.get("learningReviewQueue"), dict) else {},
         "learningReplayCorpusState": payload.get("learningReplayCorpusState") if isinstance(payload.get("learningReplayCorpusState"), dict) else {},
-        "stopBoundarySummary": normalize_preview(payload.get("stopBoundarySummary"), 220),
+        "stopBoundarySummary": normalize_model_context_text(payload.get("stopBoundarySummary")),
         "currentTurnAnchor": normalize_preview(payload.get("currentTurnAnchor"), 220),
-        "summary": normalize_preview(payload.get("summary"), 220),
+        "summary": normalize_model_context_text(payload.get("summary")),
         "statePath": coerce_text(payload.get("statePath")) or str(ACTIVE_SELF_WORKSPACE_REL).replace("\\", "/"),
         "lastUpdatedAt": coerce_text(payload.get("lastUpdatedAt")),
     }
@@ -574,6 +583,7 @@ def build_active_self_workspace(
     capability_gap_queue = state.get("capabilityGapQueue") if isinstance(state.get("capabilityGapQueue"), dict) else {}
     organism_identity = state.get("organismIdentityState") if isinstance(state.get("organismIdentityState"), dict) else {}
     self_shape_state = state.get("selfShapeState") if isinstance(state.get("selfShapeState"), dict) else {}
+    operator_reciprocity = state.get("operatorReciprocity") if isinstance(state.get("operatorReciprocity"), dict) else {}
     canonical_self_inventory = state.get("canonicalSelfInventory") if isinstance(state.get("canonicalSelfInventory"), dict) else {}
     learning_summary = coerce_text(state.get("learningSummary"))
     learning_review_queue = state.get("learningReviewQueue") if isinstance(state.get("learningReviewQueue"), dict) else {}
@@ -600,15 +610,15 @@ def build_active_self_workspace(
             {
                 "gapId": coerce_text(item.get("gapId")),
                 "title": coerce_text(item.get("title")),
-                "summary": normalize_preview(item.get("summary"), 180),
-                "approvalBoundary": normalize_preview(item.get("approvalBoundary"), 180),
+                "summary": normalize_model_context_text(item.get("summary")),
+                "approvalBoundary": normalize_model_context_text(item.get("approvalBoundary")),
                 "proposalInstanceId": coerce_text(item.get("proposalInstanceId")),
             }
         )
     recent_finding_summaries = [
         {
             "findingId": coerce_text(item.get("findingId")),
-            "summary": normalize_preview(item.get("summary"), 180),
+            "summary": normalize_model_context_text(item.get("summary")),
             "salienceClass": coerce_text(item.get("salienceClass")),
             "interruptDecision": coerce_text(item.get("interruptDecision")),
         }
@@ -620,7 +630,7 @@ def build_active_self_workspace(
             "deltaId": coerce_text(item.get("deltaId")),
             "deltaClass": coerce_text(item.get("deltaClass")),
             "sourceClass": coerce_text(item.get("sourceClass")),
-            "summary": normalize_preview(item.get("summary"), 180),
+            "summary": normalize_model_context_text(item.get("summary")),
             "salienceClass": coerce_text(item.get("salienceClass")),
             "affectedArea": coerce_text(item.get("affectedArea")),
             "suggestedConsequence": coerce_text(item.get("suggestedConsequence")),
@@ -632,21 +642,21 @@ def build_active_self_workspace(
         {
             "deliberationId": coerce_text(item.get("deliberationId")),
             "decisionClass": coerce_text(item.get("decisionClass")),
-            "summary": normalize_preview(item.get("adviceSummary") or item.get("summary"), 180),
-            "nextAction": normalize_preview(item.get("nextAction"), 180),
+            "summary": normalize_model_context_text(item.get("adviceSummary") or item.get("summary")),
+            "nextAction": normalize_model_context_text(item.get("nextAction")),
         }
         for item in deliberations[:4]
         if isinstance(item, dict)
     ]
     stop_boundary_bits = [
         coerce_text(self_model.get("constraintSummary")),
-        normalize_preview(((proposal_frontier[0] or {}) if proposal_frontier else {}).get("approvalBoundary"), 180),
+        normalize_model_context_text(((proposal_frontier[0] or {}) if proposal_frontier else {}).get("approvalBoundary")),
         coerce_text(mission.get("operationalConstraintSummary")),
     ]
-    stop_boundary_summary = normalize_preview(" / ".join([item for item in stop_boundary_bits if item]), 220)
+    stop_boundary_summary = normalize_model_context_text(" / ".join([item for item in stop_boundary_bits if item]))
     self_facts = build_self_facts(state, organism_identity, proposal_frontier)
     authority_profile = build_authority_profile(state, proposal_frontier)
-    summary = normalize_preview(
+    summary = normalize_model_context_text(
         " ".join(
             [
                 f"ME-ANNA active self workspace is anchored in {coerce_text(organism_identity.get('sameSelfStatus')) or 'unknown'} same-self continuity.",
@@ -661,8 +671,7 @@ def build_active_self_workspace(
                     else "No live proposal frontier is currently active."
                 ),
             ]
-        ).strip(),
-        220,
+        ).strip()
     )
     return normalize_active_self_workspace(
         {
@@ -675,59 +684,64 @@ def build_active_self_workspace(
             "currentForegroundFocus": focus_state.get("currentFocusObject") if isinstance(focus_state.get("currentFocusObject"), dict) else {},
             "missionRole": coerce_text(mission.get("activeMissionRole")),
             "missionSummary": coerce_text(mission.get("missionDoctrineSummary")) or coerce_text(mission.get("summary")),
-            "salienceSummary": normalize_preview(
+            "salienceSummary": normalize_model_context_text(
                 " / ".join(
                     [
                         coerce_text((item or {}).get("summary"))
                         for item in list(mission.get("salienceStack") or [])[:3]
                         if isinstance(item, dict)
                     ]
-                ),
-                220,
+                )
             ),
             "proposalFrontier": proposal_frontier,
-            "proposalFrontierSummary": normalize_preview(
-                " / ".join([coerce_text(item.get("title")) or coerce_text(item.get("summary")) for item in proposal_frontier]),
-                220,
+            "proposalFrontierSummary": normalize_model_context_text(
+                " / ".join(
+                    " - ".join(part for part in [coerce_text(item.get("title")), coerce_text(item.get("summary"))] if part)
+                    for item in proposal_frontier
+                )
             ),
             "selfFacts": self_facts,
-            "selfFactsSummary": normalize_preview(
-                " / ".join([coerce_text(item.get("summary")) for item in self_facts[:6] if isinstance(item, dict)]),
-                220,
+            "selfFactsSummary": normalize_model_context_text(
+                " / ".join([coerce_text(item.get("summary")) for item in self_facts if isinstance(item, dict)])
             ),
             "authorityProfile": authority_profile,
-            "authoritySummary": normalize_preview(coerce_text(authority_profile.get("summary")), 220),
+            "authoritySummary": normalize_model_context_text(authority_profile.get("summary")),
             "recentSelfDeltas": recent_delta_summaries,
-            "recentSelfDeltasSummary": normalize_preview(
-                " / ".join([coerce_text(item.get("summary")) for item in recent_delta_summaries]),
-                220,
+            "recentSelfDeltasSummary": normalize_model_context_text(
+                " / ".join([coerce_text(item.get("summary")) for item in recent_delta_summaries])
             ),
             "recentFindings": recent_finding_summaries,
-            "recentFindingsSummary": normalize_preview(
-                " / ".join([coerce_text(item.get("summary")) for item in recent_finding_summaries]),
-                220,
+            "recentFindingsSummary": normalize_model_context_text(
+                " / ".join([coerce_text(item.get("summary")) for item in recent_finding_summaries])
             ),
             "recentSelfDeliberations": recent_deliberation_summaries,
-            "recentSelfDeliberationsSummary": normalize_preview(
-                " / ".join([coerce_text(item.get("summary")) for item in recent_deliberation_summaries]),
-                220,
+            "recentSelfDeliberationsSummary": normalize_model_context_text(
+                " / ".join([coerce_text(item.get("summary")) for item in recent_deliberation_summaries])
             ),
-            "subjectiveSummary": coerce_text(subjective.get("summary")) or coerce_text(self_model.get("subjectiveStateSummary")),
-            "reentrySummary": coerce_text(((subjective.get("reentryState") or {}) if isinstance(subjective.get("reentryState"), dict) else {}).get("summary")) or coerce_text(self_model.get("reentrySummary")),
-            "topologySummary": coerce_text(((state.get("selfTopology") or {}) if isinstance(state.get("selfTopology"), dict) else {}).get("explicitSelfFactsSummary"))
-            or coerce_text(((state.get("selfTopology") or {}) if isinstance(state.get("selfTopology"), dict) else {}).get("summary"))
-            or coerce_text(self_model.get("implementationSummary")),
-            "organAttentionSummary": coerce_text(organ_attention.get("summary")),
-            "operatorReciprocitySummary": coerce_text(self_model.get("operatorWaitSummary")) or coerce_text(self_model.get("operatorRelationshipSummary")),
-            "elevenDSummary": normalize_preview(
+            "subjectiveSummary": normalize_model_context_text(coerce_text(subjective.get("summary")) or coerce_text(self_model.get("subjectiveStateSummary"))),
+            "reentrySummary": normalize_model_context_text(
+                coerce_text(((subjective.get("reentryState") or {}) if isinstance(subjective.get("reentryState"), dict) else {}).get("summary"))
+                or coerce_text(self_model.get("reentrySummary"))
+            ),
+            "topologySummary": normalize_model_context_text(
+                coerce_text(((state.get("selfTopology") or {}) if isinstance(state.get("selfTopology"), dict) else {}).get("explicitSelfFactsSummary"))
+                or coerce_text(((state.get("selfTopology") or {}) if isinstance(state.get("selfTopology"), dict) else {}).get("summary"))
+                or coerce_text(self_model.get("implementationSummary"))
+            ),
+            "organAttentionSummary": normalize_model_context_text(organ_attention.get("summary")),
+            "operatorReciprocitySummary": normalize_model_context_text(
+                coerce_text(operator_reciprocity.get("summary"))
+                or coerce_text(self_model.get("operatorWaitSummary"))
+                or coerce_text(self_model.get("operatorRelationshipSummary"))
+            ),
+            "elevenDSummary": normalize_model_context_text(
                 " / ".join(
                     [
                         learning_summary,
                         coerce_text(active_learning_proposal.get("summary")),
                         coerce_text(learning_review_queue.get("summary")),
                     ]
-                ),
-                220,
+                )
             ),
             "elevenDOpenGroups": [],
             "elevenDOpenGroupsSummary": "",
@@ -1554,7 +1568,7 @@ def build_self_facts(
                 "factId": organ_id,
                 "label": coerce_text(organ.get("name")) or organ_id.replace("_", " "),
                 "class": fact_class,
-                "summary": normalize_preview(summary, 220),
+                "summary": normalize_model_context_text(summary),
                 "authorityClass": authority_class,
                 "availability": current_state or "unknown",
                 "proofStatus": "verified" if coerce_text(organ.get("lastVerifiedAt")) else "partial",
@@ -1590,9 +1604,8 @@ def build_self_facts(
                 "factId": "11d_learning",
                 "label": "11D learning",
                 "class": "thinking_organ",
-                "summary": normalize_preview(
+                "summary": normalize_model_context_text(
                     learning_summary or "11D is ME-ANNA's controller-owned learning/noticing/proposal organ. It is part of the same organism, not a rival self.",
-                    220,
                 ),
                 "authorityClass": "proposal_only",
                 "availability": "active" if learning_summary else "available",
@@ -1605,9 +1618,8 @@ def build_self_facts(
                 "factId": "proposal_frontier",
                 "label": "Proposal frontier",
                 "class": "self_frontier",
-                "summary": normalize_preview(
+                "summary": normalize_model_context_text(
                     f"ME-ANNA's current explicit proposal frontier is led by {coerce_text((proposals[0] or {}).get('title')) or 'unknown'}.",
-                    220,
                 ),
                 "authorityClass": "proposal_only",
                 "availability": "active",
@@ -1637,7 +1649,7 @@ def build_authority_profile(
     if coerce_text(mutation_request.get("summary")):
         channels.append("mutation_request")
     approval_state = coerce_text(approval_boundary.get("approvalBoundaryState")) or "none"
-    summary = normalize_preview(
+    summary = normalize_model_context_text(
         " ".join(
             [
                 "Thinking organs may notice and emit controller-owned self findings only.",
@@ -1654,8 +1666,7 @@ def build_authority_profile(
                     else ""
                 ),
             ]
-        ),
-        220,
+        )
     )
     return {
         "noticingAuthority": "thinking_organs_may_notice_and_emit_self_findings_only",

@@ -34,7 +34,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--workspace", default=r"C:\OpenClaw Brain FastLane\workspace")
     parser.add_argument("--input-json", required=True)
     parser.add_argument("--model", default="gpt-5.4")
-    parser.add_argument("--reasoning-effort", default="high")
+    parser.add_argument("--reasoning-effort", default="xhigh")
     return parser.parse_args()
 
 

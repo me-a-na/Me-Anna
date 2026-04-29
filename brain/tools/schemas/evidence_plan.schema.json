@@ -54,11 +54,38 @@
           "excludedSourceRoles": { "type": "array", "items": { "type": "string" } },
           "requiredForCommit": { "type": "boolean" },
           "optionalForVisibleAnswer": { "type": "boolean" },
-          "maxResults": { "type": "integer", "minimum": 1, "maximum": 50 }
+          "maxResults": { "type": "integer", "minimum": 1, "maximum": 50 },
+          "offsetKind": { "type": "string" },
+          "targetOffset": { "type": "integer", "minimum": 0, "maximum": 100000 },
+          "targetSpeaker": { "type": "string" }
         }
       }
     },
     "visibleAnswerScopeHint": { "type": "string" },
+    "turnOrientationFrame": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "semanticOwner": { "const": "main_ctl" },
+        "orientationClass": { "type": "string" },
+        "deicticResolutions": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+        "selectedOrgans": { "type": "array", "items": { "type": "string" } },
+        "selectedTools": { "type": "array", "items": { "type": "string" } },
+        "selectedTruthSurfaces": { "type": "array", "items": { "type": "string" } },
+        "selectedMemoryQueries": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+        "answerDisposition": { "type": "string" },
+        "uncertaintyBoundary": { "type": "string" }
+      }
+    },
+    "surfaceOpenRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "semanticOwner": { "const": "main_ctl" },
+        "surfaceIds": { "type": "array", "items": { "type": "string" } },
+        "reason": { "type": "string" }
+      }
+    },
     "backvoiceMayBeUseful": { "type": "boolean" },
     "backvoiceReasonIfUseful": { "type": "string" },
     "consultDecision": {

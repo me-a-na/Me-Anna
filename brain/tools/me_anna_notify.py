@@ -13,6 +13,13 @@ import urllib.request
 from datetime import datetime, timezone
 from typing import Any
 
+THIS_DIR = pathlib.Path(__file__).resolve().parent
+if str(THIS_DIR) not in sys.path:
+    sys.path.insert(0, str(THIS_DIR))
+
+import me_anna_internal_notice_ledger
+import me_anna_visible_transcript_ledger
+
 
 DB_REL = pathlib.Path("brain") / "_state" / "brain.db"
 OPENCLAW_CONFIG_PATH = pathlib.Path.home() / ".openclaw-fastlane" / "openclaw.json"
@@ -74,7 +81,7 @@ def load_alert(conn: sqlite3.Connection, alert_id: str) -> sqlite3.Row | None:
 def load_message(conn: sqlite3.Connection, message_id: str) -> sqlite3.Row | None:
     return conn.execute(
         """
-        SELECT message_id, session_key, source_mode, severity, title, message, packet_id, scratch_path, channel, dedupe_key, status, created_at, sent_at
+        SELECT message_id, session_key, source_mode, severity, title, message, packet_id, scratch_path, channel, dedupe_key, status, created_at, sent_at, origin_class, visibility_class, origin_ref, context_json
         FROM operator_messages
         WHERE message_id = ?;
         """,
@@ -184,6 +191,49 @@ def main() -> int:
             )
         )
         return 0
+    if record_kind == "message":
+        try:
+            context_payload = json.loads(str(record["context_json"] or "{}"))
+        except Exception:
+            context_payload = {}
+        block_reason = me_anna_internal_notice_ledger.delivery_block_reason(
+            visibility_class=record["visibility_class"],
+            origin_class=record["origin_class"],
+            source_mode=record["source_mode"],
+            title=record["title"],
+            message=record["message"],
+            context=context_payload if isinstance(context_payload, dict) else {},
+        )
+        if block_reason:
+            now = now_iso()
+            conn.execute("UPDATE operator_messages SET status = 'suppressed', sent_at = ? WHERE message_id = ?;", (now, message_id))
+            conn.commit()
+            me_anna_internal_notice_ledger.record_blocked_delivery(
+                workspace,
+                message_id=message_id,
+                reason=block_reason,
+                title=coerce_text(record["title"]),
+                message=coerce_text(record["message"]),
+                session_key=coerce_text(record["session_key"]),
+                source_mode=coerce_text(record["source_mode"]),
+            )
+            print(
+                json.dumps(
+                    {
+                        "status": "PASS",
+                        "reason": block_reason,
+                        "alertId": "",
+                        "messageId": message_id,
+                        "deliveryStatus": "suppressed",
+                        "channel": channel,
+                        "sentAt": now,
+                        "messagePreview": normalize_preview(record["message"], 240),
+                        "evidencePaths": [str(me_anna_internal_notice_ledger.INTERNAL_NOTICE_STATE_REL)],
+                    },
+                    ensure_ascii=True,
+                )
+            )
+            return 0
     if coerce_text(record["status"]) == "sent" and not args.dry_run:
         print(
             json.dumps(
@@ -259,8 +309,23 @@ def main() -> int:
         )
         return 1
     sent_at = now_iso()
+    response_result = response.get("result") if isinstance(response.get("result"), dict) else {}
+    telegram_delivery_message_id = coerce_text(response_result.get("message_id"))
     if message_id:
         conn.execute("UPDATE operator_messages SET status = 'sent', sent_at = ? WHERE message_id = ?;", (sent_at, message_id))
+        me_anna_visible_transcript_ledger.record_me_anna_frame(
+            workspace,
+            turn_id="",
+            session_key=coerce_text(record["session_key"]),
+            text=coerce_text(record["message"]),
+            channel=channel,
+            message_id=message_id,
+            delivery_message_id=telegram_delivery_message_id,
+            source_message_id=message_id,
+            source_lane=coerce_text(record["source_mode"]) or "main",
+            source_role="main_visible",
+            created_at=sent_at,
+        )
     else:
         conn.execute("UPDATE operator_alerts SET status = 'sent', sent_at = ? WHERE alert_id = ?;", (sent_at, alert_id))
     conn.commit()
@@ -276,7 +341,7 @@ def main() -> int:
                 "chatId": chat_id,
                 "sentAt": sent_at,
                 "messagePreview": normalize_preview(record["message"], 240),
-                "telegramMessageId": ((response.get("result") or {}) if isinstance(response.get("result"), dict) else {}).get("message_id"),
+                "telegramMessageId": telegram_delivery_message_id,
                 "evidencePaths": [config_path],
             },
             ensure_ascii=True,
