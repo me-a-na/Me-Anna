@@ -3048,6 +3048,46 @@ Remaining boundary:
 - P17 still only plans/proves. It does not decide whether a candidate is accepted, rejected, resolved, or rolled back.
 - Direct-delivery turns may still produce pre-late-receipt P16 candidates before the receipt hook attaches the Telegram id. P17 records and proves those as evidence; P18 CommitDecision/rollback must own final disposition.
 
+## P18-001 - CommitDecision / Rollback Layer
+
+Status:
+- Planned, not implemented.
+
+Problem:
+- P17 can now produce `proof_passed`, `proof_failed`, or blocked EvaluationPlans, but there is still no universal controller-owned layer that decides candidate disposition.
+- Without P18, proven candidates can remain stuck as evidence forever, and later browser/action/experiment/Imaginarium/CFC/Dreamer work would have no safe gate between proof and mutation.
+
+Owner/root cause:
+- Controller-owned commit/rollback evidence and authority gate.
+- Existing body-v1 mutation queues contain rollback vocabulary for that subsystem, but there is no universal Main/CTL `CommitDecision` owner over P16/P17 candidates.
+
+Required fix:
+- Add a `CommitDecision` envelope that consumes P15 trace/outcome refs, P16 proposal refs, P17 evaluation/proof refs, authority profiles, approval refs, and write/action boundaries.
+- Persist compact decision state/events and expose a compact `commit_decision_surface`.
+- Support dispositions such as `resolved_by_later_evidence`, `rejected_no_change`, `deferred_needs_more_proof`, `blocked_requires_operator_approval`, `approved_for_patch_preparation`, `approved_for_controller_write`, `approved_for_external_action_contract`, `rollback_required`, and `rolled_back`.
+- Record preflight snapshot refs, rollback handle, rollback/compensation plan, blockers, forbidden actions, proof freshness, decision reasons, and post-decision outcome refs.
+
+Backtrace requirements:
+- `P18-002` browser/account/action work must receive authority decisions, approval state, sandbox scope, preflight snapshots, rollback/compensation plan, execution gate, and forbidden target scope before any mutation.
+- `P19` OperatorEvolutionContract must receive operator request refs, experiment hypothesis, allowed/forbidden action context, approval chain, rollback requirement, and decision outcome.
+- `P20` Imaginarium maturity must receive safe disposition targets for proposals and must not treat ideas as committed without P18.
+- `P21` CFC must receive decision timing, proof freshness, recurrence key, pressure/salience, decision outcome, rollback outcome, and confidence delta as advisory priors only.
+- `P22` Hermes donor/skills/trajectory/RL must be gated by P18 proof/approval/rollback/sandbox decisions before any imported skill/tool/policy can affect ME-ANNA.
+- `P23` Dreamer-lite must receive evaluated action/disposition labels and rollback/outcome labels for rollout comparison.
+- `P24` DreamerV3-style must wait for reliable state/proposal/proof/decision/action/outcome/rollback tuples and must not gain action authority.
+
+Proof plan:
+- A P17 `proof_passed` candidate compiles one deduped `CommitDecision`.
+- Pre-late-receipt delivery candidates can be marked `resolved_by_later_evidence` when later turn-state/ledger receipt proof exists, with no code patch.
+- Missing/failed proof blocks or defers; it cannot approve mutation.
+- High-risk candidates without operator approval become `blocked_requires_operator_approval`.
+- Mutation-bearing decisions record rollback/preflight requirements and do not execute mutation.
+- `commit_decision_surface` opens compact evidence only and cannot become speaker, semantic owner, or mutation owner.
+
+Boundary:
+- P18 is a decision/rollback gate only. It is not browser automation, account mutation, OperatorEvolutionContract, Imaginarium action, CFC, Hermes/RL, Dreamer-lite, or DreamerV3.
+- P18 must add no prompt-word or keyword semantic ownership checks.
+
 ## P20-001 preview - Imaginarium mode trace stub, not an organ
 
 Status: first internal trace path implemented and focused-proven 2026-05-01.

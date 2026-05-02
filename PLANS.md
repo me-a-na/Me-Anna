@@ -84,7 +84,7 @@ Status map against the Pro-pack late roadmap:
 - `PredictionTrace` / `AttentionTrace`: implemented as part of `P15-001` `TurnExperienceTrace` recorder/compiler. This is evidence-only trace persistence, not learning or mutation.
 - `ProposalCompiler`: implemented as `P16-001`. It compiles typed inert proposal candidates from P15 traces/outcomes and does not mutate behavior, code, memory, doctrine, routing, or final speech.
 - `EvaluationPlan`: implemented as `P17-001` controller-owned proof planning/proof-receipt layer; partial 11D proposal records remain compatibility evidence, not the universal proof owner.
-- `CommitDecision` / rollback: not implemented as the Pro-pack schema describes.
+- `CommitDecision` / rollback: planned as `P18-001`; no universal decision/rollback owner is implemented yet.
 - `OperatorEvolutionContract`: not implemented.
 - `OrganismTrace` / evolution domain registry / dynamic domain expansion: not implemented.
 - `CFC` / `CFCDomainPriors`: not implemented as runtime temporal priors.
@@ -368,6 +368,106 @@ Acceptance:
 - Main/CTL cites fetched source facts, not a search page or helper answer.
 - If the backend is unavailable or only returns challenge/protection pages, ME-ANNA says verification was attempted but not substantively completed and writes no false verified memory.
 - No prompt-word or keyword semantic ownership is added.
+
+## ExecPlan: P18-001 CommitDecision / Rollback Layer
+
+Status: planned, not implemented.
+
+Objective:
+- Add the first controller-owned disposition layer after P17: decide what to do with a proven or blocked proposal candidate without letting proof records mutate behavior by themselves.
+- P18 may decide `resolved`, `rejected`, `deferred`, `needs_operator_approval`, `approved_for_implementation`, or `rollback_required`; actual mutation still must go through the allowed mutation/action path named by the decision and its approval/rollback law.
+
+Research anchors:
+- OpenAI Agents SDK tracing: P18 decisions must be traceable spans/events over candidate, proof, decision, and outcome refs.
+- OpenAI Agents SDK guardrails: P18 is the guardrail boundary between evidence/proof and mutation/action.
+- LangGraph persistence: P18 rollback must store checkpoint/preflight/post-decision refs so future replay/rollback can be audited.
+
+Required input refs:
+- P15 `TurnExperienceTrace` / `OutcomeAwareness` refs for state/action/outcome evidence.
+- P16 `ProposalCandidate` refs for failure class, target owner/surface/module, update kind, recurrence, risk, approval, and mutation boundary.
+- P17 `EvaluationPlan` and `ProofRunReceipt` refs for required proof status, forbidden regressions, live proof requirements, blockers, and proof freshness.
+- Existing authority profiles, operator approval refs, runtime policy, and write/action boundaries.
+
+Required object:
+- `CommitDecision`:
+  - `commitDecisionId`
+  - `sourceProposalId`
+  - `sourceEvaluationPlanId`
+  - `sourceProofReceiptRefs`
+  - `candidateUpdateKind`
+  - `targetOwner`
+  - `targetSurface`
+  - `targetModule`
+  - `riskTier`
+  - `mutationBoundary`
+  - `proofStatus`
+  - `proofFreshness`
+  - `operatorApprovalState`
+  - `rollbackRequired`
+  - `rollbackPlan`
+  - `rollbackHandle`
+  - `compensationPlan`
+  - `preflightSnapshotRefs`
+  - `postDecisionOutcomeRefs`
+  - `decision`
+  - `decisionReasons`
+  - `blockers`
+  - `forbiddenActions`
+  - `authorityBoundary`
+  - `status`
+- Decision values:
+  - `resolved_by_later_evidence`
+  - `rejected_no_change`
+  - `deferred_needs_more_proof`
+  - `blocked_requires_operator_approval`
+  - `approved_for_patch_preparation`
+  - `approved_for_controller_write`
+  - `approved_for_external_action_contract`
+  - `rollback_required`
+  - `rolled_back`
+- Status values:
+  - `planned`
+  - `blocked_missing_proof`
+  - `blocked_requires_approval`
+  - `decision_recorded`
+  - `ready_for_next_phase`
+  - `rollback_pending`
+  - `rollback_recorded`
+
+Required surfaces:
+- Add future `commit_decision_surface` as compact evidence-only.
+- AlwaysCore may carry catalog handles only.
+- The surface may expose latest decision summary, proof/approval/rollback status, blockers, authority boundary, and refs.
+- Raw patches, full logs, secrets, full browser snapshots, and full proof logs must remain omitted by refs.
+
+P18-001 scope:
+- P18-001 may record a decision and rollback/preflight requirements.
+- P18-001 may mark a candidate resolved when later evidence proves the original failure no longer applies, such as pre-late-receipt candidates later proven delivered.
+- P18-001 may approve preparation of a patch/action contract, but it must not silently execute code mutation, account mutation, external web action, doctrine write, memory write, scheduling, or service restart.
+- P18-001 must not make budget overruns into refusal policy. Budget candidates can be resolved, deferred, or approved for context-diet work only as advisory repair candidates.
+
+Backtrace requirements from later phases:
+- For `P18-002 External Web Action / Browser Automation`, P18 must output authority decisions, approval state, sandbox scope, preflight snapshot refs, rollback/compensation plan, execution-gate status, and forbidden target scope before any browser/account mutation can run.
+- For `P19 OperatorEvolutionContract`, P18 must preserve operator request refs, experiment hypothesis, decision reason, allowed/forbidden action context, approval chain, rollback requirement, and decision outcome so experiments cannot bypass proof/commit law.
+- For `P20 Imaginarium Mode Maturity`, P18 must give Imaginarium proposal traces a safe disposition target: discard, keep internal, ask operator, propose memory/doctrine/code/action, or defer. Imaginarium may never treat an idea as committed without a P18 decision.
+- For `P21 CFC Temporal Priors`, P18 must emit decision timing, proof freshness, recurrence key, pressure/salience, decision outcome, rollback outcome, and confidence delta so CFC can learn advisory timing/priority without owning truth.
+- For `P22 Hermes Donor / Skills / Trajectory / RL`, P18 must gate imported donor skills, tool affordances, trajectory/RL candidates, and policy changes through proof, approval, rollback, and sandbox boundaries before they can affect ME-ANNA.
+- For `P23 Dreamer-lite`, P18 must provide evaluated action/disposition labels and rollback/outcome labels so imagined rollouts can compare predicted vs actual consequences.
+- For `P24 DreamerV3-style`, P18 must provide reliable state/proposal/proof/decision/action/outcome/rollback tuples; P24 may not activate until these tuples are proven and action authority remains bounded.
+
+Acceptance:
+- A P17 `proof_passed` candidate can produce exactly one deduped `CommitDecision`.
+- A pre-late-receipt delivery candidate can be marked `resolved_by_later_evidence` when the turn-state and ledger now prove a matching Telegram delivery id, without patching code.
+- A missing/failed proof candidate becomes `blocked_missing_proof` or `deferred_needs_more_proof`, not approved.
+- A high-risk candidate with no operator approval becomes `blocked_requires_operator_approval`.
+- A candidate needing mutation records rollback/preflight requirements and does not execute mutation.
+- `commit_decision_surface` opens compact evidence only and cannot become semantic owner or speaker.
+- Regression proof keeps P15/P16/P17 surfaces, no-lexical semantic ownership, final visible hygiene, Telegram receipts, memory/doctrine writes, and Backvoice authority green.
+
+Boundary:
+- P18 is not browser automation, external account mutation, OperatorEvolutionContract, Imaginarium action, CFC, Hermes/RL, Dreamer-lite, or DreamerV3.
+- P18 does not add prompt-word or keyword semantic ownership.
+- P18 decisions are controller-owned evidence and gates. Execution remains in later explicitly authorized write/action/procedural paths.
 
 ## ExecPlan: P18-002 External Web Action / Browser Automation Master Control
 
