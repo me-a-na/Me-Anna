@@ -2948,6 +2948,57 @@ Boundary:
 - Actual mutation authority must wait for `P18-001` CommitDecision/rollback and the `P18-002` approval/receipt/rollback implementation.
 - No prompt-word or keyword semantic ownership is added.
 
+## P16-001 - ProposalCompiler From Repeated Trace Failures
+
+Status:
+- Implemented and focused/live-proven on 2026-05-02 after checkpoint commit `18575a82`.
+
+Problem:
+- P15 traces now preserve prediction, attention, validation, action, outcome, credit, CFC, Imaginarium, and world-model slots, but repeated failures still only sit as trace evidence.
+- Without a universal ProposalCompiler, later phases would rely on Codex/operator memory instead of durable, typed proposal candidates.
+
+Owner/root cause:
+- Controller-owned learning/proposal evidence layer.
+- Existing 11D proposal artifacts are advisory inputs, not a universal compiler over Main/CTL turn experience.
+
+Required fix:
+- Add `ProposalCandidate` records compiled from P15 `TurnExperienceTrace`, outcome awareness, surface reconciliation, validation failures, budget over-target records, delivery/receipt failures, external-reference failures, memory/write misses, and 11D findings.
+- Persist compact state/events under `brain/_state/lifecycle/proposal-candidates-state.json` and `brain/_state/lifecycle/proposal-candidates-events.jsonl`.
+- Dedupe by recurrence key, failure class, target owner, and update kind.
+- Promote to `needs_evaluation` only after repeated evidence or one high-severity live failure.
+- Upgrade `proposal_candidates_surface` to openable compact evidence only.
+
+Fix installed:
+- Added `brain/tools/me_anna_proposal_compiler.py` as the controller-owned proposal compiler.
+- Wired proposal compilation after P15 trace persistence in `brain/tools/me_anna_ctl_core.py`.
+- Added compact openable `proposal_candidates_surface` to `brain/tools/me_anna_organ_surface_catalog.py`.
+- Added `brain/tools/proposal_compiler_selftest.py`.
+- Fixed a P15-004 regression in `brain/tools/me_anna_main_ctl_semantic_engine.py`: compact identity-spine normalization no longer rewrites a broad inventory-backed closure when the required fact set still requires `canonical_self_inventory`.
+
+Backtrace requirements:
+- P16 must emit proof hints and forbidden regressions for `P17`.
+- P16 must emit risk, approval, mutation-boundary, and rollback hints for `P18`.
+- P16 must preserve operator request and experiment-hypothesis refs for `P19`.
+- P16 must expose failed-turn, contradiction, curiosity/boredom, and idea-source refs for `P20`.
+- P16 must preserve recurrence, timing, salience, pressure, freshness, and confidence drift for `P21`.
+- P16 must provide candidate action descriptors for `P23` and future `P24` without activating a learned world model.
+
+Boundary:
+- P16 cannot mutate code, routing, surfaces, memory, doctrine, scheduling, browser/account actions, or final speech.
+- No prompt-word or keyword semantic ownership may be added.
+
+Proof:
+- Static compile passed for touched Python files.
+- Focused proof passed: `proposal_compiler_selftest.py`.
+- Regression proof passed: Phase 14i/14j surfaces, P15 trace persistence, outcome awareness, external reference, memory master control, doctrine canonization, Telegram receipt persistence, Backvoice authority, April 10 recall, final visible hygiene, no-lexical semantic ownership, and `main_ctl_semantic_engine_selftest.py`.
+- TypeScript validation passed with `.openclaw/extensions/brain-autorecall/tsconfig.validate.json`.
+- Restarted `MEAnnaControllerDaemon`; all ME-ANNA services were running after restart.
+- Live Telegram proof: run `4ef2f0c6-84dc-427b-ba1b-2a379bcdd8c2`, turn `bd9061c4-7fa0-41c4-bb95-8a2bcf62fc38`, Telegram delivery id `3316`, visible/shadow/universal `PASS`.
+- P16 proof artifact: `proposal_candidates_surface` opened compactly and exposed `prop-09cc6cf3e4d06744` as evidence-only.
+
+Remaining boundary:
+- The live proposal candidate was produced from the initial pre-late-receipt trace before the direct Telegram receipt hook attached id `3316`; the latest trace for the same turn shows delivered. P16 records the candidate for future `P17` evaluation and does not auto-resolve or mutate anything.
+
 ## P20-001 preview - Imaginarium mode trace stub, not an organ
 
 Status: first internal trace path implemented and focused-proven 2026-05-01.

@@ -1768,20 +1768,21 @@ def normalize_identity_spine_surface_refs(item: dict[str, Any]) -> None:
     required = me_anna_surface_opening.required_surface_ids_for_decision(item)
     if "canonical_identity_spine_surface" not in required:
         return
+    requires_full_inventory = "canonical_self_inventory" in required
     current = item.get("requiredSurfaces") if isinstance(item.get("requiredSurfaces"), list) else []
     normalized: list[str] = []
     for surface_id in current:
         text = coerce_text(surface_id)
-        if text == "canonical_self_inventory" and "canonical_self_inventory" not in required:
+        if text == "canonical_self_inventory" and not requires_full_inventory:
             text = "canonical_identity_spine_surface"
         if text and text not in normalized:
             normalized.append(text)
-    if "canonical_identity_spine_surface" not in normalized:
+    if not requires_full_inventory and "canonical_identity_spine_surface" not in normalized:
         normalized.append("canonical_identity_spine_surface")
     item["requiredSurfaces"] = normalized
-    if coerce_text(item.get("requiredSurfaceClass")) == "canonical_self_inventory":
+    if not requires_full_inventory and coerce_text(item.get("requiredSurfaceClass")) == "canonical_self_inventory":
         item["requiredSurfaceClass"] = "canonical_identity_spine_surface"
-    if coerce_text(item.get("finalAnswerOwnerSurface")) in {"", "canonical_self_inventory"}:
+    if not requires_full_inventory and coerce_text(item.get("finalAnswerOwnerSurface")) in {"", "canonical_self_inventory"}:
         item["finalAnswerOwnerSurface"] = "canonical_identity_spine_surface"
 
 
@@ -4597,11 +4598,11 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
         item["requiredSurfaces"] = [
             surface_id
             for surface_id in item["requiredSurfaces"]
-            if surface_id not in {"canonical_self_inventory", "current_operator_context_inventory"}
+            if surface_id not in {"canonical_self_inventory", "canonical_identity_spine_surface", "current_operator_context_inventory"}
         ]
         if "authority_profiles" not in item["requiredSurfaces"]:
             item["requiredSurfaces"].append("authority_profiles")
-        if coerce_text(item.get("finalAnswerOwnerSurface")) in {"", "canonical_self_inventory", "current_operator_context"}:
+        if coerce_text(item.get("finalAnswerOwnerSurface")) in {"", "canonical_self_inventory", "canonical_identity_spine_surface", "current_operator_context"}:
             item["finalAnswerOwnerSurface"] = "authority_profiles"
     if semantic_family in {"operator_context", "operator_relationship"} and any(":operator_relationship" in ref for ref in normalized_fact_refs):
         item["controllerTruthQuerySubtype"] = "operator_relationship_query"

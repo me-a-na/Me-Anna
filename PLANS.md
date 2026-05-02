@@ -82,7 +82,7 @@ Canonical next order:
 Status map against the Pro-pack late roadmap:
 - `WholeOrganismSpeakerSeal`: partial under `TurnSelfPacket`, `AuthoritySeal`, authority profiles, final visible contract, and visible organism seal surfaces; still needs a named audit/closure pass.
 - `PredictionTrace` / `AttentionTrace`: implemented as part of `P15-001` `TurnExperienceTrace` recorder/compiler. This is evidence-only trace persistence, not learning or mutation.
-- `ProposalCompiler`: only `proposalCompilerState` scaffolding and 11D proposal/eval records exist; no universal compiler is implemented.
+- `ProposalCompiler`: implemented as `P16-001`. It compiles typed inert proposal candidates from P15 traces/outcomes and does not mutate behavior, code, memory, doctrine, routing, or final speech.
 - `EvaluationPlan`: partial inside 11D proposal records; no universal proof runner.
 - `CommitDecision` / rollback: not implemented as the Pro-pack schema describes.
 - `OperatorEvolutionContract`: not implemented.
@@ -7023,6 +7023,56 @@ Boundary:
 - P15 is not a learning system, ProposalCompiler, EvaluationPlan, CommitDecision, CFC, Imaginarium maturity layer, Dreamer-lite, or DreamerV3.
 - P15 exposed but did not close an existing self-name support mismatch: live turn `7ee69349-b24b-453f-a0a4-df7d6a7a28dd` / Telegram id `3283` answered `My name is ME-ANNA.` with visible/universal `PASS`, but strict shadow validation `FAIL` because canonical name evidence was not opened. That is a future surface/support-contract repair target, not a P15 trace-foundation failure.
 - Exact text matching is allowed only for provenance/receipt integrity against already committed controller output.
+
+## ExecPlan: P16-001 Roadmap-Backtracked ProposalCompiler
+
+Status: implemented and focused/live-proven on 2026-05-02.
+
+Objective:
+- Convert repeated prediction, attention, surface, validation, budget, receipt, memory/write, external-reference, outcome-awareness, and 11D finding failures into typed proposal candidates.
+- Keep P16 evidence-only: it may record proposal candidates, but it may not patch code, change routing, write memory/doctrine, schedule actions, approve browser/account mutations, or speak as ME-ANNA.
+
+Required object:
+- `ProposalCandidate` with stable `proposalId`, `sourceTraceRefs`, `recurrenceKey`, `failureClass`, `targetOwner`, `targetSurface`, `targetModule`, `candidateUpdateKind`, `problemStatement`, `proposedChangeSummary`, `expectedEffect`, `riskTier`, `authorityBoundary`, `approvalRequired`, `proofHints`, `forbiddenRegressionHints`, `rollbackRequiredHint`, `status`, `confidence`, and `dedupeKey`.
+- Status values are inert: `candidate_only`, `needs_evaluation`, or `blocked_insufficient_evidence`.
+- Promotion to `needs_evaluation` requires repeated evidence or one high-severity live failure. P16 still does not execute evaluation or commit.
+
+Implementation 2026-05-02:
+- Added `brain/tools/me_anna_proposal_compiler.py` as the controller-owned proposal compiler.
+- Integrated P16 after P15 `TurnExperienceTrace` persistence in `brain/tools/me_anna_ctl_core.py`, so existing turn-state writes can attach `proposalCompilerResult` and append compact proposal state/events.
+- Upgraded `proposal_candidates_surface` in `brain/tools/me_anna_organ_surface_catalog.py` to openable compact evidence. AlwaysCore still carries handles only.
+- Preserved P15-004 identity diet while fixing the full-inventory fallback: compact identity normalization no longer rewrites `requiredSurfaceClass` when broad canonical inventory is actually required.
+
+Proof 2026-05-02:
+- Checkpoint commit before P16: `18575a82 checkpoint verified phase 14 and 15 foundations`.
+- Static compile passed for touched P16/P15/P14 files.
+- Focused P16 proof passed: `proposal_compiler_selftest.py`.
+- Regression gates passed: `phase14i_organ_surface_catalog_selftest.py`, `turn_experience_trace_selftest.py`, `outcome_awareness_selftest.py`, `external_reference_master_surface_selftest.py`, `phase14j_cross_surface_need_escalation_selftest.py`, `phase15_surface_requirement_reconciliation_selftest.py`, `doctrine_no_lexical_semantic_ownership_selftest.py`, `final_visible_output_hygiene_selftest.py`, `memory_master_control_selftest.py`, `operator_doctrine_canonization_write_path_selftest.py`, `telegram_delivery_receipt_persistence_selftest.py`, `authority_boundary_selected_organ_selftest.py`, `autobiographical_exact_offset_retrieval_selftest.py`, `phase14g_dual_layer_budget_selftest.py`, `main_ctl_context_budget_surface_opening_selftest.py`, `deferred_live_turn_due_task_selftest.py`, `universal_main_ctl_turn_contract_selftest.py`, `interpretation_frames_creative_basis_selftest.py`, `imaginarium_mode_selftest.py`, and `main_ctl_semantic_engine_selftest.py`.
+- TypeScript validation passed with `.openclaw/extensions/brain-autorecall/tsconfig.validate.json`.
+- Restarted `MEAnnaControllerDaemon`; all ME-ANNA services remained running.
+- Live Telegram proof: run `4ef2f0c6-84dc-427b-ba1b-2a379bcdd8c2`, turn `bd9061c4-7fa0-41c4-bb95-8a2bcf62fc38`, Telegram delivery id `3316`. Visible, shadow, and universal validation all `PASS`. Latest `TurnExperienceTrace` records `deliveryRefs.status=delivered`, opened `visible_transcript_ledger` plus `authority_profiles`, and no raw state dump or scaffold visible output.
+- P16 surface proof: `proposal_candidates_surface` opens compact facts only; latest candidate `prop-09cc6cf3e4d06744` is evidence-only and cannot speak, mutate, or commit.
+
+Boundary:
+- The live candidate came from the initial pre-late-receipt trace for the same direct-delivery turn (`delivery_receipt_missing_or_failed`) before the late receipt hook attached Telegram id `3316`; the latest trace now shows delivery success. P16 intentionally records this as evidence for future `P17` evaluation rather than auto-resolving or mutating behavior.
+- No prompt-word or keyword semantic ownership was added. P16 classifies structured trace/failure/outcome fields only.
+
+Backtrace requirements from later phases:
+- For `P17 EvaluationPlan`, P16 must emit proof hints, replay fixture refs, and forbidden regression hints.
+- For `P18 CommitDecision/rollback`, P16 must classify risk, mutation boundary, approval requirement, and rollback requirement.
+- For `P19 OperatorEvolutionContract`, P16 must preserve operator request refs, experiment hypothesis, and allowed/forbidden action context.
+- For `P20 Imaginarium`, P16 must expose unresolved contradiction refs, curiosity/boredom pressure refs, failed-turn refs, and idea-source refs.
+- For `P21 CFC`, P16 must preserve recurrence, timing, salience, pressure, freshness, confidence drift, and outcome fields.
+- For `P23 Dreamer-lite`, P16 must provide candidate action descriptors that can become state/action/outcome rollout inputs.
+- For `P24 DreamerV3-style`, P16 must prepare reliable candidate/action/outcome data while explicitly not becoming a learned world model.
+
+Persistence and surfaces:
+- Persist compact compiler state to `brain/_state/lifecycle/proposal-candidates-state.json` and events to `brain/_state/lifecycle/proposal-candidates-events.jsonl`.
+- Upgrade `proposal_candidates_surface` to openable compact evidence. AlwaysCore may carry catalog handles only; raw traces, full prompts, and lifecycle dumps must not enter visible speech.
+
+Acceptance:
+- Focused tests prove dedupe, promotion thresholds, high-severity handling, budget-advisory candidates, write-miss candidates, external-reference candidates, compact surface opening, and non-authority.
+- Regression tests prove P15 traces/outcome awareness, P15-006 external reference, P14-022 receipt persistence, Phase 14i/14j surfaces, memory/doctrine write paths, Backvoice authority, April 10 recall, final visible hygiene, and no-lexical semantic ownership remain green.
 
 ## ExecPlan: P23-001 Dreamer-Lite WorldModelRolloutTrace
 

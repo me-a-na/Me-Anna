@@ -62,6 +62,7 @@ import me_anna_memory_promotion
 import me_anna_memory_readback
 import me_anna_notice_truth
 import me_anna_outcome_awareness
+import me_anna_proposal_compiler
 import me_anna_reasoning_tiers
 import me_anna_recall_family
 import me_anna_sdk_registry
@@ -20224,6 +20225,35 @@ def merge_operator_write_records(
         if not already:
             merged.append(addition)
     return merged[:8]
+
+
+def attach_proposal_compiler_result_from_trace(
+    workspace: pathlib.Path,
+    bundle: dict[str, Any],
+    trace: dict[str, Any] | None,
+) -> dict[str, Any]:
+    """Attach P16 proposal candidates from an already persisted P15 trace.
+
+    This is evidence compilation only. It does not change answer text, routing,
+    memory, doctrine, scheduling, or external action authority.
+    """
+    if not isinstance(bundle, dict) or not isinstance(trace, dict) or not coerce_text(trace.get("traceId")):
+        return {"status": "SKIP", "reason": "missing_trace", "authority": "evidence_only"}
+    outcome_record = bundle.get("outcomeAwarenessRecord") if isinstance(bundle.get("outcomeAwarenessRecord"), dict) else {}
+    result = me_anna_proposal_compiler.persist_proposal_candidates_from_trace(
+        workspace,
+        trace,
+        outcome_record=outcome_record,
+    )
+    bundle["proposalCompilerResult"] = result
+    bundle["proposalCandidates"] = result.get("candidates") if isinstance(result.get("candidates"), list) else []
+    bundle["proposalCompilerStateRef"] = {
+        "schemaVersion": me_anna_proposal_compiler.PROPOSAL_SCHEMA_VERSION,
+        "statePath": str(me_anna_proposal_compiler.PROPOSAL_STATE_REL),
+        "eventsPath": str(me_anna_proposal_compiler.PROPOSAL_EVENTS_REL),
+        "authority": "evidence_only",
+    }
+    return result
 
 
 def reconcile_outcome_awareness_for_turn_bundle(
@@ -88193,6 +88223,7 @@ def persist_canonical_turn_state_bundle(
                 "statePath": str(me_anna_turn_experience_trace.TRACE_STATE_REL),
                 "authority": "evidence_only",
             }
+            attach_proposal_compiler_result_from_trace(workspace, bundle, turn_experience_trace)
         except Exception as exc:
             bundle["turnExperienceTraceError"] = {
                 "status": "trace_compile_failed",
@@ -95413,6 +95444,7 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
                     "statePath": str(me_anna_turn_experience_trace.TRACE_STATE_REL),
                     "authority": "evidence_only",
                 }
+                attach_proposal_compiler_result_from_trace(workspace, bundle, trace)
             except Exception as exc:
                 bundle["turnExperienceTraceError"] = {
                     "status": "trace_compile_failed_after_receipt",
@@ -95485,6 +95517,7 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
                 "statePath": str(me_anna_turn_experience_trace.TRACE_STATE_REL),
                 "authority": "evidence_only",
             }
+            attach_proposal_compiler_result_from_trace(workspace, bundle, trace)
         except Exception as exc:
             bundle["turnExperienceTraceError"] = {
                 "status": "trace_compile_failed_after_receipt",

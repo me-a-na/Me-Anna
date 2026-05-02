@@ -15,6 +15,7 @@ import json
 
 import me_anna_external_reference
 import me_anna_outcome_awareness
+import me_anna_proposal_compiler
 import me_anna_turn_experience_trace
 
 
@@ -47,6 +48,10 @@ TRACE_SURFACES = {
     "turn_experience_trace_surface",
 }
 
+PROPOSAL_SURFACES = {
+    "proposal_candidates_surface",
+}
+
 COMPACT_IDENTITY_SURFACES = {
     "canonical_identity_spine_surface",
 }
@@ -62,6 +67,7 @@ SURFACE_WRAPPER_KEYS = {
     "prediction_trace_surface": "predictionTraceSurface",
     "attention_trace_surface": "attentionTraceSurface",
     "turn_experience_trace_surface": "turnExperienceTraceSurface",
+    "proposal_candidates_surface": "proposalCandidatesSurface",
     "body_runtime_surface": "bodyRuntimeSurface",
     "sensorium_surface": "sensoriumSurface",
     "subjective_state_surface": "subjectiveStateSurface",
@@ -78,6 +84,7 @@ FACT_PREFIX_TO_SURFACE = {
     "prediction_trace": "prediction_trace_surface",
     "attention_trace": "attention_trace_surface",
     "turn_experience_trace": "turn_experience_trace_surface",
+    "proposal_candidates": "proposal_candidates_surface",
     "body_runtime": "body_runtime_surface",
     "sensorium": "sensorium_surface",
     "subjective_state": "subjective_state_surface",
@@ -230,7 +237,25 @@ SURFACE_SPECS: tuple[OrganSurfaceSpec, ...] = (
     OrganSurfaceSpec("imaginative_reflection_surface", "Imaginative Reflection", ("idle", "curiosity"), "reflection_trace", "evidence_only", "catalogued_only", "future_reflection", (rel("brain", "_state", "lifecycle", "idle-cognition-state.json"),), "idle_reflection_state", "open_only_when_adapter_proven", 5000, "latest_trace", "Imaginative reflection is bounded advisory material, not foreground speech.", "Imaginative/idle reflection output."),
     OrganSurfaceSpec("reflection_memory_surface", "Reflection Memory", ("reflection", "memory"), "memory_review", "evidence_only", "catalogued_only", "future_reflection", (rel("brain", "_state", "lifecycle", "reflection-memory-state.json"),), "reflection_memory_state", "open_only_when_adapter_proven", 6000, "latest_review", "Reflection memory can support review, not override current controller truth.", "Overnight/reflection memory and review."),
     OrganSurfaceSpec("learning_findings_surface", "11D Learning Findings", ("11d",), "learning_surface", "proposal_evidence_only", "catalogued_only", "future_learning", (rel("brain", "_state", "lifecycle", "learning-findings-state.json"),), "11d_learning_state", "open_only_when_adapter_proven", 6000, "latest_findings", "11D may notice and propose; it cannot mutate turn truth mid-turn.", "11D healthy findings."),
-    OrganSurfaceSpec("proposal_candidates_surface", "Proposal Candidates", ("11d", "proposal_compiler"), "proposal_surface", "proposal_evidence_only", "catalogued_only", "future_learning", (rel("brain", "_state", "lifecycle", "proposal-candidates-state.json"),), "proposal_compiler_state", "open_only_when_adapter_proven", 6000, "latest_candidates", "Proposals require controller evaluation before commit.", "11D/evolution proposal candidates."),
+    OrganSurfaceSpec(
+        "proposal_candidates_surface",
+        "Proposal Candidates",
+        ("11d", "proposal_compiler"),
+        "proposal_surface",
+        "proposal_evidence_only",
+        "openable_compact",
+        "phase16_proposal_compiler",
+        (
+            rel("brain", "_state", "lifecycle", "proposal-candidates-state.json"),
+            rel("brain", "_state", "lifecycle", "proposal-candidates-events.jsonl"),
+        ),
+        "proposal_compiler_state",
+        "open_only_on_main_ctl_request",
+        3200,
+        "latest_candidates",
+        "Proposal candidates are evidence-only and require EvaluationPlan plus CommitDecision before any mutation.",
+        "Compact typed P16 proposal candidates compiled from repeated trace failures.",
+    ),
     OrganSurfaceSpec("self_graph_surface", "Self Graph Surface", ("self_graph",), "self_map", "selection_evidence_only", "catalogued_only", "future_self_graph", (rel("brain", "_state", "lifecycle", "self-object-graph.json"),), "self_object_graph", "use_existing_self_object_graph_surface", 6000, "current_graph", "Self graph selects/narrows; it does not answer directly.", "Selected self graph nodes/edges/traversal reasons."),
     OrganSurfaceSpec(
         "body_runtime_surface",
@@ -964,6 +989,7 @@ OPENERS = {
     "canonical_identity_spine_surface": canonical_identity_spine_payload,
     "external_reference_surface": lambda base_deck, request=None: me_anna_external_reference.surface_payload(base_deck, request=request),
     "outcome_awareness_surface": lambda base_deck, request=None: me_anna_outcome_awareness.surface_payload(base_deck, request=request),
+    "proposal_candidates_surface": lambda base_deck, request=None: me_anna_proposal_compiler.surface_payload(base_deck, request=request),
     "prediction_trace_surface": lambda base_deck, request=None: me_anna_turn_experience_trace.surface_payload(base_deck, "prediction_trace_surface", request=request),
     "attention_trace_surface": lambda base_deck, request=None: me_anna_turn_experience_trace.surface_payload(base_deck, "attention_trace_surface", request=request),
     "turn_experience_trace_surface": lambda base_deck, request=None: me_anna_turn_experience_trace.surface_payload(base_deck, "turn_experience_trace_surface", request=request),
@@ -990,7 +1016,7 @@ def open_surface(base_deck: dict[str, Any], surface_id: str, request: dict[str, 
     opener = OPENERS.get(surface_id)
     if not opener:
         return None
-    if surface_id == "external_reference_surface" or surface_id in TRACE_SURFACES:
+    if surface_id == "external_reference_surface" or surface_id in TRACE_SURFACES or surface_id in PROPOSAL_SURFACES:
         return {wrapper_key(surface_id): opener(base_deck, request)}
     return {wrapper_key(surface_id): opener(base_deck)}
 
