@@ -210,6 +210,11 @@ SURFACE_BUNDLES: dict[str, list[str]] = {
         "context_attention_surface",
         "operator_evolution_contract_surface",
     ],
+    "temporal_prior_bundle": [
+        "cfc_temporal_prior_surface",
+        "context_attention_surface",
+        "turn_experience_trace_surface",
+    ],
 }
 
 IDENTITY_SPINE_FAMILIES = {
@@ -313,16 +318,94 @@ def build_surface_catalog(base_deck: dict[str, Any]) -> list[dict[str, Any]]:
         keys = SURFACE_PAYLOAD_KEYS.get(surface_id, [])
         available = any(key in base_deck and base_deck.get(key) not in ({}, [], "", None) for key in keys)
         out.append(
-            {
+            compact_surface_catalog_handle({
                 "surfaceId": surface_id,
                 **definition,
+                "status": "openable_compact",
+                "defaultOpenPolicy": "open_on_main_ctl_request",
                 "available": bool(available),
-            }
+                "freshnessClass": "available" if available else "missing",
+                "payloadOmitted": True,
+            })
         )
     for item in me_anna_organ_surface_catalog.catalog_handles(base_deck):
         if isinstance(item, dict):
-            out.append(item)
+            out.append(compact_surface_catalog_handle(item))
     return out
+
+
+def compact_surface_catalog_handle(item: dict[str, Any]) -> dict[str, Any]:
+    """Keep AlwaysCore surface entries as handles, not full definitions.
+
+    Full surface definitions remain available through the catalog owner and
+    opened payloads. AlwaysCore only needs enough metadata for Main/CTL to
+    request a surface without pasting every source ref and boundary string
+    into every turn.
+    """
+    source_refs = item.get("sourceStateRefs") if isinstance(item.get("sourceStateRefs"), list) else []
+    return {
+        "surfaceId": coerce_text(item.get("surfaceId")),
+        "status": compact_text(item.get("status"), 40),
+        "authority": compact_text(item.get("authority"), 70),
+        "openPolicy": compact_text(item.get("defaultOpenPolicy"), 60),
+        "available": bool(item.get("available")),
+        "freshnessClass": compact_text(item.get("freshnessClass"), 40),
+        "sourceRefs": len(source_refs),
+        "payloadOmitted": True,
+    }
+
+
+def compact_visible_transcript_frame(frame: Any) -> dict[str, Any]:
+    item = frame if isinstance(frame, dict) else {}
+    return {
+        "frameId": coerce_text(item.get("frameId")),
+        "turnId": coerce_text(item.get("turnId")),
+        "speaker": coerce_text(item.get("speaker")),
+        "channel": coerce_text(item.get("channel")),
+        "createdAt": coerce_text(item.get("createdAt")),
+        "messageId": coerce_text(item.get("messageId")),
+        "deliveryMessageId": coerce_text(item.get("deliveryMessageId")),
+        "visibilityClass": coerce_text(item.get("visibilityClass")),
+        "answerFrameKind": coerce_text(item.get("answerFrameKind")),
+        "visibleTextPreview": compact_text(item.get("visibleTextPreview") or item.get("visibleText"), 520),
+    }
+
+
+def compact_visible_transcript_ledger_payload(payload: dict[str, Any], max_frames: int = 12) -> dict[str, Any]:
+    ledger = payload.get("visibleTranscriptLedger") if isinstance(payload.get("visibleTranscriptLedger"), dict) else {}
+    if not ledger:
+        return payload
+    frames = ledger.get("frames") if isinstance(ledger.get("frames"), list) else []
+    deictic_center = ledger.get("deicticCenter") if isinstance(ledger.get("deicticCenter"), dict) else {}
+    compact_ledger = {
+        "available": bool(ledger.get("available")),
+        "ledgerId": coerce_text(ledger.get("ledgerId")),
+        "frameCount": coerce_int(ledger.get("frameCount"), len(frames)),
+        "leakedInternalResidueCount": coerce_int(ledger.get("leakedInternalResidueCount"), 0),
+        "latestFrameId": coerce_text(ledger.get("latestFrameId")),
+        "summary": compact_text(ledger.get("summary"), 900),
+        "summaryPreview": compact_text(ledger.get("summaryPreview"), 500),
+        "deicticCenter": {
+            key: compact_text(value, 180)
+            for key, value in deictic_center.items()
+            if key in {"currentFrameId", "currentTurnId", "currentSpeaker", "previousOperatorFrameId", "previousMeAnnaFrameId", "latestFrameId"}
+        },
+        "frames": [compact_visible_transcript_frame(frame) for frame in frames[:max_frames]],
+        "omittedRefs": [
+            "visible_transcript_ledger:ordinalAnchors",
+            "visible_transcript_ledger:deicticAnchor",
+            "visible_transcript_ledger:full_frames",
+        ],
+        "statePath": coerce_text(ledger.get("statePath")),
+        "ledgerPath": coerce_text(ledger.get("ledgerPath")),
+    }
+    return {"visibleTranscriptLedger": compact_ledger}
+
+
+def compact_opened_legacy_surface_payload(surface_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    if surface_id == "visible_transcript_ledger":
+        return compact_visible_transcript_ledger_payload(payload)
+    return payload
 
 
 def core_text(value: Any, max_chars: int = 220) -> str:
@@ -762,6 +845,7 @@ def open_selected_surfaces(base_deck: dict[str, Any], request: dict[str, Any]) -
             for key in SURFACE_PAYLOAD_KEYS.get(surface_id, []):
                 if key in base_deck:
                     payload[key] = base_deck.get(key)
+            payload = compact_opened_legacy_surface_payload(surface_id, payload)
         elif me_anna_organ_surface_catalog.is_openable_surface(surface_id):
             payload = me_anna_organ_surface_catalog.open_surface(base_deck, surface_id, request=request) or {}
         else:
@@ -968,6 +1052,8 @@ def required_surface_ids_for_decision(decision: dict[str, Any]) -> set[str]:
         required.add("context_attention_surface")
     if coerce_text(item.get("requiredSurfaceClass")) in {"imaginarium_trace_surface", "imaginarium", "imaginarium_mode", "imaginarium_trace"}:
         required.add("imaginarium_trace_surface")
+    if coerce_text(item.get("requiredSurfaceClass")) in {"cfc_temporal_prior_surface", "cfc", "cfc_temporal", "cfc_temporal_prior", "cfc_temporal_priors", "temporal_prior", "temporal_priors"}:
+        required.add("cfc_temporal_prior_surface")
     if coerce_text(item.get("requiredSurfaceClass")) in {"delivery_receipt_surface", "delivery_receipt", "telegram_delivery_receipt", "direct_deliver_reconcile"}:
         required.add("delivery_receipt_surface")
     if coerce_text(item.get("requiredSurfaceClass")) in {"canonical_identity_spine_surface", "canonical_identity_spine", "canonical_name", "identity_spine"}:

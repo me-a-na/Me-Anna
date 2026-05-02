@@ -15,6 +15,7 @@ import json
 
 import me_anna_external_reference
 import me_anna_browser_surface
+import me_anna_cfc_temporal_priors
 import me_anna_commit_decision
 import me_anna_context_attention
 import me_anna_direct_deliver_reconcile
@@ -80,6 +81,10 @@ IMAGINARIUM_SURFACES = {
     "imaginarium_trace_surface",
 }
 
+CFC_TEMPORAL_SURFACES = {
+    "cfc_temporal_prior_surface",
+}
+
 BROWSER_SURFACES = {
     "browser_surface",
 }
@@ -113,6 +118,7 @@ SURFACE_WRAPPER_KEYS = {
     "operator_evolution_contract_surface": "operatorEvolutionContractSurface",
     "context_attention_surface": "contextAttentionSurface",
     "imaginarium_trace_surface": "imaginariumTraceSurface",
+    "cfc_temporal_prior_surface": "cfcTemporalPriorSurface",
     "browser_surface": "browserSurface",
     "external_action_surface": "externalActionSurface",
     "delivery_receipt_surface": "deliveryReceiptSurface",
@@ -138,6 +144,7 @@ FACT_PREFIX_TO_SURFACE = {
     "operator_evolution_contract": "operator_evolution_contract_surface",
     "context_attention": "context_attention_surface",
     "imaginarium_trace": "imaginarium_trace_surface",
+    "cfc_temporal": "cfc_temporal_prior_surface",
     "browser": "browser_surface",
     "external_action": "external_action_surface",
     "delivery_receipt": "delivery_receipt_surface",
@@ -409,6 +416,28 @@ SURFACE_SPECS: tuple[OrganSurfaceSpec, ...] = (
         "latest_trace",
         "Imaginarium is a Main/CTL-owned internal mode; traces cannot speak, commit, schedule, or execute.",
         "Compact P20 seed, scene, critique, finding, proposal, context-attention, and P19 handoff evidence.",
+    ),
+    OrganSurfaceSpec(
+        "cfc_temporal_prior_surface",
+        "CFC Temporal Priors",
+        ("main_ctl", "cfc", "temporal", "context_attention"),
+        "cfc_temporal_prior_surface",
+        "cfc_temporal_evidence_only",
+        "openable_compact",
+        "phase21_cfc_temporal_priors",
+        (
+            rel("brain", "_state", "lifecycle", "cfc-temporal-priors-state.json"),
+            rel("brain", "_state", "lifecycle", "cfc-temporal-priors-events.jsonl"),
+            rel("brain", "_state", "lifecycle", "turn-experience-trace-state.json"),
+            rel("brain", "_state", "lifecycle", "outcome-awareness-state.json"),
+            rel("brain", "_state", "lifecycle", "imaginarium-mode-state.json"),
+        ),
+        "cfc_temporal_prior_state",
+        "open_only_when_requested_or_required",
+        4200,
+        "latest_prior",
+        "CFC temporal priors are advisory evidence only; they cannot route meaning, speak, mutate, schedule, or activate a learned world model.",
+        "Compact P21 recurrence, timing, salience, freshness, failure-pressure, instability, confidence-drift, and outcome-trend priors.",
     ),
     OrganSurfaceSpec(
         "browser_surface",
@@ -847,6 +876,13 @@ def source_aliases() -> dict[str, str]:
             "imaginarium_mode": "imaginarium_trace_surface",
             "imaginarium_trace": "imaginarium_trace_surface",
             "imaginarium_trace_surface": "imaginarium_trace_surface",
+            "cfc": "cfc_temporal_prior_surface",
+            "cfc_temporal": "cfc_temporal_prior_surface",
+            "cfc_temporal_prior": "cfc_temporal_prior_surface",
+            "cfc_temporal_priors": "cfc_temporal_prior_surface",
+            "cfc_temporal_prior_surface": "cfc_temporal_prior_surface",
+            "temporal_prior": "cfc_temporal_prior_surface",
+            "temporal_priors": "cfc_temporal_prior_surface",
             "delivery_receipt": "delivery_receipt_surface",
             "delivery_receipt_state": "delivery_receipt_surface",
             "delivery_receipt_surface": "delivery_receipt_surface",
@@ -1218,6 +1254,7 @@ OPENERS = {
     "operator_evolution_contract_surface": lambda base_deck, request=None: me_anna_operator_evolution_contract.surface_payload(base_deck, request=request),
     "context_attention_surface": lambda base_deck, request=None: me_anna_context_attention.surface_payload(base_deck, request=request),
     "imaginarium_trace_surface": lambda base_deck, request=None: me_anna_imaginarium_mode.surface_payload(base_deck, request=request),
+    "cfc_temporal_prior_surface": lambda base_deck, request=None: me_anna_cfc_temporal_priors.surface_payload(base_deck, request=request),
     "browser_surface": lambda base_deck, request=None: me_anna_browser_surface.surface_payload(base_deck, request=request),
     "external_action_surface": lambda base_deck, request=None: me_anna_external_action_contract.surface_payload(base_deck, request=request),
     "delivery_receipt_surface": lambda base_deck, request=None: me_anna_direct_deliver_reconcile.surface_payload(base_deck, request=request),
@@ -1256,6 +1293,7 @@ def open_surface(base_deck: dict[str, Any], surface_id: str, request: dict[str, 
         or surface_id in OPERATOR_EVOLUTION_SURFACES
         or surface_id in CONTEXT_ATTENTION_SURFACES
         or surface_id in IMAGINARIUM_SURFACES
+        or surface_id in CFC_TEMPORAL_SURFACES
         or surface_id in BROWSER_SURFACES
         or surface_id in EXTERNAL_ACTION_SURFACES
         or surface_id in DELIVERY_RECEIPT_SURFACES

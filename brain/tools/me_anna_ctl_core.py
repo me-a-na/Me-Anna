@@ -62,6 +62,7 @@ import me_anna_memory_promotion
 import me_anna_memory_readback
 import me_anna_notice_truth
 import me_anna_outcome_awareness
+import me_anna_cfc_temporal_priors
 import me_anna_commit_decision
 import me_anna_evaluation_plan
 import me_anna_operator_evolution_contract
@@ -20349,6 +20350,49 @@ def attach_operator_evolution_contract_result_from_decisions(
     return result
 
 
+def attach_cfc_temporal_prior_result_from_evidence(
+    workspace: pathlib.Path,
+    bundle: dict[str, Any],
+) -> dict[str, Any]:
+    """Attach P21 CFC temporal-prior evidence after P15-P20 records exist.
+
+    CFC observes typed lifecycle evidence only. It cannot alter Main/CTL
+    decisions, route meaning, speak, write, schedule, or execute.
+    """
+
+    if not isinstance(bundle, dict):
+        return {"status": "SKIP", "reason": "missing_bundle", "authority": "evidence_only"}
+    try:
+        result = me_anna_cfc_temporal_priors.compile_cfc_temporal_priors(workspace)
+    except Exception as exc:
+        result = {
+            "status": "FAIL",
+            "reason": "cfc_temporal_prior_compile_failed",
+            "error": str(exc)[:300],
+            "authority": "evidence_only",
+            "activatesCfc": False,
+        }
+    bundle["cfcTemporalPriorResult"] = {
+        "status": result.get("status"),
+        "compiledAt": result.get("compiledAt"),
+        "signalCount": result.get("signalCount"),
+        "priorCount": result.get("priorCount"),
+        "updatedPriorCount": result.get("updatedPriorCount"),
+        "authority": "evidence_only",
+        "activatesCfc": False,
+    }
+    state = result.get("state") if isinstance(result.get("state"), dict) else {}
+    bundle["cfcTemporalPriorStateRef"] = {
+        "schemaVersion": me_anna_cfc_temporal_priors.CFC_SCHEMA_VERSION,
+        "statePath": str(me_anna_cfc_temporal_priors.CFC_STATE_REL),
+        "eventsPath": str(me_anna_cfc_temporal_priors.CFC_EVENTS_REL),
+        "latestPriorIds": state.get("latestPriorIds") if isinstance(state.get("latestPriorIds"), list) else [],
+        "authority": "evidence_only",
+        "activatesCfc": False,
+    }
+    return result
+
+
 IMAGINARIUM_MODE_STRUCTURED_FAMILIES = {
     "imaginarium_internal_reflection",
     "imaginarium_mode_cycle",
@@ -23018,6 +23062,8 @@ def default_final_answer_obedience_contract() -> dict[str, Any]:
         "available": False,
         "contractVersion": FINAL_ANSWER_OBEDIENCE_CONTRACT_VERSION,
         "ownerClass": FINAL_ANSWER_OBEDIENCE_OWNER_CLASS,
+        "turnId": "",
+        "sourceContractId": "",
         "answerBindingMode": "none",
         "ownerFamily": "",
         "subjectClass": "",
@@ -23056,6 +23102,8 @@ def normalize_final_answer_obedience_contract(value: Any) -> dict[str, Any]:
         "available": bool(payload.get("available")),
         "contractVersion": coerce_text(payload.get("contractVersion")) or base["contractVersion"],
         "ownerClass": coerce_text(payload.get("ownerClass")) or base["ownerClass"],
+        "turnId": coerce_text(payload.get("turnId")),
+        "sourceContractId": coerce_text(payload.get("sourceContractId")),
         "answerBindingMode": normalize_ordinary_turn_answer_binding_mode(payload.get("answerBindingMode")),
         "ownerFamily": owner_family,
         "subjectClass": coerce_text(payload.get("subjectClass")),
@@ -23081,6 +23129,31 @@ def normalize_final_answer_obedience_contract(value: Any) -> dict[str, Any]:
         "summary": normalize_preview(payload.get("summary"), 220),
         "truthRefs": coerce_string_list(payload.get("truthRefs"), max_items=16),
     }
+
+
+def final_answer_obedience_contract_stale_for_turn(
+    contract: dict[str, Any] | None,
+    runtime: dict[str, Any] | None,
+) -> bool:
+    state = runtime if isinstance(runtime, dict) else {}
+    resolved = normalize_final_answer_obedience_contract(contract)
+    if not bool(resolved.get("available")):
+        return False
+    current_turn_id = coerce_text(state.get("turnId"))
+    contract_turn_id = coerce_text(resolved.get("turnId"))
+    if current_turn_id and contract_turn_id and contract_turn_id != current_turn_id:
+        return True
+    current_contract = committed_turn_understanding_contract(state)
+    current_contract_id = coerce_text(current_contract.get("contractId"))
+    source_contract_id = coerce_text(resolved.get("sourceContractId"))
+    if current_contract_id and source_contract_id and source_contract_id != current_contract_id:
+        return True
+    if current_contract_id and current_turn_id and not source_contract_id and not contract_turn_id:
+        # Older persisted contracts had no turn id/source id. They are safe to
+        # keep only if they are not exact-frame carriers from a prior turn.
+        if bool(resolved.get("mustPreserveFrameBinding")) or coerce_text(resolved.get("requiredFrameId")):
+            return True
+    return False
 
 
 def default_final_answer_obedience_contract_compact() -> dict[str, Any]:
@@ -23130,14 +23203,16 @@ def resolved_final_answer_obedience_contract(runtime: dict[str, Any] | None) -> 
     state = runtime if isinstance(runtime, dict) else {}
     turn_understanding_contract = committed_turn_understanding_contract(state)
     turn_understanding_rollout = normalize_turn_understanding_rollout_meta(state.get("turnUnderstandingRolloutMeta"))
+    rebuilt = build_final_answer_obedience_contract(state)
+    contract = normalize_final_answer_obedience_contract(state.get("finalAnswerObedienceContract"))
+    if bool(rebuilt.get("available")) and final_answer_obedience_contract_stale_for_turn(contract, state):
+        return rebuilt
     if coerce_text(turn_understanding_contract.get("contractId")) and contract_is_authoritative(turn_understanding_rollout):
-        rebuilt = build_final_answer_obedience_contract(state)
         if bool(rebuilt.get("available")):
             return rebuilt
-    contract = normalize_final_answer_obedience_contract(state.get("finalAnswerObedienceContract"))
     if bool(contract.get("available")):
         return contract
-    return build_final_answer_obedience_contract(state)
+    return rebuilt
 
 
 def default_final_answer_obedience_audit() -> dict[str, Any]:
@@ -77102,6 +77177,8 @@ def build_final_answer_obedience_contract_from_turn_understanding_contract(
         "available": True,
         "contractVersion": FINAL_ANSWER_OBEDIENCE_CONTRACT_VERSION,
         "ownerClass": FINAL_ANSWER_OBEDIENCE_OWNER_CLASS,
+        "turnId": coerce_text(state.get("turnId")),
+        "sourceContractId": coerce_text(contract.get("contractId")),
         "answerBindingMode": coerce_text(answer_seed.get("requiredSurfaceClass")) or "none",
         "ownerFamily": coerce_text(contract.get("semanticFamily")),
         "subjectClass": coerce_text(contract.get("primaryDomain")),
@@ -77195,6 +77272,8 @@ def build_final_answer_obedience_contract(runtime: dict[str, Any] | None) -> dic
         "available": True,
         "contractVersion": FINAL_ANSWER_OBEDIENCE_CONTRACT_VERSION,
         "ownerClass": FINAL_ANSWER_OBEDIENCE_OWNER_CLASS,
+        "turnId": coerce_text(state.get("turnId")),
+        "sourceContractId": coerce_text((committed_turn_understanding_contract(state) or {}).get("contractId")),
         "answerBindingMode": binding_mode,
         "ownerFamily": (
             coerce_text(turn_contract.get("interpretationFamily"))
@@ -88495,6 +88574,7 @@ def persist_canonical_turn_state_bundle(
             attach_evaluation_plan_result_from_proposals(workspace, bundle)
             attach_commit_decision_result_from_evaluations(workspace, bundle)
             attach_operator_evolution_contract_result_from_decisions(workspace, bundle)
+            attach_cfc_temporal_prior_result_from_evidence(workspace, bundle)
         except Exception as exc:
             bundle["turnExperienceTraceError"] = {
                 "status": "trace_compile_failed",
@@ -88974,6 +89054,18 @@ def preferred_turn_dict_surface(
     return {}
 
 
+def turn_bound_dict_surface(value: Any, *, turn_id: str, require_turn_id: bool = False) -> dict[str, Any]:
+    payload = value if isinstance(value, dict) else {}
+    if not payload:
+        return {}
+    payload_turn_id = coerce_text(payload.get("turnId"))
+    if require_turn_id and not payload_turn_id:
+        return {}
+    if payload_turn_id and turn_id and payload_turn_id != turn_id:
+        return {}
+    return payload
+
+
 def build_turn_state_bundle(result: dict[str, Any], plan: dict[str, Any], runtime: dict[str, Any]) -> dict[str, Any]:
     turn_id = coerce_text(result.get("turnId")) or coerce_text(plan.get("turnId"))
     rel_path = turn_state_bundle_rel(turn_id)
@@ -88993,6 +89085,7 @@ def build_turn_state_bundle(result: dict[str, Any], plan: dict[str, Any], runtim
         if isinstance(runtime.get("universalTurnContract"), dict) and runtime.get("universalTurnContract")
         else {}
     )
+    bundle_universal_contract = turn_bound_dict_surface(bundle_universal_contract, turn_id=turn_id, require_turn_id=True)
     bundle_universal_validation = (
         result.get("universalTurnContractValidation")
         if isinstance(result.get("universalTurnContractValidation"), dict) and result.get("universalTurnContractValidation")
@@ -89004,6 +89097,7 @@ def build_turn_state_bundle(result: dict[str, Any], plan: dict[str, Any], runtim
         if isinstance(runtime.get("universalTurnContractValidation"), dict) and runtime.get("universalTurnContractValidation")
         else {}
     )
+    bundle_universal_validation = turn_bound_dict_surface(bundle_universal_validation, turn_id=turn_id, require_turn_id=False)
     bundle_turn_orientation = preferred_turn_dict_surface(result, runtime, bundle_evidence, bundle_shadow, "turnOrientationFrame")
     bundle_turn_orientation_validation = preferred_turn_dict_surface(result, runtime, bundle_evidence, bundle_shadow, "turnOrientationValidation")
     bundle_memory_evidence = preferred_turn_dict_surface(result, runtime, bundle_evidence, bundle_shadow, "memoryEvidenceDeck")
@@ -90330,15 +90424,16 @@ def main_ctl_contract_candidate_visible_answer(runtime: dict[str, Any] | None) -
 
 def universal_turn_contract_candidate_visible_answer(runtime: dict[str, Any] | None) -> str:
     state = runtime if isinstance(runtime, dict) else {}
+    current_turn_id = coerce_text(state.get("turnId"))
     evidence = state.get("turnUnderstandingEvidence") if isinstance(state.get("turnUnderstandingEvidence"), dict) else {}
     shadow = evidence.get("mainCtlShadow") if isinstance(evidence.get("mainCtlShadow"), dict) else {}
     if not shadow:
         shadow = state.get("mainCtlShadow") if isinstance(state.get("mainCtlShadow"), dict) else {}
-    contract = evidence.get("universalTurnContract") if isinstance(evidence.get("universalTurnContract"), dict) else {}
+    contract = turn_bound_dict_surface(evidence.get("universalTurnContract"), turn_id=current_turn_id, require_turn_id=True)
     if not contract:
-        contract = shadow.get("universalTurnContract") if isinstance(shadow.get("universalTurnContract"), dict) else {}
+        contract = turn_bound_dict_surface(shadow.get("universalTurnContract"), turn_id=current_turn_id, require_turn_id=True)
     if not contract:
-        contract = state.get("universalTurnContract") if isinstance(state.get("universalTurnContract"), dict) else {}
+        contract = turn_bound_dict_surface(state.get("universalTurnContract"), turn_id=current_turn_id, require_turn_id=True)
     if not contract:
         return ""
     normalized = me_anna_universal_turn_contract.normalize_universal_turn_contract(contract)
@@ -90349,11 +90444,11 @@ def universal_turn_contract_candidate_visible_answer(runtime: dict[str, Any] | N
     candidate = normalize_visible_reply_text(normalized.get("candidateVisibleAnswer"))
     if not candidate:
         return ""
-    validation = evidence.get("universalTurnContractValidation") if isinstance(evidence.get("universalTurnContractValidation"), dict) else {}
+    validation = turn_bound_dict_surface(evidence.get("universalTurnContractValidation"), turn_id=current_turn_id)
     if not validation:
-        validation = shadow.get("universalTurnContractValidation") if isinstance(shadow.get("universalTurnContractValidation"), dict) else {}
+        validation = turn_bound_dict_surface(shadow.get("universalTurnContractValidation"), turn_id=current_turn_id)
     if not validation:
-        validation = state.get("universalTurnContractValidation") if isinstance(state.get("universalTurnContractValidation"), dict) else {}
+        validation = turn_bound_dict_surface(state.get("universalTurnContractValidation"), turn_id=current_turn_id)
     if not validation:
         validation = me_anna_universal_turn_contract.validate_universal_turn_contract(normalized)
     if coerce_text(validation.get("status")) != "PASS" and validation.get("valid") is not True:
@@ -95720,6 +95815,7 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
                 attach_evaluation_plan_result_from_proposals(workspace, bundle)
                 attach_commit_decision_result_from_evaluations(workspace, bundle)
                 attach_operator_evolution_contract_result_from_decisions(workspace, bundle)
+                attach_cfc_temporal_prior_result_from_evidence(workspace, bundle)
             except Exception as exc:
                 bundle["turnExperienceTraceError"] = {
                     "status": "trace_compile_failed_after_receipt",
@@ -95797,6 +95893,7 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
             attach_evaluation_plan_result_from_proposals(workspace, bundle)
             attach_commit_decision_result_from_evaluations(workspace, bundle)
             attach_operator_evolution_contract_result_from_decisions(workspace, bundle)
+            attach_cfc_temporal_prior_result_from_evidence(workspace, bundle)
         except Exception as exc:
             bundle["turnExperienceTraceError"] = {
                 "status": "trace_compile_failed_after_receipt",

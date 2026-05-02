@@ -29,6 +29,7 @@ EXPECTED_SURFACES = {
     "operator_evolution_contract_surface",
     "context_attention_surface",
     "imaginarium_trace_surface",
+    "cfc_temporal_prior_surface",
     "browser_surface",
     "external_action_surface",
     "self_graph_surface",
@@ -184,6 +185,10 @@ def main() -> int:
     for surface_id in imaginarium_surfaces:
         require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P20 imaginarium trace surface", failures)
         require(definitions[surface_id]["authority"] == "imaginarium_evidence_only", f"{surface_id} must remain imaginarium evidence only", failures)
+    cfc_temporal_surfaces = getattr(catalog, "CFC_TEMPORAL_SURFACES", set())
+    for surface_id in cfc_temporal_surfaces:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P21 CFC temporal prior surface", failures)
+        require(definitions[surface_id]["authority"] == "cfc_temporal_evidence_only", f"{surface_id} must remain CFC temporal evidence only", failures)
     browser_surfaces = getattr(catalog, "BROWSER_SURFACES", set())
     for surface_id in browser_surfaces:
         require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P18 browser surface", failures)
@@ -200,7 +205,7 @@ def main() -> int:
     for surface_id in compact_identity_surfaces:
         require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P15 compact identity surface", failures)
         require(definitions[surface_id]["authority"] == "controller_self_evidence_only", f"{surface_id} must remain controller self evidence only", failures)
-    for surface_id in EXPECTED_SURFACES - catalog.FIRST_BATCH_SURFACES - catalog.READ_ONLY_MASTER_SURFACES - trace_surfaces - proposal_surfaces - evaluation_surfaces - commit_decision_surfaces - operator_evolution_surfaces - context_attention_surfaces - imaginarium_surfaces - browser_surfaces - external_action_surfaces - delivery_receipt_surfaces - compact_identity_surfaces - outcome_awareness_surfaces:
+    for surface_id in EXPECTED_SURFACES - catalog.FIRST_BATCH_SURFACES - catalog.READ_ONLY_MASTER_SURFACES - trace_surfaces - proposal_surfaces - evaluation_surfaces - commit_decision_surfaces - operator_evolution_surfaces - context_attention_surfaces - imaginarium_surfaces - cfc_temporal_surfaces - browser_surfaces - external_action_surfaces - delivery_receipt_surfaces - compact_identity_surfaces - outcome_awareness_surfaces:
         require(definitions[surface_id]["status"] != "openable_compact", f"{surface_id} must not be openable in P14-016/P14-020/P15", failures)
 
     always = surfaces.build_always_core_deck(base)
@@ -218,6 +223,38 @@ def main() -> int:
     external_payload = (external_selected.get("openedSurfaces", {}).get("external_reference_surface") or {}).get("externalReferenceSurface", {})
     require(external_selected.get("openedSurfaceIds") == ["external_reference_surface"], "external_reference_surface must open as read-only compact evidence", failures)
     require("external_reference:limitation" in {fact.get("factId") for fact in external_payload.get("facts", []) if isinstance(fact, dict)}, "empty external-reference surface must expose limitation fact", failures)
+    large_ledger_base = {
+        **base,
+        "visibleTranscriptLedger": {
+            "available": True,
+            "ledgerId": "visible-ledger-large",
+            "frameCount": 50,
+            "leakedInternalResidueCount": 0,
+            "frames": [
+                {
+                    "frameId": f"vf-large-{idx}",
+                    "turnId": f"turn-large-{idx}",
+                    "speaker": "operator" if idx % 2 else "me_anna",
+                    "channel": "telegram",
+                    "visibleText": "large visible transcript text " + ("x" * 2000),
+                    "createdAt": "2026-05-02T00:00:00Z",
+                }
+                for idx in range(20)
+            ],
+            "ordinalAnchors": {"huge": "x" * 30000},
+            "deicticAnchor": {"huge": "y" * 30000},
+            "summary": "large visible transcript summary",
+            "summaryPreview": "large visible transcript summary",
+            "latestFrameId": "vf-large-0",
+        },
+    }
+    visible_selected = surfaces.open_selected_surfaces(large_ledger_base, {"surfaceIds": ["visible_transcript_ledger"]})
+    visible_payload = (visible_selected.get("openedSurfaces", {}).get("visible_transcript_ledger") or {}).get("visibleTranscriptLedger", {})
+    visible_meta = next((item for item in visible_selected.get("openedSurfaceMeta", []) if item.get("surfaceId") == "visible_transcript_ledger"), {})
+    require(visible_selected.get("openedSurfaceIds") == ["visible_transcript_ledger"], "visible_transcript_ledger must open", failures)
+    require(visible_meta.get("budgetClass") == "within_surface_cap", f"visible transcript payload must be compacted under cap: {visible_meta}", failures)
+    require("ordinalAnchors" not in visible_payload and "deicticAnchor" not in visible_payload, "visible transcript payload must omit raw anchor maps", failures)
+    require("visible_transcript_ledger:full_frames" in visible_payload.get("omittedRefs", []), "visible transcript payload must record omitted full frames", failures)
     proposal_selected = surfaces.open_selected_surfaces(base, {"surfaceIds": ["proposal_candidates_surface"]})
     proposal_payload = (proposal_selected.get("openedSurfaces", {}).get("proposal_candidates_surface") or {}).get("proposalCandidatesSurface", {})
     require(proposal_selected.get("openedSurfaceIds") == ["proposal_candidates_surface"], "proposal_candidates_surface must open as compact P16 evidence", failures)
@@ -242,6 +279,10 @@ def main() -> int:
     imaginarium_payload = (imaginarium_selected.get("openedSurfaces", {}).get("imaginarium_trace_surface") or {}).get("imaginariumTraceSurface", {})
     require(imaginarium_selected.get("openedSurfaceIds") == ["imaginarium_trace_surface"], "imaginarium_trace_surface must open as compact P20 evidence", failures)
     require("imaginarium_trace:latest" in {fact.get("factId") for fact in imaginarium_payload.get("facts", []) if isinstance(fact, dict)}, "empty imaginarium trace surface must expose latest/limitation fact", failures)
+    cfc_selected = surfaces.open_selected_surfaces(base, {"surfaceIds": ["cfc_temporal_prior_surface"]})
+    cfc_payload = (cfc_selected.get("openedSurfaces", {}).get("cfc_temporal_prior_surface") or {}).get("cfcTemporalPriorSurface", {})
+    require(cfc_selected.get("openedSurfaceIds") == ["cfc_temporal_prior_surface"], "cfc_temporal_prior_surface must open as compact P21 evidence", failures)
+    require("cfc_temporal:latest" in {fact.get("factId") for fact in cfc_payload.get("facts", []) if isinstance(fact, dict)}, "empty CFC temporal prior surface must expose latest/limitation fact", failures)
     delivery_selected = surfaces.open_selected_surfaces(base, {"surfaceIds": ["delivery_receipt_surface"]})
     delivery_payload = (delivery_selected.get("openedSurfaces", {}).get("delivery_receipt_surface") or {}).get("deliveryReceiptSurface", {})
     require(delivery_selected.get("openedSurfaceIds") == ["delivery_receipt_surface"], "delivery_receipt_surface must open as compact P18 transport evidence", failures)
@@ -280,6 +321,8 @@ def main() -> int:
     p20_missing = surfaces.open_more_validation_issues({"requiredFactsForAnswer": ["imaginarium_trace:latest", "context_attention:latest"]}, {"openedSurfaceIds": []})
     require("open_more_required:imaginarium_trace_surface" in p20_missing, "imaginarium fact refs must require imaginarium_trace_surface", failures)
     require("open_more_required:context_attention_surface" in p20_missing, "context attention fact refs must require context_attention_surface", failures)
+    p21_missing = surfaces.open_more_validation_issues({"requiredFactsForAnswer": ["cfc_temporal:latest"]}, {"openedSurfaceIds": []})
+    require("open_more_required:cfc_temporal_prior_surface" in p21_missing, "CFC temporal fact refs must require cfc_temporal_prior_surface", failures)
 
     missing_base = {"turnId": "missing", "sourceCatalog": {"workspace": str(workspace / "missing-root")}}
     missing_selected = surfaces.open_selected_surfaces(missing_base, {"surfaceIds": ["subjective_state_surface"]})

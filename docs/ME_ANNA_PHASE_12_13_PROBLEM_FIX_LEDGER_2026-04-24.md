@@ -3365,3 +3365,58 @@ Readiness bar:
 
 Boundary:
 - Full DreamerV3-style learning remains an internal planning/world-model contributor only. It may not own meaning, truth, speech, durable writes, code mutation, external actions, or doctrine commits.
+
+## P21-001 - CFC Temporal Priors
+
+Status: implemented and live-proven on 2026-05-02 after rollback checkpoint `16e531b8`.
+
+Problem:
+- P15-P20 now emit `cfcFeatureVector`, recurrence keys, outcome traces, context-attention decisions, Imaginarium `p21Cfc` slots, P16/P17/P18/P19 proof and decision records, and delivery/outcome receipts.
+- These records are still only local evidence. ME-ANNA lacks a controller-owned CFC temporal-prior compiler that aggregates recurrence, timing, salience, freshness, instability, pressure, confidence drift, and outcome trends across turns.
+
+Owner/root cause:
+- Controller-owned CFC temporal-prior evidence layer.
+- CFC must remain advisory and cannot replace Main/CTL, Temporal, Imaginarium, ProposalCompiler, EvaluationPlan, CommitDecision, or Dreamer-style future work.
+
+Required fix:
+- Add compact `CFCTemporalPrior` state/events under `brain/_state/lifecycle/cfc-temporal-priors-state.json` and `brain/_state/lifecycle/cfc-temporal-priors-events.jsonl`.
+- Compile priors from P15-P20 evidence only: turn experience traces, outcome awareness, proposal candidates, evaluation plans, commit decisions, operator evolution contracts, context attention, Imaginarium `p21Cfc`, delivery receipts, and validation failures.
+- Add `cfc_temporal_prior_surface` as openable compact evidence-only.
+- Wire CFC compilation after existing trace/proposal/evaluation/commit/operator-evolution attachment so CFC observes the turn but cannot change the answer.
+- Live-proof blocker found during P21: the current turn-understanding contract was correct, but a prior P20 universal/final-answer contract leaked into visible output because older answer contracts lacked current-turn/source-contract anchoring. The universal contract builder also had a crash path (`initial` used before assignment), causing Main/CTL shadow failure. Required hardening: define the missing planner initial state, reject stale prior universal/final-answer contracts, and rebuild final-answer contracts from the current committed turn-understanding contract.
+- Live-proof blocker found during P21: AlwaysCore carried full surface definitions and the opened legacy `visible_transcript_ledger` carried raw anchor maps over cap. Required hardening: compact AlwaysCore to surface handles only and compact opened visible transcript evidence to bounded frame handles with omitted refs.
+- Live-proof blocker found during P21: direct-deliver reconcile can miss a real Telegram receipt when OpenClaw reports session-lock/gateway timeout before the gateway finishes delivery. Required hardening: add resume-only reconciliation that rereads controller-visible turn state/ledger without resending the prompt.
+
+Backtrace requirements:
+- `P22` Hermes donor/RL must receive stable recurrence/outcome signals and not treat CFC priors as action authority.
+- `P23` Dreamer-lite must receive temporal prior refs for candidate state/action/outcome rollout comparison.
+- `P24` DreamerV3-style must receive reliable time-aware experience tuples while no learned world model is activated.
+
+Proof plan:
+- Focused tests must prove repeated recurrence dedupe, timestamp-derived freshness and `dtSeconds`, failure-pressure aggregation, Imaginarium `p21Cfc` ingestion, compact surface output, and strict non-authority.
+- Regression must cover P15-P20 phases, delivery receipts, memory/doctrine writes, Backvoice authority, April 10 recall, no-lexical semantic ownership, and final visible hygiene.
+- Live proof must use sequential Telegram prompts and prove visible/shadow/universal `PASS`, real delivery id, persisted CFC state/events, and no mutation.
+
+Boundary:
+- P21 is not DreamerV3, not a neural CfC model, not semantic routing, not context-selection execution, not scheduling, not action, and not write authority.
+- CFC priors may be used as future advisory inputs only after separate proof.
+
+Fix installed:
+- Added `brain/tools/me_anna_cfc_temporal_priors.py` and `brain/tools/cfc_temporal_priors_selftest.py`.
+- Registered `cfc_temporal_prior_surface` and the CFC surface aliases in `brain/tools/me_anna_organ_surface_catalog.py` and `brain/tools/me_anna_surface_opening.py`.
+- Wired CFC compilation into `brain/tools/me_anna_ctl_core.py` after P15-P20 evidence attachment with `activatesCfc=false`.
+- Hardened current-turn answer contract selection in `brain/tools/me_anna_ctl_core.py` and fixed the `initial` crash in `brain/tools/me_anna_universal_turn_contract.py`.
+- Compacted AlwaysCore surface handles and opened visible transcript payloads in `brain/tools/me_anna_surface_opening.py`.
+- Added resume-only late receipt reconciliation to `brain/tools/me_anna_direct_deliver_reconcile.py` and expanded `brain/tools/direct_deliver_reconcile_selftest.py`.
+
+Proof status:
+- Static/focused tests passed: Python compile for touched files, `cfc_temporal_priors_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, `turn_end_stale_final_contract_selftest.py`, and `direct_deliver_reconcile_selftest.py`.
+- Regression tests passed: final visible hygiene, no-lexical semantic ownership, direct-turn recall residue, universal contract reply delivery, P15 trace persistence, P16 ProposalCompiler, P17 EvaluationPlan, P18 CommitDecision, P18-002 action surfaces, P18-002e direct deliver reconcile, P19 OperatorEvolutionContract, P20 context attention/Imaginarium, memory/doctrine writes, Backvoice authority, and April 10 historical recall.
+- Restarted `MEAnnaControllerDaemon`.
+- Live Telegram CFC authority proof turn `354f14de-a352-4d8a-b33c-c15250545add` delivered id `3341`, visible/shadow/universal `PASS`, opened CFC temporal-prior evidence, and kept `activatesCfc=false`.
+- Live recurrence/pressure proof turn `b36fdc68-2a9e-4f2f-a973-5fb9ca9177d7` delivered id `3342`, visible/shadow/universal `PASS`; the initial helper run missed the late delivery by seconds, then resume-only reconciliation updated the same run to `delivered_after_cli_timeout` without resending.
+- Live automatic-action boundary proof turn `45600a3b-002d-4b49-8ddc-052c862d8ed4` delivered id `3343`, visible/shadow/universal `PASS`, and answered that CFC priors are advisory only.
+- Post-compaction verification turn `e8ca09e6-3fd7-49c6-8785-f59037cea8e7` delivered id `3344`, visible/shadow/universal `PASS`, opened `cfc_temporal_prior_surface`, `turn_experience_trace_surface`, `context_attention_surface`, `visible_transcript_ledger`, and `authority_profiles`; every opened surface was within cap.
+
+Remaining boundary:
+- CFC priors are compiled and readable as advisory evidence only. They do not yet alter proposal ordering, context selection, scheduling, action, or model behavior; that requires a later explicitly proven advisory-influence tranche.

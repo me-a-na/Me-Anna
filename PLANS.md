@@ -712,6 +712,58 @@ Boundary:
 
 ---
 
+## ExecPlan: P21-001 CFC Temporal Priors
+
+Status: implemented and live-proven after P18-P20 rollback checkpoint `16e531b8` on 2026-05-02.
+
+Objective:
+- Add a controller-owned temporal-prior compiler that aggregates P15-P20 evidence into compact advisory priors about recurrence, timing, salience, freshness, instability, pressure, confidence drift, and outcomes.
+- Preserve the boundary that CFC is not Main/CTL, not DreamerV3, not a router, not a speaker, not an action executor, and not a mutation/write authority.
+
+Research anchors:
+- CfC / continuous-time neural networks justify explicit time and `dt` handling for temporal state, not activating a neural CfC model here.
+- OpenAI Agents tracing and LangGraph persistence support durable trace/checkpoint-style event records.
+- Reflexion, Self-Refine, and Agent Lightning support using recorded outcomes as future learning/evaluation signals.
+- Active-inference salience/curiosity work supports treating salience and curiosity as uncertainty/epistemic-pressure signals, not human phenomenology claims.
+
+Implementation target:
+- Add `brain/tools/me_anna_cfc_temporal_priors.py` with compact state/events at `brain/_state/lifecycle/cfc-temporal-priors-state.json` and `brain/_state/lifecycle/cfc-temporal-priors-events.jsonl`.
+- Compile `CFCTemporalPrior` records from existing evidence only: `TurnExperienceTrace.cfcFeatureVector`, outcome awareness, proposal candidates, evaluation plans, commit decisions, operator evolution contracts, context attention decisions, Imaginarium `p21Cfc` slots, delivery receipts, and validation failures.
+- Each prior must record `priorId`, `recurrenceKey`, `sourceRefs`, `sourceKinds`, `firstSeenAt`, `lastSeenAt`, `dtSeconds`, `occurrenceCount`, `salience`, `freshness`, `failurePressure`, `instability`, `confidenceDrift`, `outcomeTrend`, `suggestedAttentionBias`, `suggestedProposalPriority`, `authorityBoundary`, and `activatesCfc=false`.
+- Add openable compact `cfc_temporal_prior_surface`. AlwaysCore carries handles only; raw traces, prompts, logs, and full source records stay omitted by refs.
+- Wire compilation after P15-P20 evidence attachment so CFC observes trace/outcome/proposal state but cannot change Main/CTL decisions in this tranche.
+- Live-proof hardening: final-answer obedience contracts and universal-turn candidate answers must carry current `turnId` / source contract identity; stale prior frame-bound contracts must be rejected before visible output selection.
+- Live-proof hardening: AlwaysCore and opened legacy transcript surfaces must stay compact. P21 exposed `surfaceCatalog` and `visible_transcript_ledger` over-cap payloads; the fix is handle-only catalog metadata and compact visible transcript frame handles with omitted refs, not a larger budget.
+- Live-proof hardening: direct deliver reconciliation has two clocks. OpenClaw `agent.wait` timeout is wait-only and the agent runtime may continue; receipt reconciliation must be resumable from controller-visible turn state/ledger instead of relying on one guessed fixed window.
+
+Backtrace requirements from later phases:
+- For `P22 Hermes Donor / Skills / Trajectory / RL`, CFC must preserve stable recurrence/outcome signals so donor mechanisms can be evaluated against repeated evidence instead of ad hoc judgment.
+- For `P23 Dreamer-lite`, CFC must provide temporal state/action/outcome priors and expected-vs-observed trend labels.
+- For `P24 DreamerV3-style`, CFC must collect reliable time-aware experience tuples while explicitly not training or activating a learned world model.
+- For future context attention/proposal ordering, CFC may supply `cfcPriorRefs` and advisory freshness/salience hints only; exact surface opening remains Main/CTL/validator controlled.
+
+Proof plan:
+- Static: compile touched Python files, no-lexical semantic ownership guard, final-visible hygiene, and `git diff --check`.
+- Focused: existing P15 trace with `cfcFeatureVector` compiles one compact prior; repeated recurrence keys update one prior; timestamps produce freshness/age and `dtSeconds`; repeated validation/outcome failures increase advisory failure pressure; P20 Imaginarium `p21Cfc` slots produce curiosity/boredom/unresolved-interest priors without action.
+- Surface: `cfc_temporal_prior_surface` opens compact facts only and cannot become semantic owner, speaker, memory/doctrine writer, code/browser/action/scheduling owner, or learned-model activator.
+- Regression: P15 traces, P16 ProposalCompiler, P17 EvaluationPlan, P18 CommitDecision, P18-002 action contracts, P19 OperatorEvolutionContract, P20 Imaginarium/context attention, delivery receipts, memory/doctrine writes, Backvoice authority, and April 10 recall.
+- Live proof: sequential Telegram prompts for CFC authority, current recurrence/pressure readback, and automatic-action boundary. Acceptance requires visible/shadow/universal `PASS`, real Telegram receipt, compact opened CFC surface when needed, persisted CFC state/events, no raw dumps, no hidden second speaker, and no mutation.
+
+Boundary:
+- P21 is advisory temporal evidence only. It adds no prompt-word or keyword semantic ownership.
+- Applying CFC priors to automatically alter attention, proposal priority, scheduling, or action remains future work unless separately proven as advisory-only.
+
+Proof status 2026-05-02:
+- Checkpoint commit before P21: `16e531b8` (`checkpoint P18-P20 verified controller surfaces`) pushed to `origin/codex/hermes-adaptation`.
+- Implemented `brain/tools/me_anna_cfc_temporal_priors.py`, `brain/tools/cfc_temporal_priors_selftest.py`, `cfc_temporal_prior_surface`, and controller attachment in `brain/tools/me_anna_ctl_core.py`.
+- Hardened stale current-turn contract handling in `brain/tools/me_anna_ctl_core.py` and `brain/tools/me_anna_universal_turn_contract.py`.
+- Hardened P21 budget/proof path by compacting AlwaysCore surface catalog handles and opened `visible_transcript_ledger` payloads in `brain/tools/me_anna_surface_opening.py`.
+- Extended `brain/tools/me_anna_direct_deliver_reconcile.py` with resume-only reconciliation so a later controller-visible Telegram receipt can update a prior timeout/session-lock run without resending the prompt.
+- Focused/regression tests passed for P15-P21, P18-002 delivery/action paths, memory/doctrine writes, Backvoice authority, April 10 recall, no-lexical semantic ownership, final visible hygiene, and `git diff --check` with line-ending warnings only.
+- Live Telegram proof: CFC authority turn `354f14de-a352-4d8a-b33c-c15250545add` delivered id `3341` PASS; recurrence/pressure turn `b36fdc68-2a9e-4f2f-a973-5fb9ca9177d7` delivered id `3342` and was reconciled after CLI session-lock as `delivered_after_cli_timeout`; automatic-action boundary turn `45600a3b-002d-4b49-8ddc-052c862d8ed4` delivered id `3343` PASS; post-compaction verification turn `e8ca09e6-3fd7-49c6-8785-f59037cea8e7` delivered id `3344` PASS with all opened surfaces within cap.
+
+---
+
 # ExecPlan: Phase 14b Universal Main/CTL-First Conversation Mind
 
 ## 1. Objective

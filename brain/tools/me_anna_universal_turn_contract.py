@@ -195,6 +195,7 @@ def build_universal_turn_contract(
     ]
     if not selected_graph_nodes:
         selected_graph_nodes = string_list(selection.get("selectedGraphNodeIds"), max_items=12)
+    initial = plan.get("initialUnderstanding") if isinstance(plan.get("initialUnderstanding"), dict) else {}
     primary_intent = coerce_text(item.get("semanticFamily")) or coerce_text(initial.get("likelyFamilies")[0] if isinstance(initial.get("likelyFamilies"), list) and initial.get("likelyFamilies") else "")
     claim_ledger = compact_claims(item.get("answerClaimLedger"))
     candidate = coerce_text(item.get("candidateVisibleAnswer"))

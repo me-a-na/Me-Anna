@@ -126,6 +126,12 @@ def main() -> int:
             },
         )
         require(missing_run.get("reconcileStatus") == "session_lock_no_turn_created", f"session lock without turn must not fake delivery: {missing_run}", failures)
+        reconcile.save_state(root, missing_run)
+        seed_turn(root, "turn-late-after-window", prompt="prompt with no turn", answer="late answer", delivery_id="9003")
+        resumed_run = reconcile.resume_reconcile_run(root, run_id="run-no-turn", reconcile_seconds=0)
+        require(resumed_run.get("reconcileStatus") == "delivered_after_cli_timeout", f"resume must attach later controller-visible delivery without resending: {resumed_run}", failures)
+        require(resumed_run.get("deliveryMessageId") == "9003", "resume must persist late delivery id", failures)
+        require(resumed_run.get("reconcileMode") == "resume_controller_truth_only", "resume must be controller-truth-only", failures)
 
         seed_turn(root, "turn-missing-id", prompt="prompt missing id", answer="answer missing id", delivery_id="")
         no_id_run = reconcile.reconcile_run(

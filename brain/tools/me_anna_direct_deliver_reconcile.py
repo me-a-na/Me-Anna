@@ -48,6 +48,13 @@ def coerce_text(value: Any) -> str:
     return str(value or "").strip()
 
 
+def coerce_int(value: Any, default: int = 0) -> int:
+    try:
+        return int(value)
+    except Exception:
+        return int(default)
+
+
 def as_dict(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
@@ -300,11 +307,12 @@ def frames_for_turn(workspace: Path, turn_id: str) -> list[dict[str, Any]]:
     return [item for item in rows if isinstance(item, dict) and coerce_text(item.get("turnId")) == turn_id]
 
 
-def find_candidate_turn_ids(workspace: Path, *, prompt: str, turn_id: str = "", since_iso: str = "") -> list[str]:
+def find_candidate_turn_ids(workspace: Path, *, prompt: str, prompt_hash: str = "", turn_id: str = "", since_iso: str = "") -> list[str]:
     if coerce_text(turn_id):
         return [coerce_text(turn_id)]
     prompt_text = coerce_text(prompt)
-    if not prompt_text:
+    expected_hash = coerce_text(prompt_hash)
+    if not prompt_text and not expected_hash:
         return []
     since_dt = parse_iso(since_iso)
     rows = visible_ledger.read_jsonl(workspace / visible_ledger.VISIBLE_TRANSCRIPT_LEDGER_REL)
@@ -313,7 +321,10 @@ def find_candidate_turn_ids(workspace: Path, *, prompt: str, turn_id: str = "", 
         frame = item if isinstance(item, dict) else {}
         if coerce_text(frame.get("speaker")) != "operator":
             continue
-        if prompt_text and coerce_text(frame.get("visibleText")) != prompt_text:
+        frame_text = coerce_text(frame.get("visibleText"))
+        if prompt_text and frame_text != prompt_text:
+            continue
+        if not prompt_text and expected_hash and text_sha256(frame_text) != expected_hash:
             continue
         created = parse_iso(frame.get("createdAt"))
         if since_dt and created and created < since_dt - timedelta(minutes=2):
@@ -329,6 +340,8 @@ def find_candidate_turn_ids(workspace: Path, *, prompt: str, turn_id: str = "", 
             payload = read_json(path)
             text = coerce_text(payload.get("promptText"))
             if prompt_text and prompt_text not in text:
+                continue
+            if not prompt_text and expected_hash and text_sha256(text) != expected_hash:
                 continue
             candidates.append((coerce_text(payload.get("createdAt") or payload.get("sourceMessageTimestamp")), path.stem))
     return [tid for _, tid in candidates]
@@ -412,7 +425,13 @@ def reconcile_run(workspace: Path, run: dict[str, Any]) -> dict[str, Any]:
     prompt = coerce_text(item.get("_prompt") or item.get("prompt"))
     prompt_hash = coerce_text(item.get("promptHash")) or text_sha256(prompt)
     item["promptHash"] = prompt_hash
-    candidates = find_candidate_turn_ids(workspace, prompt=prompt, turn_id=coerce_text(item.get("turnId")), since_iso=coerce_text(item.get("createdAt")))
+    candidates = find_candidate_turn_ids(
+        workspace,
+        prompt=prompt,
+        prompt_hash=prompt_hash,
+        turn_id=coerce_text(item.get("turnId")),
+        since_iso=coerce_text(item.get("createdAt")),
+    )
     truth: dict[str, Any] = {}
     for turn_id in candidates:
         candidate = delivery_truth_for_turn(workspace, turn_id, prompt_hash=prompt_hash, expected_prompt=prompt)
@@ -454,6 +473,55 @@ def reconcile_run(workspace: Path, run: dict[str, Any]) -> dict[str, Any]:
     )
     item["summary"] = summary_for_run(item, reconcile_status)
     return item
+
+
+def resume_reconcile_run(
+    workspace: Path,
+    *,
+    run_id: str,
+    prompt: str = "",
+    turn_id: str = "",
+    reconcile_seconds: int = 300,
+    poll_interval_seconds: float = 5.0,
+) -> dict[str, Any]:
+    state = load_state(workspace)
+    runs = as_dict(state.get("runsById"))
+    original = as_dict(runs.get(coerce_text(run_id)))
+    if not original:
+        return {
+            "kind": "DirectDeliverReconcileRun",
+            "schemaVersion": SCHEMA_VERSION,
+            "runId": coerce_text(run_id),
+            "updatedAt": now_iso(),
+            "reconcileStatus": "run_not_found",
+            "summary": "Direct deliver reconcile run was not found; no prompt was resent.",
+            "boundary": "Resume reconciliation never re-sends the prompt; it only rereads controller-visible delivery truth.",
+        }
+    run = dict(original)
+    if prompt:
+        run["_prompt"] = prompt
+        run["promptHash"] = text_sha256(prompt)
+    if turn_id:
+        run["turnId"] = coerce_text(turn_id)
+    run["resumeStartedAt"] = now_iso()
+    run["resumeCount"] = coerce_int(run.get("resumeCount"), 0) + 1
+    run["reconcileMode"] = "resume_controller_truth_only"
+    deadline = datetime.now(timezone.utc) + timedelta(seconds=max(0, int(reconcile_seconds)))
+    while True:
+        run = reconcile_run(workspace, run)
+        run["resumeFinishedAt"] = now_iso()
+        save_state(workspace, run)
+        if coerce_text(run.get("reconcileStatus")) in {
+            "delivered_before_cli_return",
+            "delivered_after_cli_timeout",
+            "delivered_after_cli_failure",
+            "delivery_receipt_text_mismatch",
+        }:
+            break
+        if datetime.now(timezone.utc) >= deadline:
+            break
+        time.sleep(max(0.5, float(poll_interval_seconds)))
+    return public_run(run)
 
 
 def summary_for_run(run: dict[str, Any], status: str) -> str:
@@ -651,6 +719,13 @@ def main() -> int:
     run.add_argument("--poll-interval", type=float, default=5.0)
     run.add_argument("--turn-id", default="")
     run.add_argument("--no-cli", action="store_true")
+    resume = sub.add_parser("resume")
+    resume.add_argument("--workspace", default=str(WORKSPACE_ROOT))
+    resume.add_argument("--run-id", required=True)
+    resume.add_argument("--message", default="")
+    resume.add_argument("--turn-id", default="")
+    resume.add_argument("--reconcile-seconds", type=int, default=300)
+    resume.add_argument("--poll-interval", type=float, default=5.0)
     surface = sub.add_parser("surface")
     surface.add_argument("--workspace", default=str(WORKSPACE_ROOT))
     args = parser.parse_args()
@@ -667,10 +742,19 @@ def main() -> int:
             execute_cli=not args.no_cli,
             turn_id=args.turn_id,
         )
+    elif args.command == "resume":
+        result = resume_reconcile_run(
+            workspace,
+            run_id=args.run_id,
+            prompt=args.message,
+            turn_id=args.turn_id,
+            reconcile_seconds=args.reconcile_seconds,
+            poll_interval_seconds=args.poll_interval,
+        )
     else:
         result = surface_payload({"sourceCatalog": {"workspace": str(workspace)}})
     print(json.dumps(result, ensure_ascii=False, indent=2))
-    return 0 if coerce_text(result.get("reconcileStatus")) not in {"delivery_receipt_text_mismatch", "cli_failed_no_delivery", "session_lock_no_turn_created"} else 1
+    return 0 if coerce_text(result.get("reconcileStatus")) not in {"delivery_receipt_text_mismatch", "cli_failed_no_delivery", "session_lock_no_turn_created", "run_not_found"} else 1
 
 
 if __name__ == "__main__":
