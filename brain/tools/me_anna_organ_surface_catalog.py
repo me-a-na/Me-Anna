@@ -14,6 +14,7 @@ from typing import Any
 import json
 
 import me_anna_external_reference
+import me_anna_evaluation_plan
 import me_anna_outcome_awareness
 import me_anna_proposal_compiler
 import me_anna_turn_experience_trace
@@ -52,6 +53,10 @@ PROPOSAL_SURFACES = {
     "proposal_candidates_surface",
 }
 
+EVALUATION_SURFACES = {
+    "evaluation_plan_surface",
+}
+
 COMPACT_IDENTITY_SURFACES = {
     "canonical_identity_spine_surface",
 }
@@ -68,6 +73,7 @@ SURFACE_WRAPPER_KEYS = {
     "attention_trace_surface": "attentionTraceSurface",
     "turn_experience_trace_surface": "turnExperienceTraceSurface",
     "proposal_candidates_surface": "proposalCandidatesSurface",
+    "evaluation_plan_surface": "evaluationPlanSurface",
     "body_runtime_surface": "bodyRuntimeSurface",
     "sensorium_surface": "sensoriumSurface",
     "subjective_state_surface": "subjectiveStateSurface",
@@ -85,6 +91,7 @@ FACT_PREFIX_TO_SURFACE = {
     "attention_trace": "attention_trace_surface",
     "turn_experience_trace": "turn_experience_trace_surface",
     "proposal_candidates": "proposal_candidates_surface",
+    "evaluation_plan": "evaluation_plan_surface",
     "body_runtime": "body_runtime_surface",
     "sensorium": "sensorium_surface",
     "subjective_state": "subjective_state_surface",
@@ -255,6 +262,25 @@ SURFACE_SPECS: tuple[OrganSurfaceSpec, ...] = (
         "latest_candidates",
         "Proposal candidates are evidence-only and require EvaluationPlan plus CommitDecision before any mutation.",
         "Compact typed P16 proposal candidates compiled from repeated trace failures.",
+    ),
+    OrganSurfaceSpec(
+        "evaluation_plan_surface",
+        "Evaluation Plan",
+        ("main_ctl", "evaluation_plan"),
+        "evaluation_surface",
+        "evaluation_evidence_only",
+        "openable_compact",
+        "phase17_evaluation_plan",
+        (
+            rel("brain", "_state", "lifecycle", "evaluation-plans-state.json"),
+            rel("brain", "_state", "lifecycle", "evaluation-plans-events.jsonl"),
+        ),
+        "evaluation_plan_state",
+        "open_only_when_requested_or_required",
+        7000,
+        "latest_plan",
+        "Evaluation plans and proof receipts are evidence only; P18 CommitDecision owns any later mutation.",
+        "Compact P17 proof plans and proof-run receipts compiled from proposal candidates.",
     ),
     OrganSurfaceSpec("self_graph_surface", "Self Graph Surface", ("self_graph",), "self_map", "selection_evidence_only", "catalogued_only", "future_self_graph", (rel("brain", "_state", "lifecycle", "self-object-graph.json"),), "self_object_graph", "use_existing_self_object_graph_surface", 6000, "current_graph", "Self graph selects/narrows; it does not answer directly.", "Selected self graph nodes/edges/traversal reasons."),
     OrganSurfaceSpec(
@@ -990,6 +1016,7 @@ OPENERS = {
     "external_reference_surface": lambda base_deck, request=None: me_anna_external_reference.surface_payload(base_deck, request=request),
     "outcome_awareness_surface": lambda base_deck, request=None: me_anna_outcome_awareness.surface_payload(base_deck, request=request),
     "proposal_candidates_surface": lambda base_deck, request=None: me_anna_proposal_compiler.surface_payload(base_deck, request=request),
+    "evaluation_plan_surface": lambda base_deck, request=None: me_anna_evaluation_plan.surface_payload(base_deck, request=request),
     "prediction_trace_surface": lambda base_deck, request=None: me_anna_turn_experience_trace.surface_payload(base_deck, "prediction_trace_surface", request=request),
     "attention_trace_surface": lambda base_deck, request=None: me_anna_turn_experience_trace.surface_payload(base_deck, "attention_trace_surface", request=request),
     "turn_experience_trace_surface": lambda base_deck, request=None: me_anna_turn_experience_trace.surface_payload(base_deck, "turn_experience_trace_surface", request=request),
@@ -1016,7 +1043,7 @@ def open_surface(base_deck: dict[str, Any], surface_id: str, request: dict[str, 
     opener = OPENERS.get(surface_id)
     if not opener:
         return None
-    if surface_id == "external_reference_surface" or surface_id in TRACE_SURFACES or surface_id in PROPOSAL_SURFACES:
+    if surface_id == "external_reference_surface" or surface_id in TRACE_SURFACES or surface_id in PROPOSAL_SURFACES or surface_id in EVALUATION_SURFACES:
         return {wrapper_key(surface_id): opener(base_deck, request)}
     return {wrapper_key(surface_id): opener(base_deck)}
 

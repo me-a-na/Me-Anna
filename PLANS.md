@@ -83,7 +83,7 @@ Status map against the Pro-pack late roadmap:
 - `WholeOrganismSpeakerSeal`: partial under `TurnSelfPacket`, `AuthoritySeal`, authority profiles, final visible contract, and visible organism seal surfaces; still needs a named audit/closure pass.
 - `PredictionTrace` / `AttentionTrace`: implemented as part of `P15-001` `TurnExperienceTrace` recorder/compiler. This is evidence-only trace persistence, not learning or mutation.
 - `ProposalCompiler`: implemented as `P16-001`. It compiles typed inert proposal candidates from P15 traces/outcomes and does not mutate behavior, code, memory, doctrine, routing, or final speech.
-- `EvaluationPlan`: partial inside 11D proposal records; no universal proof runner.
+- `EvaluationPlan`: implemented as `P17-001` controller-owned proof planning/proof-receipt layer; partial 11D proposal records remain compatibility evidence, not the universal proof owner.
 - `CommitDecision` / rollback: not implemented as the Pro-pack schema describes.
 - `OperatorEvolutionContract`: not implemented.
 - `OrganismTrace` / evolution domain registry / dynamic domain expansion: not implemented.
@@ -7073,6 +7073,67 @@ Persistence and surfaces:
 Acceptance:
 - Focused tests prove dedupe, promotion thresholds, high-severity handling, budget-advisory candidates, write-miss candidates, external-reference candidates, compact surface opening, and non-authority.
 - Regression tests prove P15 traces/outcome awareness, P15-006 external reference, P14-022 receipt persistence, Phase 14i/14j surfaces, memory/doctrine write paths, Backvoice authority, April 10 recall, final visible hygiene, and no-lexical semantic ownership remain green.
+
+## ExecPlan: P17-001 EvaluationPlan + Proof Runner
+
+Status: implemented and focused/live-proven on 2026-05-02.
+
+Objective:
+- Compile inert P16 `ProposalCandidate` records into controller-owned `EvaluationPlan` evidence and optional `ProofRunReceipt` records.
+- Keep P17 proof-only: it may plan and record non-mutating proof receipts, but it may not patch code, change routing, write memory/doctrine, schedule actions, approve browser/account mutations, restart services, or alter final speech.
+
+Research anchors:
+- OpenAI Agents SDK tracing: traces and spans structure end-to-end workflow evidence and custom events.
+- OpenAI Agents SDK guardrails: boundary checks belong at defined workflow points and do not widen tool/agent authority.
+- LangGraph persistence: checkpoint/replay concepts provide durable proof/replay refs without treating replay as mutation.
+
+Required objects:
+- `EvaluationPlan` with `evaluationPlanId`, `sourceProposalId`, `sourceCandidateHash`, `riskTier`, `mutationBoundary`, `approvalRequired`, `rollbackRequired`, `requiredProofs`, `forbiddenRegressions`, `replayRefs`, `liveProofRequirements`, `expectedEvidence`, `status`, and `authorityBoundary`.
+- `EvaluationResult` / `ProofRunReceipt` with status, proof id/kind, command or test name, exit status, timestamps, artifact refs, and compact summary only.
+- Status values: `planned`, `blocked_missing_fixture`, `ready_for_proof`, `proof_passed`, `proof_failed`, and `deferred`.
+
+Backtrace requirements from later phases:
+- For `P18 CommitDecision/rollback`, P17 must provide pass/fail proof receipts, risk, mutation boundary, approval requirement, rollback requirement, and unresolved blockers.
+- For `P19 OperatorEvolutionContract`, P17 must preserve operator request refs, experiment hypothesis, approval state, and allowed/forbidden action context.
+- For `P20 Imaginarium`, P17 must expose failed proof refs, unresolved contradiction refs, and why-this-remains-interesting refs without letting Imaginarium act.
+- For `P21 CFC`, P17 must emit timing, recurrence, salience, proof freshness, failure pressure, and confidence deltas.
+- For `P23 Dreamer-lite`, P17 must provide evaluated candidate/action descriptors and outcome labels for rollout comparison.
+- For `P24 DreamerV3-style`, P17 must produce reliable proof/outcome tuples while explicitly not training or activating a learned world model.
+
+Persistence and surfaces:
+- Persist compact state to `brain/_state/lifecycle/evaluation-plans-state.json` and events to `brain/_state/lifecycle/evaluation-plans-events.jsonl`.
+- Add `evaluation_plan_surface` as openable compact evidence. AlwaysCore may carry catalog handles only; raw command output, full traces, full prompts, and lifecycle dumps must remain omitted by refs.
+
+Implementation 2026-05-02:
+- Added `brain/tools/me_anna_evaluation_plan.py` as the controller-owned P17 proof-plan compiler and proof-run receipt recorder.
+- Integrated P17 after P16 proposal compilation in `brain/tools/me_anna_ctl_core.py`, so turn-state writes can attach `evaluationPlanResult`, `evaluationPlans`, and `evaluationPlanStateRef`.
+- Added `evaluation_plan_surface` to `brain/tools/me_anna_organ_surface_catalog.py` as openable compact evidence and extended `phase14i_organ_surface_catalog_selftest.py`.
+- Added `brain/tools/evaluation_plan_selftest.py`.
+- Fixed live dedupe hygiene during proof: P17 now uses one plan per `sourceProposalId` and keeps `sourceCandidateHash` as evidence, so repeated candidate hash changes update the same plan instead of producing duplicates.
+
+Proof 2026-05-02:
+- Static compile passed for touched P17/P16/P15/P14 files.
+- Focused P17 proof passed: `evaluation_plan_selftest.py`.
+- Regression gates passed: `proposal_compiler_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, `turn_experience_trace_selftest.py`, `outcome_awareness_selftest.py`, `external_reference_master_surface_selftest.py`, `phase14j_cross_surface_need_escalation_selftest.py`, `phase15_surface_requirement_reconciliation_selftest.py`, `doctrine_no_lexical_semantic_ownership_selftest.py`, `final_visible_output_hygiene_selftest.py`, `memory_master_control_selftest.py`, `operator_doctrine_canonization_write_path_selftest.py`, `telegram_delivery_receipt_persistence_selftest.py`, `authority_boundary_selected_organ_selftest.py`, `autobiographical_exact_offset_retrieval_selftest.py`, `phase14g_dual_layer_budget_selftest.py`, `main_ctl_context_budget_surface_opening_selftest.py`, `deferred_live_turn_due_task_selftest.py`, `universal_main_ctl_turn_contract_selftest.py`, `interpretation_frames_creative_basis_selftest.py`, `imaginarium_mode_selftest.py`, and `main_ctl_semantic_engine_selftest.py`.
+- TypeScript validation passed with `.openclaw/extensions/brain-autorecall/tsconfig.validate.json`.
+- Restarted `MEAnnaControllerDaemon`; all ME-ANNA services remained running.
+- Real P17 state proof: original P16 candidate `prop-09cc6cf3e4d06744` compiled to `eval-7a1bd021b43dd12c` and compact proof receipts moved it to `proof_passed`; live P17 candidate `prop-125d97f47a8fdd27` compiled to `eval-c2ab28fe30dc8101` and proof receipts moved it to `proof_passed`.
+- Live Telegram proof: run `8061ed96-6d0b-40b7-aef9-d0925742c95c`, turn `208d4b7a-a7af-48cd-aba8-b92e12a75692`, Telegram delivery id `3317`. Visible, shadow, and universal validation all `PASS`; `visibleAnswerSourceKind=main_ctl_candidate_visible_answer`; the answer cited EvaluationPlan as proof layer and preserved the no-mutation boundary.
+
+Proof policy:
+- P17 may run or record only non-mutating proof commands when explicitly invoked by controller/test/operator flow.
+- P17 must not run live Telegram prompts automatically during normal turns.
+- Proofs requiring mutation, restart, external action, browser/account use, approval, or live operator interaction must be recorded as `blocked_requires_P18_or_operator_approval`.
+
+Acceptance:
+- Focused tests prove a P16 `needs_evaluation` candidate compiles one deduped `EvaluationPlan`; `prop-09cc6cf3e4d06744` becomes a plan requiring receipt replay plus Telegram receipt persistence checks without claiming repair; repeated candidates update one plan; missing replay fixtures block; high-risk candidates carry approval and rollback hints; budget candidates remain advisory.
+- Regression tests prove P16 ProposalCompiler, P15 trace/outcome awareness, P15-006 external reference, P14-022 Telegram receipt, Phase 14i/14j surfaces, memory/doctrine writes, Backvoice authority, April 10 recall, final visible hygiene, and no-lexical semantic ownership remain green.
+- Live proof must show visible/shadow/universal `PASS`, real Telegram receipt, P17 plan/result persistence, no mutation, and no hidden second speaker.
+
+Boundary:
+- P17 is not `CommitDecision`, rollback, OperatorEvolutionContract, Imaginarium action, CFC, Dreamer-lite, or DreamerV3.
+- No prompt-word or keyword semantic ownership may be added.
+- Remaining boundary: direct-delivery turns can still briefly produce pre-late-receipt P16 candidates before the receipt hook attaches the Telegram id. P17 now plans/proves those candidates instead of mutating behavior; resolving candidate closure/disposition belongs to P18 CommitDecision/rollback.
 
 ## ExecPlan: P23-001 Dreamer-Lite WorldModelRolloutTrace
 

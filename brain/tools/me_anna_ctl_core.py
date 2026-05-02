@@ -62,6 +62,7 @@ import me_anna_memory_promotion
 import me_anna_memory_readback
 import me_anna_notice_truth
 import me_anna_outcome_awareness
+import me_anna_evaluation_plan
 import me_anna_proposal_compiler
 import me_anna_reasoning_tiers
 import me_anna_recall_family
@@ -20251,6 +20252,30 @@ def attach_proposal_compiler_result_from_trace(
         "schemaVersion": me_anna_proposal_compiler.PROPOSAL_SCHEMA_VERSION,
         "statePath": str(me_anna_proposal_compiler.PROPOSAL_STATE_REL),
         "eventsPath": str(me_anna_proposal_compiler.PROPOSAL_EVENTS_REL),
+        "authority": "evidence_only",
+    }
+    return result
+
+
+def attach_evaluation_plan_result_from_proposals(
+    workspace: pathlib.Path,
+    bundle: dict[str, Any],
+) -> dict[str, Any]:
+    """Attach P17 evaluation plans from existing P16 proposal state.
+
+    This is evidence compilation only. It records proof plans and receipts but
+    cannot change answer text, routing, memory, doctrine, scheduling, restart
+    services, or external action authority.
+    """
+    if not isinstance(bundle, dict):
+        return {"status": "SKIP", "reason": "missing_bundle", "authority": "evidence_only"}
+    result = me_anna_evaluation_plan.compile_evaluation_plans_from_proposals(workspace)
+    bundle["evaluationPlanResult"] = result
+    bundle["evaluationPlans"] = result.get("plans") if isinstance(result.get("plans"), list) else []
+    bundle["evaluationPlanStateRef"] = {
+        "schemaVersion": me_anna_evaluation_plan.EVALUATION_SCHEMA_VERSION,
+        "statePath": str(me_anna_evaluation_plan.EVALUATION_STATE_REL),
+        "eventsPath": str(me_anna_evaluation_plan.EVALUATION_EVENTS_REL),
         "authority": "evidence_only",
     }
     return result
@@ -88224,6 +88249,7 @@ def persist_canonical_turn_state_bundle(
                 "authority": "evidence_only",
             }
             attach_proposal_compiler_result_from_trace(workspace, bundle, turn_experience_trace)
+            attach_evaluation_plan_result_from_proposals(workspace, bundle)
         except Exception as exc:
             bundle["turnExperienceTraceError"] = {
                 "status": "trace_compile_failed",
@@ -95445,6 +95471,7 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
                     "authority": "evidence_only",
                 }
                 attach_proposal_compiler_result_from_trace(workspace, bundle, trace)
+                attach_evaluation_plan_result_from_proposals(workspace, bundle)
             except Exception as exc:
                 bundle["turnExperienceTraceError"] = {
                     "status": "trace_compile_failed_after_receipt",
@@ -95518,6 +95545,7 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
                 "authority": "evidence_only",
             }
             attach_proposal_compiler_result_from_trace(workspace, bundle, trace)
+            attach_evaluation_plan_result_from_proposals(workspace, bundle)
         except Exception as exc:
             bundle["turnExperienceTraceError"] = {
                 "status": "trace_compile_failed_after_receipt",

@@ -24,6 +24,7 @@ EXPECTED_SURFACES = {
     "reflection_memory_surface",
     "learning_findings_surface",
     "proposal_candidates_surface",
+    "evaluation_plan_surface",
     "self_graph_surface",
     "body_runtime_surface",
     "sensorium_surface",
@@ -157,11 +158,15 @@ def main() -> int:
     for surface_id in proposal_surfaces:
         require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P16 proposal surface", failures)
         require(definitions[surface_id]["authority"] == "proposal_evidence_only", f"{surface_id} must remain proposal evidence only", failures)
+    evaluation_surfaces = getattr(catalog, "EVALUATION_SURFACES", set())
+    for surface_id in evaluation_surfaces:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P17 evaluation surface", failures)
+        require(definitions[surface_id]["authority"] == "evaluation_evidence_only", f"{surface_id} must remain evaluation evidence only", failures)
     compact_identity_surfaces = getattr(catalog, "COMPACT_IDENTITY_SURFACES", set())
     for surface_id in compact_identity_surfaces:
         require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P15 compact identity surface", failures)
         require(definitions[surface_id]["authority"] == "controller_self_evidence_only", f"{surface_id} must remain controller self evidence only", failures)
-    for surface_id in EXPECTED_SURFACES - catalog.FIRST_BATCH_SURFACES - catalog.READ_ONLY_MASTER_SURFACES - trace_surfaces - proposal_surfaces - compact_identity_surfaces - outcome_awareness_surfaces:
+    for surface_id in EXPECTED_SURFACES - catalog.FIRST_BATCH_SURFACES - catalog.READ_ONLY_MASTER_SURFACES - trace_surfaces - proposal_surfaces - evaluation_surfaces - compact_identity_surfaces - outcome_awareness_surfaces:
         require(definitions[surface_id]["status"] != "openable_compact", f"{surface_id} must not be openable in P14-016/P14-020/P15", failures)
 
     always = surfaces.build_always_core_deck(base)
@@ -183,6 +188,10 @@ def main() -> int:
     proposal_payload = (proposal_selected.get("openedSurfaces", {}).get("proposal_candidates_surface") or {}).get("proposalCandidatesSurface", {})
     require(proposal_selected.get("openedSurfaceIds") == ["proposal_candidates_surface"], "proposal_candidates_surface must open as compact P16 evidence", failures)
     require("proposal_candidates:limitation" in {fact.get("factId") for fact in proposal_payload.get("facts", []) if isinstance(fact, dict)}, "empty proposal surface must expose limitation fact", failures)
+    evaluation_selected = surfaces.open_selected_surfaces(base, {"surfaceIds": ["evaluation_plan_surface"]})
+    evaluation_payload = (evaluation_selected.get("openedSurfaces", {}).get("evaluation_plan_surface") or {}).get("evaluationPlanSurface", {})
+    require(evaluation_selected.get("openedSurfaceIds") == ["evaluation_plan_surface"], "evaluation_plan_surface must open as compact P17 evidence", failures)
+    require("evaluation_plan:limitation" in {fact.get("factId") for fact in evaluation_payload.get("facts", []) if isinstance(fact, dict)}, "empty evaluation surface must expose limitation fact", failures)
 
     request = surfaces.build_surface_open_request({"surfaceOpenRequest": {"surfaceIds": ["body_runtime_surface", "sensorium_surface"]}, "surfaceOpenRequestExplicit": True}, base_deck=base)
     selected = surfaces.open_selected_surfaces(base, request)

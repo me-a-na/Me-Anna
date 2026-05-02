@@ -2999,6 +2999,55 @@ Proof:
 Remaining boundary:
 - The live proposal candidate was produced from the initial pre-late-receipt trace before the direct Telegram receipt hook attached id `3316`; the latest trace for the same turn shows delivered. P16 records the candidate for future `P17` evaluation and does not auto-resolve or mutate anything.
 
+## P17-001 - EvaluationPlan + Proof Runner
+
+Status:
+- Implemented and focused/live-proven on 2026-05-02.
+
+Problem:
+- P16 now emits inert `ProposalCandidate` records with proof hints, replay refs, risk, approval, rollback, and forbidden-regression hints, but there is no universal controller-owned `EvaluationPlan` layer that turns candidates into auditable proof plans and proof-run receipts.
+- Existing 11D proposal records have embedded `evaluationPlan` compatibility fields, but they are not the universal P17 proof owner for P16 candidates.
+
+Owner/root cause:
+- Controller-owned proof-planning evidence layer.
+- Proposal candidates need proof structure before P18 can safely decide commit/reject/rollback; otherwise later phases would again rely on Codex/operator memory of what was tested.
+
+Required fix:
+- Add `EvaluationPlan` records compiled from P16 candidates with source proposal id/hash, risk tier, mutation boundary, approval requirement, rollback requirement, required proofs, forbidden regressions, replay refs, live proof requirements, expected evidence, status, and authority boundary.
+- Add compact `EvaluationResult` / `ProofRunReceipt` records for non-mutating proof execution or externally run proof receipts.
+- Persist compact state/events under `brain/_state/lifecycle/evaluation-plans-state.json` and `brain/_state/lifecycle/evaluation-plans-events.jsonl`.
+- Add `evaluation_plan_surface` as openable compact evidence only.
+
+Backtrace requirements:
+- P17 must provide proof receipts, risk, mutation boundary, approval state, rollback requirements, and unresolved blockers for `P18`.
+- P17 must preserve operator request refs, experiment hypotheses, and allowed/forbidden action context for `P19`.
+- P17 must expose failed proof refs and unresolved contradiction/interest refs for `P20` without allowing Imaginarium to act.
+- P17 must emit timing, recurrence, salience, proof freshness, failure pressure, and confidence deltas for `P21`.
+- P17 must provide evaluated candidate/action descriptors and outcome labels for `P23` and future `P24` without activating a learned world model.
+
+Boundary:
+- P17 may plan and record proof evidence only. It cannot patch code, change routing, write memory/doctrine, schedule actions, approve browser/account mutation, restart services, or alter final speech.
+- No prompt-word or keyword semantic ownership may be added.
+
+Fix installed:
+- Added `brain/tools/me_anna_evaluation_plan.py` as the controller-owned P17 EvaluationPlan compiler and proof-run receipt recorder.
+- Wired P17 after P16 proposal compilation in `brain/tools/me_anna_ctl_core.py`.
+- Added openable compact `evaluation_plan_surface` to `brain/tools/me_anna_organ_surface_catalog.py`.
+- Extended `brain/tools/phase14i_organ_surface_catalog_selftest.py` and added `brain/tools/evaluation_plan_selftest.py`.
+- During live proof, fixed a P17 dedupe issue: plan identity now keys on `sourceProposalId`, while `sourceCandidateHash` remains evidence, so candidate hash changes update one plan instead of creating duplicates.
+
+Proof:
+- Static compile passed for touched Python files.
+- Focused proof passed: `evaluation_plan_selftest.py`.
+- Regression proof passed: P16 ProposalCompiler, P15 trace/outcome awareness, P15-006 external reference, P14-022 Telegram receipt persistence, Phase 14i/14j surfaces, memory/doctrine write paths, Backvoice authority, April 10 recall, final visible hygiene, no-lexical semantic ownership, and TypeScript validation for `.openclaw/extensions/brain-autorecall/tsconfig.validate.json`.
+- Restarted `MEAnnaControllerDaemon`; all ME-ANNA services were running after restart.
+- P17 state proof: `prop-09cc6cf3e4d06744` compiled to `eval-7a1bd021b43dd12c`; live candidate `prop-125d97f47a8fdd27` compiled to `eval-c2ab28fe30dc8101`; both carry compact non-mutating proof receipts and `proof_passed` status.
+- Live Telegram proof: run `8061ed96-6d0b-40b7-aef9-d0925742c95c`, turn `208d4b7a-a7af-48cd-aba8-b92e12a75692`, Telegram delivery id `3317`, visible/shadow/universal `PASS`.
+
+Remaining boundary:
+- P17 still only plans/proves. It does not decide whether a candidate is accepted, rejected, resolved, or rolled back.
+- Direct-delivery turns may still produce pre-late-receipt P16 candidates before the receipt hook attaches the Telegram id. P17 records and proves those as evidence; P18 CommitDecision/rollback must own final disposition.
+
 ## P20-001 preview - Imaginarium mode trace stub, not an organ
 
 Status: first internal trace path implemented and focused-proven 2026-05-01.
