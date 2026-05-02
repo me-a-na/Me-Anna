@@ -62,7 +62,9 @@ import me_anna_memory_promotion
 import me_anna_memory_readback
 import me_anna_notice_truth
 import me_anna_outcome_awareness
+import me_anna_commit_decision
 import me_anna_evaluation_plan
+import me_anna_operator_evolution_contract
 import me_anna_proposal_compiler
 import me_anna_reasoning_tiers
 import me_anna_recall_family
@@ -2674,6 +2676,10 @@ def normalize_preview(value: Any, max_chars: int = 220) -> str:
     if len(text) <= max_chars:
         return text
     return text[: max_chars - 3] + "..."
+
+
+def compact_text(value: Any, max_chars: int = 600) -> str:
+    return normalize_preview(value, max_chars)
 
 
 def model_context_looks_truncated(value: Any) -> bool:
@@ -20276,6 +20282,242 @@ def attach_evaluation_plan_result_from_proposals(
         "schemaVersion": me_anna_evaluation_plan.EVALUATION_SCHEMA_VERSION,
         "statePath": str(me_anna_evaluation_plan.EVALUATION_STATE_REL),
         "eventsPath": str(me_anna_evaluation_plan.EVALUATION_EVENTS_REL),
+        "authority": "evidence_only",
+    }
+    return result
+
+
+def attach_commit_decision_result_from_evaluations(
+    workspace: pathlib.Path,
+    bundle: dict[str, Any],
+) -> dict[str, Any]:
+    """Attach P18 commit decisions from existing P17 evaluation state.
+
+    This is disposition/rollback evidence only. It records whether a candidate
+    is resolved, rejected, deferred, blocked, or ready for later preparation; it
+    cannot execute mutation, write memory/doctrine, schedule, restart services,
+    alter answer text, or widen authority.
+    """
+    if not isinstance(bundle, dict):
+        return {"status": "SKIP", "reason": "missing_bundle", "authority": "evidence_only"}
+    result = me_anna_commit_decision.compile_commit_decisions_from_evaluations(workspace)
+    bundle["commitDecisionResult"] = result
+    bundle["commitDecisions"] = result.get("decisions") if isinstance(result.get("decisions"), list) else []
+    bundle["commitDecisionStateRef"] = {
+        "schemaVersion": me_anna_commit_decision.COMMIT_SCHEMA_VERSION,
+        "statePath": str(me_anna_commit_decision.COMMIT_STATE_REL),
+        "eventsPath": str(me_anna_commit_decision.COMMIT_EVENTS_REL),
+        "authority": "evidence_only",
+    }
+    return result
+
+
+def attach_operator_evolution_contract_result_from_decisions(
+    workspace: pathlib.Path,
+    bundle: dict[str, Any],
+) -> dict[str, Any]:
+    """Attach P19 operator evolution contracts from existing P18 decisions.
+
+    This is experiment/evolution contract evidence only. It can compile bounded
+    contracts and P18 handoff refs, but it cannot execute mutation, write
+    memory/doctrine, schedule tasks, alter answer text, or widen authority.
+    """
+    if not isinstance(bundle, dict):
+        return {"status": "SKIP", "reason": "missing_bundle", "authority": "evidence_only"}
+    result = me_anna_operator_evolution_contract.compile_contracts_from_commit_decisions(workspace)
+    turn_contract = bundle.get("turnUnderstandingContract") if isinstance(bundle.get("turnUnderstandingContract"), dict) else bundle.get("turnUnderstandingCommitted")
+    created_from_turn = {}
+    if isinstance(turn_contract, dict):
+        created_from_turn = me_anna_operator_evolution_contract.create_contract_from_turn_understanding(
+            workspace,
+            turn_contract,
+            turn_id=coerce_text(bundle.get("turnId")),
+            source_ref=coerce_text(bundle.get("visibleAnswerSourcePath") or "turnUnderstandingContract"),
+        )
+        if created_from_turn.get("status") == "PASS":
+            result = dict(result)
+            result["createdFromTurnUnderstanding"] = created_from_turn
+            result["contractCount"] = int(result.get("contractCount") or 0) + 1
+    bundle["operatorEvolutionContractResult"] = result
+    bundle["operatorEvolutionContracts"] = result.get("contracts") if isinstance(result.get("contracts"), list) else []
+    bundle["operatorEvolutionContractStateRef"] = {
+        "schemaVersion": me_anna_operator_evolution_contract.CONTRACT_SCHEMA_VERSION,
+        "statePath": str(me_anna_operator_evolution_contract.CONTRACT_STATE_REL),
+        "eventsPath": str(me_anna_operator_evolution_contract.CONTRACT_EVENTS_REL),
+        "authority": "evidence_only",
+    }
+    return result
+
+
+IMAGINARIUM_MODE_STRUCTURED_FAMILIES = {
+    "imaginarium_internal_reflection",
+    "imaginarium_mode_cycle",
+    "imaginarium_proposal_review",
+    "bounded_imaginarium_reflection",
+}
+
+IMAGINARIUM_MODE_ACTION_CLASSES = {
+    "imaginarium_internal_reflection",
+    "imaginarium_mode_cycle",
+    "imaginarium_proposal_review",
+}
+
+
+def turn_contract_imaginarium_action_requests(turn_contract: dict[str, Any]) -> list[dict[str, Any]]:
+    requests = turn_contract.get("controllerActionRequests") if isinstance(turn_contract.get("controllerActionRequests"), list) else []
+    out: list[dict[str, Any]] = []
+    for raw_request in requests:
+        request = raw_request if isinstance(raw_request, dict) else {}
+        action_class = coerce_text(request.get("actionClass"))
+        executor_key = coerce_text(request.get("executorKey"))
+        if action_class in IMAGINARIUM_MODE_ACTION_CLASSES or executor_key in {"imaginarium_mode", "main_ctl_imaginarium_mode"}:
+            out.append(request)
+        if len(out) >= 4:
+            break
+    return out
+
+
+def attach_imaginarium_mode_result_from_turn_understanding(
+    workspace: pathlib.Path,
+    bundle: dict[str, Any],
+) -> dict[str, Any]:
+    """Attach P20 Imaginarium traces from structured Main/CTL intent.
+
+    This consumes the committed turn-understanding contract and optional
+    controllerActionRequests only. It does not inspect raw prompt text, decide
+    semantic ownership, alter answer text, or execute any mutation.
+    """
+    if not isinstance(bundle, dict):
+        return {"status": "SKIP", "reason": "missing_bundle", "authority": "evidence_only"}
+    turn_contract = bundle.get("turnUnderstandingContract") if isinstance(bundle.get("turnUnderstandingContract"), dict) else bundle.get("turnUnderstandingCommitted")
+    if not isinstance(turn_contract, dict):
+        return {"status": "SKIP", "reason": "missing_turn_understanding_contract", "authority": "evidence_only"}
+    semantic_family = coerce_text(turn_contract.get("semanticFamily"))
+    action_requests = turn_contract_imaginarium_action_requests(turn_contract)
+    if semantic_family not in IMAGINARIUM_MODE_STRUCTURED_FAMILIES and not action_requests:
+        return {"status": "SKIP", "reason": "not_imaginarium_mode_structured_intent", "authority": "evidence_only"}
+
+    if isinstance(bundle.get("imaginariumModeResult"), dict) and coerce_text(bundle["imaginariumModeResult"].get("status")) == "PASS":
+        return {
+            "status": "SKIP",
+            "reason": "imaginarium_mode_result_already_attached",
+            "authority": "evidence_only",
+        }
+
+    answer_seed = turn_contract.get("answerSeed") if isinstance(turn_contract.get("answerSeed"), dict) else {}
+    orientation = bundle.get("turnOrientationFrame") if isinstance(bundle.get("turnOrientationFrame"), dict) else {}
+    evidence_plan = bundle.get("evidencePlan") if isinstance(bundle.get("evidencePlan"), dict) else {}
+    surface_request = evidence_plan.get("surfaceOpenRequest") if isinstance(evidence_plan.get("surfaceOpenRequest"), dict) else {}
+    source_refs = coerce_string_list(
+        [
+            f"turn:{coerce_text(bundle.get('turnId'))}" if coerce_text(bundle.get("turnId")) else "",
+            f"turn_understanding_contract:{coerce_text(turn_contract.get('contractId'))}" if coerce_text(turn_contract.get("contractId")) else "turnUnderstandingContract",
+            *coerce_string_list(turn_contract.get("sourceRefs"), max_items=8),
+        ],
+        max_items=12,
+    )
+    required_surfaces = coerce_string_list(
+        [
+            *coerce_string_list(turn_contract.get("requiredSurfaces"), max_items=16),
+            *coerce_string_list(answer_seed.get("requiredSurfaceId"), max_items=4),
+            *coerce_string_list(surface_request.get("surfaceIds") or surface_request.get("surfaces"), max_items=16),
+            *coerce_string_list(orientation.get("selectedTruthSurfaces"), max_items=16),
+        ],
+        max_items=20,
+    )
+    required_facts = coerce_string_list(
+        [
+            *coerce_string_list(turn_contract.get("requiredFactsForAnswer"), max_items=24),
+            *coerce_string_list(turn_contract.get("supportingFacts"), max_items=24),
+            *coerce_string_list(answer_seed.get("supportingFacts"), max_items=24),
+        ],
+        max_items=32,
+    )
+    validation_refs = coerce_string_list(
+        [
+            coerce_text(((bundle.get("visibleValidation") or {}) if isinstance(bundle.get("visibleValidation"), dict) else {}).get("status")),
+            coerce_text(((bundle.get("shadowValidation") or {}) if isinstance(bundle.get("shadowValidation"), dict) else {}).get("status")),
+            coerce_text(((bundle.get("universalValidation") or {}) if isinstance(bundle.get("universalValidation"), dict) else {}).get("status")),
+        ],
+        max_items=8,
+    )
+    selected_organs = coerce_string_list(orientation.get("selectedOrgans") or orientation.get("organs"), max_items=10)
+    contributors = [
+        {
+            "role": "backvoice" if organ == "backvoice" else "11d" if organ in {"11d", "learning"} else "temporal_cfc" if organ in {"temporal", "cfc"} else "main_ctl",
+            "summary": f"{organ or 'main_ctl'} selected by structured orientation as contributor evidence.",
+            "refs": [f"turnOrientationFrame:selectedOrgans:{organ}"] if organ else [],
+        }
+        for organ in selected_organs
+    ]
+    if not contributors:
+        contributors = [
+            {
+                "role": "main_ctl",
+                "summary": "Main/CTL structured turn contract requested bounded Imaginarium-mode evidence.",
+                "refs": source_refs,
+            }
+        ]
+
+    subject = coerce_text(answer_seed.get("requiredSubject")) or coerce_text(turn_contract.get("primaryQuestion")) or coerce_text(turn_contract.get("summary"))
+    must_stay_about = coerce_text(answer_seed.get("mustStayAbout")) or subject
+    candidate_answer = coerce_text(turn_contract.get("candidateVisibleAnswer")) or coerce_text(answer_seed.get("candidateVisibleAnswer"))
+    requested_depth = "exact" if required_surfaces or required_facts else "compact"
+    proposal_action = "evaluate" if semantic_family == "imaginarium_proposal_review" else "keep_internal"
+    for request in action_requests:
+        requested_action = coerce_text(request.get("proposalAction") or request.get("disposition") or request.get("action"))
+        if requested_action in me_anna_imaginarium_mode.PROPOSAL_ACTIONS:
+            proposal_action = requested_action
+            break
+
+    payload = {
+        "turnId": coerce_text(bundle.get("turnId")),
+        "source": "main_ctl_structured_turn",
+        "whyNow": compact_text(subject or must_stay_about or "Structured Main/CTL Imaginarium-mode cycle.", 700),
+        "linkedSurfaces": required_surfaces,
+        "curiosityScore": 0.55 if semantic_family == "imaginarium_internal_reflection" else 0.45,
+        "boredomPressure": 0.0,
+        "riskClass": "low",
+        "contributors": contributors,
+        "scene": {
+            "generatedPossibility": compact_text(must_stay_about or subject or candidate_answer, 1000),
+            "selfDomain": "imaginarium_mode",
+            "supportingRefs": source_refs,
+        },
+        "critique": {
+            "backvoiceCritique": "Keep this as internal evidence only; route any memory, doctrine, code, browser, schedule, or external action through P19/P18.",
+            "coherenceScore": 0.72,
+            "hallucinationRisk": "bounded_internal_speculation",
+        },
+        "finding": {
+            "whatWasLearned": compact_text(candidate_answer or must_stay_about or subject, 1000),
+            "evidenceRefs": source_refs,
+        },
+        "proposal": {
+            "proposalAction": proposal_action,
+            "proposalSummary": compact_text(candidate_answer or must_stay_about or subject, 1000),
+        },
+        "contextAttention": {
+            "requestedDepth": requested_depth,
+            "requiredSurfaces": required_surfaces,
+            "requiredFacts": required_facts,
+            "validationRefs": validation_refs,
+            "exactAnchorRefs": source_refs,
+            "sourceRefs": source_refs,
+            "budget": {
+                "posture": coerce_text(((bundle.get("budgetSurface") or {}) if isinstance(bundle.get("budgetSurface"), dict) else {}).get("budgetPosture")) or "unknown",
+            },
+        },
+    }
+    result = me_anna_imaginarium_mode.run_cycle(workspace, payload)
+    bundle["imaginariumModeResult"] = result
+    bundle["imaginariumModeState"] = result.get("imaginariumModeState") if isinstance(result.get("imaginariumModeState"), dict) else {}
+    bundle["imaginariumTraces"] = result.get("traces") if isinstance(result.get("traces"), list) else []
+    bundle["contextAttentionDecision"] = result.get("contextAttentionDecision") if isinstance(result.get("contextAttentionDecision"), dict) else {}
+    bundle["imaginariumModeStateRef"] = {
+        "schemaVersion": "p20.imaginarium_mode.v1",
+        "statePath": str(me_anna_imaginarium_mode.IMAGINARIUM_STATE_REL),
+        "eventsPath": str(me_anna_imaginarium_mode.IMAGINARIUM_EVENTS_REL),
         "authority": "evidence_only",
     }
     return result
@@ -88236,6 +88478,7 @@ def persist_canonical_turn_state_bundle(
     turn_id = coerce_text(canonical_summary.get("turnId"))
     if turn_id:
         try:
+            attach_imaginarium_mode_result_from_turn_understanding(workspace, bundle)
             turn_experience_trace = me_anna_turn_experience_trace.persist_turn_experience_trace(workspace, bundle)
             bundle["turnExperienceTrace"] = turn_experience_trace
             bundle["predictionTrace"] = turn_experience_trace.get("predictionTrace") if isinstance(turn_experience_trace, dict) else {}
@@ -88250,6 +88493,8 @@ def persist_canonical_turn_state_bundle(
             }
             attach_proposal_compiler_result_from_trace(workspace, bundle, turn_experience_trace)
             attach_evaluation_plan_result_from_proposals(workspace, bundle)
+            attach_commit_decision_result_from_evaluations(workspace, bundle)
+            attach_operator_evolution_contract_result_from_decisions(workspace, bundle)
         except Exception as exc:
             bundle["turnExperienceTraceError"] = {
                 "status": "trace_compile_failed",
@@ -95458,6 +95703,7 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
                 "reason": "OpenClaw reported delivery success without a numeric Telegram message id.",
             }
             try:
+                attach_imaginarium_mode_result_from_turn_understanding(workspace, bundle)
                 trace = me_anna_turn_experience_trace.persist_turn_experience_trace(workspace, bundle)
                 bundle["turnExperienceTrace"] = trace
                 bundle["predictionTrace"] = trace.get("predictionTrace") if isinstance(trace, dict) else {}
@@ -95472,6 +95718,8 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
                 }
                 attach_proposal_compiler_result_from_trace(workspace, bundle, trace)
                 attach_evaluation_plan_result_from_proposals(workspace, bundle)
+                attach_commit_decision_result_from_evaluations(workspace, bundle)
+                attach_operator_evolution_contract_result_from_decisions(workspace, bundle)
             except Exception as exc:
                 bundle["turnExperienceTraceError"] = {
                     "status": "trace_compile_failed_after_receipt",
@@ -95532,6 +95780,7 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
             limit=12,
         )
         try:
+            attach_imaginarium_mode_result_from_turn_understanding(workspace, bundle)
             trace = me_anna_turn_experience_trace.persist_turn_experience_trace(workspace, bundle)
             bundle["turnExperienceTrace"] = trace
             bundle["predictionTrace"] = trace.get("predictionTrace") if isinstance(trace, dict) else {}
@@ -95546,6 +95795,8 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
             }
             attach_proposal_compiler_result_from_trace(workspace, bundle, trace)
             attach_evaluation_plan_result_from_proposals(workspace, bundle)
+            attach_commit_decision_result_from_evaluations(workspace, bundle)
+            attach_operator_evolution_contract_result_from_decisions(workspace, bundle)
         except Exception as exc:
             bundle["turnExperienceTraceError"] = {
                 "status": "trace_compile_failed_after_receipt",

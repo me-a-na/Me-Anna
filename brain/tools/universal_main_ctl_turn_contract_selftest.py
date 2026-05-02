@@ -170,6 +170,28 @@ def main() -> int:
     )
     social_validation = universal.validate_universal_turn_contract(social_contract)
     require(social_validation.get("valid"), f"claim-free ordinary social check-in should validate: {social_validation}", failures)
+    imaginarium_contract = universal.build_universal_turn_contract(
+        turn_id="turn-imaginarium",
+        user_prompt="reflect internally without committing it",
+        base_deck={
+            "inventoryId": "inventory-1",
+            "contextInventoryId": "context-1",
+            "visibleTranscriptLedger": {"frames": [{"frameId": "vf-imag", "speaker": "operator", "visibleText": "reflect internally without committing it"}]},
+        },
+        decision={
+            "semanticFamily": "imaginarium_internal_reflection",
+            "candidateVisibleAnswer": "Imaginarium can keep this as internal evidence only; it cannot speak, write, schedule, execute, mutate, or widen authority.",
+            "answerClaimLedger": [],
+        },
+        evidence_plan={},
+    )
+    imaginarium_validation = universal.validate_universal_turn_contract(imaginarium_contract)
+    require(imaginarium_validation.get("valid"), f"claim-free Imaginarium boundary answer should get a generated claim ledger: {imaginarium_validation}", failures)
+    require(
+        bool(imaginarium_contract.get("claimLedger")),
+        "Imaginarium boundary answer must carry a generated controller-boundary claim ledger",
+        failures,
+    )
     if failures:
         raise SystemExit("FAIL universal_main_ctl_turn_contract_selftest\n- " + "\n- ".join(failures))
     print("PASS universal_main_ctl_turn_contract_selftest")

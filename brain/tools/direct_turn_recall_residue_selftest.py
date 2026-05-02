@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Focused selftest for resolving stale recall/direct-turn 11D residue."""
+"""Focused selftest for retired recall/direct-turn 11D residue mutation."""
 
 from __future__ import annotations
 
@@ -79,17 +79,14 @@ def main() -> int:
             },
             final_answer_obedience_audit={"status": "PASS"},
         )
+        expect(result.get("status") == "SKIP", "legacy recall/direct-turn residue resolver should stay retired", failures)
+        expect(
+            core.coerce_text(result.get("reason")) == "legacy_recall_residue_retired",
+            "retired recall/direct-turn residue resolver should report its retirement reason",
+            failures,
+        )
         resolved = result.get("resolvedRecords") if isinstance(result.get("resolvedRecords"), list) else []
-        expect(len(resolved) >= 2, "fresh judged self-identity truth should resolve stale reply-surface and consult residue for the same prompt", failures)
-        state = me_anna_11d.load_opportunity_state(workspace)
-        recent_groups = state.get("recentOpenOpportunityGroups") if isinstance(state.get("recentOpenOpportunityGroups"), list) else []
-        matching_open = [
-            item for item in recent_groups
-            if isinstance(item, dict)
-            and core.coerce_text(item.get("latestRawPromptPreview")) == prompt
-            and core.coerce_text(item.get("status")) == "open"
-        ]
-        expect(not matching_open, "resolved recall/direct-turn residue should not remain as open opportunity groups for the same prompt", failures)
+        expect(not resolved, "retired recall/direct-turn residue resolver must not mutate 11D records", failures)
 
     if failures:
         raise SystemExit("FAIL direct_turn_recall_residue_selftest\n- " + "\n- ".join(failures))

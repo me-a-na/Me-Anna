@@ -25,6 +25,12 @@ EXPECTED_SURFACES = {
     "learning_findings_surface",
     "proposal_candidates_surface",
     "evaluation_plan_surface",
+    "commit_decision_surface",
+    "operator_evolution_contract_surface",
+    "context_attention_surface",
+    "imaginarium_trace_surface",
+    "browser_surface",
+    "external_action_surface",
     "self_graph_surface",
     "body_runtime_surface",
     "sensorium_surface",
@@ -162,11 +168,39 @@ def main() -> int:
     for surface_id in evaluation_surfaces:
         require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P17 evaluation surface", failures)
         require(definitions[surface_id]["authority"] == "evaluation_evidence_only", f"{surface_id} must remain evaluation evidence only", failures)
+    commit_decision_surfaces = getattr(catalog, "COMMIT_DECISION_SURFACES", set())
+    for surface_id in commit_decision_surfaces:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P18 commit-decision surface", failures)
+        require(definitions[surface_id]["authority"] == "commit_decision_evidence_only", f"{surface_id} must remain commit-decision evidence only", failures)
+    operator_evolution_surfaces = getattr(catalog, "OPERATOR_EVOLUTION_SURFACES", set())
+    for surface_id in operator_evolution_surfaces:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P19 operator-evolution surface", failures)
+        require(definitions[surface_id]["authority"] == "operator_evolution_evidence_only", f"{surface_id} must remain operator-evolution evidence only", failures)
+    context_attention_surfaces = getattr(catalog, "CONTEXT_ATTENTION_SURFACES", set())
+    for surface_id in context_attention_surfaces:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P20 context-attention surface", failures)
+        require(definitions[surface_id]["authority"] == "context_attention_evidence_only", f"{surface_id} must remain context-attention evidence only", failures)
+    imaginarium_surfaces = getattr(catalog, "IMAGINARIUM_SURFACES", set())
+    for surface_id in imaginarium_surfaces:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P20 imaginarium trace surface", failures)
+        require(definitions[surface_id]["authority"] == "imaginarium_evidence_only", f"{surface_id} must remain imaginarium evidence only", failures)
+    browser_surfaces = getattr(catalog, "BROWSER_SURFACES", set())
+    for surface_id in browser_surfaces:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P18 browser surface", failures)
+        require(definitions[surface_id]["authority"] == "browser_evidence_only", f"{surface_id} must remain browser evidence only", failures)
+    external_action_surfaces = getattr(catalog, "EXTERNAL_ACTION_SURFACES", set())
+    for surface_id in external_action_surfaces:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P18 external action surface", failures)
+        require(definitions[surface_id]["authority"] == "approval_gated_evidence_only", f"{surface_id} must remain approval-gated evidence only", failures)
+    delivery_receipt_surfaces = getattr(catalog, "DELIVERY_RECEIPT_SURFACES", set())
+    for surface_id in delivery_receipt_surfaces:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P18 delivery receipt surface", failures)
+        require(definitions[surface_id]["authority"] == "evidence_only", f"{surface_id} must remain transport evidence only", failures)
     compact_identity_surfaces = getattr(catalog, "COMPACT_IDENTITY_SURFACES", set())
     for surface_id in compact_identity_surfaces:
         require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P15 compact identity surface", failures)
         require(definitions[surface_id]["authority"] == "controller_self_evidence_only", f"{surface_id} must remain controller self evidence only", failures)
-    for surface_id in EXPECTED_SURFACES - catalog.FIRST_BATCH_SURFACES - catalog.READ_ONLY_MASTER_SURFACES - trace_surfaces - proposal_surfaces - evaluation_surfaces - compact_identity_surfaces - outcome_awareness_surfaces:
+    for surface_id in EXPECTED_SURFACES - catalog.FIRST_BATCH_SURFACES - catalog.READ_ONLY_MASTER_SURFACES - trace_surfaces - proposal_surfaces - evaluation_surfaces - commit_decision_surfaces - operator_evolution_surfaces - context_attention_surfaces - imaginarium_surfaces - browser_surfaces - external_action_surfaces - delivery_receipt_surfaces - compact_identity_surfaces - outcome_awareness_surfaces:
         require(definitions[surface_id]["status"] != "openable_compact", f"{surface_id} must not be openable in P14-016/P14-020/P15", failures)
 
     always = surfaces.build_always_core_deck(base)
@@ -192,6 +226,26 @@ def main() -> int:
     evaluation_payload = (evaluation_selected.get("openedSurfaces", {}).get("evaluation_plan_surface") or {}).get("evaluationPlanSurface", {})
     require(evaluation_selected.get("openedSurfaceIds") == ["evaluation_plan_surface"], "evaluation_plan_surface must open as compact P17 evidence", failures)
     require("evaluation_plan:limitation" in {fact.get("factId") for fact in evaluation_payload.get("facts", []) if isinstance(fact, dict)}, "empty evaluation surface must expose limitation fact", failures)
+    commit_selected = surfaces.open_selected_surfaces(base, {"surfaceIds": ["commit_decision_surface"]})
+    commit_payload = (commit_selected.get("openedSurfaces", {}).get("commit_decision_surface") or {}).get("commitDecisionSurface", {})
+    require(commit_selected.get("openedSurfaceIds") == ["commit_decision_surface"], "commit_decision_surface must open as compact P18 evidence", failures)
+    require("commit_decision:limitation" in {fact.get("factId") for fact in commit_payload.get("facts", []) if isinstance(fact, dict)}, "empty commit-decision surface must expose limitation fact", failures)
+    operator_evolution_selected = surfaces.open_selected_surfaces(base, {"surfaceIds": ["operator_evolution_contract_surface"]})
+    operator_evolution_payload = (operator_evolution_selected.get("openedSurfaces", {}).get("operator_evolution_contract_surface") or {}).get("operatorEvolutionContractSurface", {})
+    require(operator_evolution_selected.get("openedSurfaceIds") == ["operator_evolution_contract_surface"], "operator_evolution_contract_surface must open as compact P19 evidence", failures)
+    require("operator_evolution_contract:limitation" in {fact.get("factId") for fact in operator_evolution_payload.get("facts", []) if isinstance(fact, dict)}, "empty operator-evolution surface must expose limitation fact", failures)
+    context_attention_selected = surfaces.open_selected_surfaces(base, {"surfaceIds": ["context_attention_surface"]})
+    context_attention_payload = (context_attention_selected.get("openedSurfaces", {}).get("context_attention_surface") or {}).get("contextAttentionSurface", {})
+    require(context_attention_selected.get("openedSurfaceIds") == ["context_attention_surface"], "context_attention_surface must open as compact P20 evidence", failures)
+    require("context_attention:latest" in {fact.get("factId") for fact in context_attention_payload.get("facts", []) if isinstance(fact, dict)}, "empty context-attention surface must expose latest/limitation fact", failures)
+    imaginarium_selected = surfaces.open_selected_surfaces(base, {"surfaceIds": ["imaginarium_trace_surface"]})
+    imaginarium_payload = (imaginarium_selected.get("openedSurfaces", {}).get("imaginarium_trace_surface") or {}).get("imaginariumTraceSurface", {})
+    require(imaginarium_selected.get("openedSurfaceIds") == ["imaginarium_trace_surface"], "imaginarium_trace_surface must open as compact P20 evidence", failures)
+    require("imaginarium_trace:latest" in {fact.get("factId") for fact in imaginarium_payload.get("facts", []) if isinstance(fact, dict)}, "empty imaginarium trace surface must expose latest/limitation fact", failures)
+    delivery_selected = surfaces.open_selected_surfaces(base, {"surfaceIds": ["delivery_receipt_surface"]})
+    delivery_payload = (delivery_selected.get("openedSurfaces", {}).get("delivery_receipt_surface") or {}).get("deliveryReceiptSurface", {})
+    require(delivery_selected.get("openedSurfaceIds") == ["delivery_receipt_surface"], "delivery_receipt_surface must open as compact P18 transport evidence", failures)
+    require("delivery_receipt:limitation" in {fact.get("factId") for fact in delivery_payload.get("facts", []) if isinstance(fact, dict)}, "empty delivery receipt surface must expose limitation fact", failures)
 
     request = surfaces.build_surface_open_request({"surfaceOpenRequest": {"surfaceIds": ["body_runtime_surface", "sensorium_surface"]}, "surfaceOpenRequestExplicit": True}, base_deck=base)
     selected = surfaces.open_selected_surfaces(base, request)
@@ -221,6 +275,11 @@ def main() -> int:
     missing = surfaces.open_more_validation_issues({"requiredFactsForAnswer": ["body_runtime:service_state"]}, {"openedSurfaceIds": []})
     require("open_more_required:body_runtime_surface" in missing, "body_runtime fact refs must require body_runtime_surface", failures)
     require(not surfaces.open_more_validation_issues({"requiredFactsForAnswer": ["body_runtime:service_state"]}, {"openedSurfaceIds": ["body_runtime_surface"]}), "opened body_runtime_surface must satisfy body_runtime fact ref", failures)
+    p19_missing = surfaces.open_more_validation_issues({"requiredFactsForAnswer": ["operator_evolution_contract:latest"]}, {"openedSurfaceIds": []})
+    require("open_more_required:operator_evolution_contract_surface" in p19_missing, "operator evolution fact refs must require operator_evolution_contract_surface", failures)
+    p20_missing = surfaces.open_more_validation_issues({"requiredFactsForAnswer": ["imaginarium_trace:latest", "context_attention:latest"]}, {"openedSurfaceIds": []})
+    require("open_more_required:imaginarium_trace_surface" in p20_missing, "imaginarium fact refs must require imaginarium_trace_surface", failures)
+    require("open_more_required:context_attention_surface" in p20_missing, "context attention fact refs must require context_attention_surface", failures)
 
     missing_base = {"turnId": "missing", "sourceCatalog": {"workspace": str(workspace / "missing-root")}}
     missing_selected = surfaces.open_selected_surfaces(missing_base, {"surfaceIds": ["subjective_state_surface"]})

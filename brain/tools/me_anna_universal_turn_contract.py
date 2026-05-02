@@ -37,6 +37,12 @@ CLAIM_LEDGER_OPTIONAL_INTENTS = {
     "literal_directive_execution",
     "ordinary_social_checkin",
 }
+IMAGINARIUM_BOUNDARY_INTENTS = {
+    "imaginarium_internal_reflection",
+    "imaginarium_mode_cycle",
+    "imaginarium_proposal_review",
+    "bounded_imaginarium_reflection",
+}
 
 
 def now_iso() -> str:
@@ -189,8 +195,43 @@ def build_universal_turn_contract(
     ]
     if not selected_graph_nodes:
         selected_graph_nodes = string_list(selection.get("selectedGraphNodeIds"), max_items=12)
+    primary_intent = coerce_text(item.get("semanticFamily")) or coerce_text(initial.get("likelyFamilies")[0] if isinstance(initial.get("likelyFamilies"), list) and initial.get("likelyFamilies") else "")
     claim_ledger = compact_claims(item.get("answerClaimLedger"))
     candidate = coerce_text(item.get("candidateVisibleAnswer"))
+    if (
+        not claim_ledger
+        and candidate
+        and primary_intent in {"operator_evolution_contract_planning", "bounded_contract_drafting"}
+    ):
+        claim_ledger = [
+            {
+                "claimId": "operator_evolution_contract:draft_boundary",
+                "claimType": "controller_contract_boundary",
+                "claimText": "Visible answer is a bounded operator-evolution contract draft; it does not execute mutation, grant approval, write memory/doctrine, schedule, or widen authority.",
+                "supportingFactIds": [
+                    "operator_evolution_contract:authority_boundary",
+                    "operator_evolution_contract:runner_boundary",
+                    "commit_decision:authority_boundary",
+                ],
+                "inventoryFieldRef": "turnUnderstandingContract.answerSeed",
+                "status": "bounded_by_controller_contract",
+            }
+        ]
+    if not claim_ledger and candidate and primary_intent in IMAGINARIUM_BOUNDARY_INTENTS:
+        claim_ledger = [
+            {
+                "claimId": "imaginarium_trace:mode_boundary",
+                "claimType": "imaginarium_mode_boundary",
+                "claimText": "Visible answer is a bounded Main/CTL Imaginarium-mode boundary answer; Imaginarium cannot speak, commit memory/doctrine/code, schedule, execute actions, mutate directly, or widen authority.",
+                "supportingFactIds": [
+                    "imaginarium_trace:authority_boundary",
+                    "operator_evolution_contract:authority_boundary",
+                    "commit_decision:authority_boundary",
+                ],
+                "inventoryFieldRef": "turnUnderstandingContract.answerSeed",
+                "status": "bounded_by_controller_contract",
+            }
+        ]
     initial = plan.get("initialUnderstanding") if isinstance(plan.get("initialUnderstanding"), dict) else {}
     answer_disposition = coerce_text(orientation.get("answerDisposition")) or coerce_text(item.get("answerDisposition"))
     if answer_disposition not in ANSWER_DISPOSITIONS:
@@ -221,7 +262,7 @@ def build_universal_turn_contract(
         "selfObjectGraphId": coerce_text(graph.get("graphId")) or coerce_text(base.get("selfObjectGraphId")),
         "userPrompt": coerce_text(user_prompt),
         "visibleHistoryFrameIds": history_frame_ids,
-        "primaryIntent": coerce_text(item.get("semanticFamily")) or coerce_text(initial.get("likelyFamilies")[0] if isinstance(initial.get("likelyFamilies"), list) and initial.get("likelyFamilies") else ""),
+        "primaryIntent": primary_intent,
         "userQuestion": coerce_text(item.get("primaryQuestion")) or coerce_text(initial.get("primaryQuestion")) or coerce_text(user_prompt),
         "referentBinding": normalize_referent_binding(item, visible_transcript),
         "deicticResolutions": dict_list(orientation.get("deicticResolutions"), max_items=12) or dict_list(item.get("deicticResolutions"), max_items=8),

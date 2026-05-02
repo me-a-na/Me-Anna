@@ -14,7 +14,14 @@ from typing import Any
 import json
 
 import me_anna_external_reference
+import me_anna_browser_surface
+import me_anna_commit_decision
+import me_anna_context_attention
+import me_anna_direct_deliver_reconcile
 import me_anna_evaluation_plan
+import me_anna_external_action_contract
+import me_anna_imaginarium_mode
+import me_anna_operator_evolution_contract
 import me_anna_outcome_awareness
 import me_anna_proposal_compiler
 import me_anna_turn_experience_trace
@@ -57,6 +64,34 @@ EVALUATION_SURFACES = {
     "evaluation_plan_surface",
 }
 
+COMMIT_DECISION_SURFACES = {
+    "commit_decision_surface",
+}
+
+OPERATOR_EVOLUTION_SURFACES = {
+    "operator_evolution_contract_surface",
+}
+
+CONTEXT_ATTENTION_SURFACES = {
+    "context_attention_surface",
+}
+
+IMAGINARIUM_SURFACES = {
+    "imaginarium_trace_surface",
+}
+
+BROWSER_SURFACES = {
+    "browser_surface",
+}
+
+EXTERNAL_ACTION_SURFACES = {
+    "external_action_surface",
+}
+
+DELIVERY_RECEIPT_SURFACES = {
+    "delivery_receipt_surface",
+}
+
 COMPACT_IDENTITY_SURFACES = {
     "canonical_identity_spine_surface",
 }
@@ -74,6 +109,13 @@ SURFACE_WRAPPER_KEYS = {
     "turn_experience_trace_surface": "turnExperienceTraceSurface",
     "proposal_candidates_surface": "proposalCandidatesSurface",
     "evaluation_plan_surface": "evaluationPlanSurface",
+    "commit_decision_surface": "commitDecisionSurface",
+    "operator_evolution_contract_surface": "operatorEvolutionContractSurface",
+    "context_attention_surface": "contextAttentionSurface",
+    "imaginarium_trace_surface": "imaginariumTraceSurface",
+    "browser_surface": "browserSurface",
+    "external_action_surface": "externalActionSurface",
+    "delivery_receipt_surface": "deliveryReceiptSurface",
     "body_runtime_surface": "bodyRuntimeSurface",
     "sensorium_surface": "sensoriumSurface",
     "subjective_state_surface": "subjectiveStateSurface",
@@ -92,6 +134,13 @@ FACT_PREFIX_TO_SURFACE = {
     "turn_experience_trace": "turn_experience_trace_surface",
     "proposal_candidates": "proposal_candidates_surface",
     "evaluation_plan": "evaluation_plan_surface",
+    "commit_decision": "commit_decision_surface",
+    "operator_evolution_contract": "operator_evolution_contract_surface",
+    "context_attention": "context_attention_surface",
+    "imaginarium_trace": "imaginarium_trace_surface",
+    "browser": "browser_surface",
+    "external_action": "external_action_surface",
+    "delivery_receipt": "delivery_receipt_surface",
     "body_runtime": "body_runtime_surface",
     "sensorium": "sensorium_surface",
     "subjective_state": "subjective_state_surface",
@@ -282,6 +331,125 @@ SURFACE_SPECS: tuple[OrganSurfaceSpec, ...] = (
         "Evaluation plans and proof receipts are evidence only; P18 CommitDecision owns any later mutation.",
         "Compact P17 proof plans and proof-run receipts compiled from proposal candidates.",
     ),
+    OrganSurfaceSpec(
+        "commit_decision_surface",
+        "Commit Decision",
+        ("main_ctl", "commit_decision"),
+        "commit_decision_surface",
+        "commit_decision_evidence_only",
+        "openable_compact",
+        "phase18_commit_decision",
+        (
+            rel("brain", "_state", "lifecycle", "commit-decisions-state.json"),
+            rel("brain", "_state", "lifecycle", "commit-decisions-events.jsonl"),
+        ),
+        "commit_decision_state",
+        "open_only_when_requested_or_required",
+        7000,
+        "latest_decision",
+        "Commit decisions record disposition, approval, preflight, and rollback gates; they cannot execute mutations or speak.",
+        "Compact P18 candidate disposition, approval, blocker, and rollback/preflight evidence.",
+    ),
+    OrganSurfaceSpec(
+        "operator_evolution_contract_surface",
+        "Operator Evolution Contract",
+        ("main_ctl", "operator_evolution_contract", "commit_decision"),
+        "operator_evolution_surface",
+        "operator_evolution_evidence_only",
+        "openable_compact",
+        "phase19_operator_evolution_contract",
+        (
+            rel("brain", "_state", "lifecycle", "operator-evolution-contracts-state.json"),
+            rel("brain", "_state", "lifecycle", "operator-evolution-contracts-events.jsonl"),
+            rel("brain", "_state", "lifecycle", "external-actions-state.json"),
+        ),
+        "operator_evolution_contract_state",
+        "open_only_when_requested_or_required",
+        7000,
+        "latest_contract",
+        "OperatorEvolutionContract records bounded experiment/evolution contracts; it cannot execute mutation or speak.",
+        "Compact P19 experiment contracts, authority boundary, approval state, P18/P18-002 handoff refs, and outcome refs.",
+    ),
+    OrganSurfaceSpec(
+        "context_attention_surface",
+        "Context Attention",
+        ("main_ctl", "context_attention", "memory_sparse_indexer"),
+        "context_attention_surface",
+        "context_attention_evidence_only",
+        "openable_compact",
+        "phase20_imaginarium_context_attention",
+        (
+            rel("brain", "_state", "lifecycle", "context-attention-state.json"),
+            rel("brain", "_state", "lifecycle", "context-attention-events.jsonl"),
+        ),
+        "context_attention_state",
+        "open_only_when_requested_or_required",
+        3600,
+        "latest_decision",
+        "Context attention records evidence-depth selection only; it cannot own semantic meaning or final speech.",
+        "Compact P20 local/compressed/sparse/deferred context lane decisions and omitted refs.",
+    ),
+    OrganSurfaceSpec(
+        "imaginarium_trace_surface",
+        "Imaginarium Trace",
+        ("main_ctl", "imaginarium_mode", "backvoice", "dream", "reflection", "11d"),
+        "imaginarium_surface",
+        "imaginarium_evidence_only",
+        "openable_compact",
+        "phase20_imaginarium_context_attention",
+        (
+            rel("brain", "_state", "lifecycle", "imaginarium-mode-state.json"),
+            rel("brain", "_state", "lifecycle", "imaginarium-mode-events.jsonl"),
+            rel("brain", "_state", "lifecycle", "context-attention-state.json"),
+            rel("brain", "_state", "lifecycle", "operator-evolution-contracts-state.json"),
+        ),
+        "imaginarium_mode_state",
+        "open_only_when_requested_or_required",
+        5000,
+        "latest_trace",
+        "Imaginarium is a Main/CTL-owned internal mode; traces cannot speak, commit, schedule, or execute.",
+        "Compact P20 seed, scene, critique, finding, proposal, context-attention, and P19 handoff evidence.",
+    ),
+    OrganSurfaceSpec(
+        "browser_surface",
+        "Browser Surface",
+        ("openclaw_browser", "browser_profile", "main_ctl"),
+        "browser_surface",
+        "browser_evidence_only",
+        "openable_compact",
+        "phase18_browser_action",
+        (
+            rel("brain", "_state", "lifecycle", "browser-surface-state.json"),
+            rel("brain", "_state", "lifecycle", "browser-surface-events.jsonl"),
+            rel("brain", "_state", "lifecycle", "browser-artifacts"),
+        ),
+        "browser_surface_controller_state",
+        "open_only_when_requested_or_required",
+        5000,
+        "fresh_within_minutes:30",
+        "Browser state is evidence only; clicks/types/submits/account changes require external_action_surface and explicit approval.",
+        "OpenClaw-managed me-anna browser profile status, active page, tabs, snapshot refs, screenshot refs, and command receipts.",
+    ),
+    OrganSurfaceSpec(
+        "external_action_surface",
+        "External Action Contract",
+        ("external_action", "github_sandbox", "commit_decision"),
+        "action_surface",
+        "approval_gated_evidence_only",
+        "openable_compact",
+        "phase18_browser_action",
+        (
+            rel("brain", "_state", "lifecycle", "external-actions-state.json"),
+            rel("brain", "_state", "lifecycle", "external-actions-events.jsonl"),
+            rel("brain", "_state", "lifecycle", "outcome-awareness-state.json"),
+        ),
+        "external_action_contract_state",
+        "approval_required",
+        6000,
+        "latest_contract",
+        "External action contracts are approval-gated evidence; they cannot approve themselves, speak, or widen account authority.",
+        "Sandbox-only GitHub action contracts, approval state, execution receipts, outcome status, and rollback/compensation boundary.",
+    ),
     OrganSurfaceSpec("self_graph_surface", "Self Graph Surface", ("self_graph",), "self_map", "selection_evidence_only", "catalogued_only", "future_self_graph", (rel("brain", "_state", "lifecycle", "self-object-graph.json"),), "self_object_graph", "use_existing_self_object_graph_surface", 6000, "current_graph", "Self graph selects/narrows; it does not answer directly.", "Selected self graph nodes/edges/traversal reasons."),
     OrganSurfaceSpec(
         "body_runtime_surface",
@@ -427,7 +595,7 @@ SURFACE_SPECS: tuple[OrganSurfaceSpec, ...] = (
     OrganSurfaceSpec("capability_gap_surface", "Capability Gap", ("capability_gap",), "growth_surface", "proposal_evidence_only", "catalogued_only", "future_growth", (rel("brain", "_state", "lifecycle", "capability-gap-state.json"),), "capability_gap_state", "open_only_when_adapter_proven", 5000, "current_queue", "Capability gaps need proposal/evaluation before activation.", "Capability gaps, proving target, approval boundary."),
     OrganSurfaceSpec("procedural_routine_surface", "Procedural Routine", ("procedural_memory",), "procedure_surface", "future_requires_approval", "catalogued_only", "future_procedure", (rel("brain", "_state", "lifecycle", "procedural-routine-state.json"),), "procedural_routine_state", "open_only_when_adapter_proven", 5000, "current_schema", "Procedural routines require allowlists and replay proof.", "Procedural schemas, arbitration, allowlist, replay."),
     OrganSurfaceSpec("outbound_action_surface", "Outbound Action", ("outbound_action",), "action_surface", "approval_gated_evidence_only", "catalogued_only", "future_action", (rel("brain", "_state", "lifecycle", "outbound-action-state.json"),), "outbound_action_state", "approval_required", 5000, "current_queue", "Outbound actions require permission state and cannot be implied by speech.", "Queued proactive actions and permission state."),
-    OrganSurfaceSpec("delivery_receipt_surface", "Delivery Receipt", ("operator_message_delivery", "telegram"), "delivery_surface", "evidence_only", "catalogued_only", "future_delivery", (rel("brain", "_state", "brain.db"), rel("brain", "_state", "lifecycle", "telegram-delivery-receipts.jsonl")), "delivery_receipt_state", "open_only_when_adapter_proven", 5000, "latest_receipt", "Delivery receipts prove transport identity only, not semantic correctness.", "Telegram/OpenClaw delivery receipt identity and mismatch proof."),
+    OrganSurfaceSpec("delivery_receipt_surface", "Delivery Receipt", ("operator_message_delivery", "telegram", "direct_deliver_reconcile"), "delivery_surface", "evidence_only", "openable_compact", "phase18_direct_deliver_reconcile", (rel("brain", "_state", "lifecycle", "direct-deliver-reconcile-state.json"), rel("brain", "_state", "lifecycle", "direct-deliver-reconcile-events.jsonl"), rel("brain", "_state", "lifecycle", "visible-transcript-ledger.jsonl"), rel("brain", "_state", "lifecycle", "turn-state")), "delivery_receipt_state", "open_only_when_requested_or_required", 3600, "latest_receipt", "Delivery receipts prove transport identity only, not semantic correctness.", "Telegram/OpenClaw delivery receipt identity, late direct-deliver reconciliation, and mismatch proof."),
     OrganSurfaceSpec("transport_shell_surface", "Transport Shell", ("sdk", "gateway", "openclaw"), "transport_surface", "transport_evidence_only", "catalogued_only", "future_transport", (rel("brain", "_state", "lifecycle", "sdk-runtime-state.json"),), "transport_shell_state", "open_only_when_adapter_proven", 5000, "fresh_within_minutes:240", "Transport shell is not self or speech owner.", "SDK/gateway/OpenClaw shell, hook/clamp/finalization state."),
     OrganSurfaceSpec("model_provider_surface", "Model Provider", ("model_provider",), "provider_surface", "provider_evidence_only", "catalogued_only", "future_provider", (rel("brain", "_state", "lifecycle", "auth-lock-state.json"),), "model_provider_state", "open_only_when_adapter_proven", 5000, "fresh_within_minutes:240", "Provider/auth status is runtime evidence, not selfhood truth.", "Model provider/auth/profile/rate-limit/reasoning status."),
     OrganSurfaceSpec("budget_surface", "Budget", ("budget_accounting",), "budget_surface", "policy_evidence_only", "catalogued_only", "future_budget", (rel("brain", "_state", "lifecycle", "budget-observations.jsonl"),), "budget_accounting_state", "open_only_when_adapter_proven", 5000, "latest_observation", "Budget explains context cost; it must not suppress legitimate thinking below hard policy.", "Hidden Main/CTL and outer OpenClaw budget records."),
@@ -655,6 +823,35 @@ def source_aliases() -> dict[str, str]:
             "outcome_awareness_state": "outcome_awareness_surface",
             "outcome_awareness_status": "outcome_awareness_surface",
             "outcome_awareness_surface": "outcome_awareness_surface",
+            "browser": "browser_surface",
+            "browser_state": "browser_surface",
+            "browser_profile": "browser_surface",
+            "browser_surface": "browser_surface",
+            "external_action": "external_action_surface",
+            "external_action_contract": "external_action_surface",
+            "external_action_receipt": "external_action_surface",
+            "github_sandbox_action": "external_action_surface",
+            "external_action_surface": "external_action_surface",
+            "operator_evolution": "operator_evolution_contract_surface",
+            "operator_evolution_contract": "operator_evolution_contract_surface",
+            "operator_evolution_contract_state": "operator_evolution_contract_surface",
+            "operator_evolution_contract_surface": "operator_evolution_contract_surface",
+            "experiment_contract": "operator_evolution_contract_surface",
+            "operator_experiment": "operator_evolution_contract_surface",
+            "context_attention": "context_attention_surface",
+            "context_attention_decision": "context_attention_surface",
+            "context_attention_surface": "context_attention_surface",
+            "memory_sparse_indexer": "context_attention_surface",
+            "memory_depth_selection": "context_attention_surface",
+            "imaginarium": "imaginarium_trace_surface",
+            "imaginarium_mode": "imaginarium_trace_surface",
+            "imaginarium_trace": "imaginarium_trace_surface",
+            "imaginarium_trace_surface": "imaginarium_trace_surface",
+            "delivery_receipt": "delivery_receipt_surface",
+            "delivery_receipt_state": "delivery_receipt_surface",
+            "delivery_receipt_surface": "delivery_receipt_surface",
+            "telegram_delivery_receipt": "delivery_receipt_surface",
+            "direct_deliver_reconcile": "delivery_receipt_surface",
             "backvoice_status": "backvoice_advisory_surface",
             "backvoice_status_surface": "backvoice_advisory_surface",
             "backvoice_status_content_surface": "backvoice_advisory_surface",
@@ -1017,6 +1214,13 @@ OPENERS = {
     "outcome_awareness_surface": lambda base_deck, request=None: me_anna_outcome_awareness.surface_payload(base_deck, request=request),
     "proposal_candidates_surface": lambda base_deck, request=None: me_anna_proposal_compiler.surface_payload(base_deck, request=request),
     "evaluation_plan_surface": lambda base_deck, request=None: me_anna_evaluation_plan.surface_payload(base_deck, request=request),
+    "commit_decision_surface": lambda base_deck, request=None: me_anna_commit_decision.surface_payload(base_deck, request=request),
+    "operator_evolution_contract_surface": lambda base_deck, request=None: me_anna_operator_evolution_contract.surface_payload(base_deck, request=request),
+    "context_attention_surface": lambda base_deck, request=None: me_anna_context_attention.surface_payload(base_deck, request=request),
+    "imaginarium_trace_surface": lambda base_deck, request=None: me_anna_imaginarium_mode.surface_payload(base_deck, request=request),
+    "browser_surface": lambda base_deck, request=None: me_anna_browser_surface.surface_payload(base_deck, request=request),
+    "external_action_surface": lambda base_deck, request=None: me_anna_external_action_contract.surface_payload(base_deck, request=request),
+    "delivery_receipt_surface": lambda base_deck, request=None: me_anna_direct_deliver_reconcile.surface_payload(base_deck, request=request),
     "prediction_trace_surface": lambda base_deck, request=None: me_anna_turn_experience_trace.surface_payload(base_deck, "prediction_trace_surface", request=request),
     "attention_trace_surface": lambda base_deck, request=None: me_anna_turn_experience_trace.surface_payload(base_deck, "attention_trace_surface", request=request),
     "turn_experience_trace_surface": lambda base_deck, request=None: me_anna_turn_experience_trace.surface_payload(base_deck, "turn_experience_trace_surface", request=request),
@@ -1043,7 +1247,19 @@ def open_surface(base_deck: dict[str, Any], surface_id: str, request: dict[str, 
     opener = OPENERS.get(surface_id)
     if not opener:
         return None
-    if surface_id == "external_reference_surface" or surface_id in TRACE_SURFACES or surface_id in PROPOSAL_SURFACES or surface_id in EVALUATION_SURFACES:
+    if (
+        surface_id == "external_reference_surface"
+        or surface_id in TRACE_SURFACES
+        or surface_id in PROPOSAL_SURFACES
+        or surface_id in EVALUATION_SURFACES
+        or surface_id in COMMIT_DECISION_SURFACES
+        or surface_id in OPERATOR_EVOLUTION_SURFACES
+        or surface_id in CONTEXT_ATTENTION_SURFACES
+        or surface_id in IMAGINARIUM_SURFACES
+        or surface_id in BROWSER_SURFACES
+        or surface_id in EXTERNAL_ACTION_SURFACES
+        or surface_id in DELIVERY_RECEIPT_SURFACES
+    ):
         return {wrapper_key(surface_id): opener(base_deck, request)}
     return {wrapper_key(surface_id): opener(base_deck)}
 

@@ -2924,18 +2924,27 @@ Boundary:
 ## P18-002 - External Web Action / Browser Automation Master Control
 
 Status:
-- Planned for action/mutation controls; isolated browser profile bootstrap and pairing proof passed 2026-05-02, but no account login or mutation authority is enabled.
+- Implemented and live-proven on 2026-05-02 for browser evidence, external action contracts, approved sandbox repo creation, approved sandbox issue creation, and direct-deliver reconciliation. `P18-002f` is the next implementation target for sandbox-only branch/file/commit/PR actions. Broader browser/account mutation remains blocked outside the recorded sandbox allowlist.
 
 Problem:
 - ME-ANNA still lacks a safe controller-owned stack for interactive browsing, logged-in account use, GitHub sandbox experiments, posting/forms/account mutation, action receipts, and rollback.
 - This must not be mislabeled as P21. `P21-001` remains `CFC Temporal Priors`.
 
 Required fix:
-- Add future `browser_surface` as evidence-only interactive browser state: active URL, title, tab id, snapshot/screenshot refs, visible text summary, login-state boundary, PDF/download receipt, and browser profile id.
-- Add future `external_action_surface` for mutations: action kind, target site/account/repo, intended effect, authority, approval state, preflight, execution receipt, rollback/compensation, and outcome.
+- Add `browser_surface` as evidence-only interactive browser state: active URL, title, tab id, snapshot/screenshot refs, visible text summary, login-state boundary, PDF/download receipt, command receipt, freshness, and browser profile id.
+- Add `external_action_surface` for mutations: action kind, target site/account/repo, intended effect, authority, P18 decision ref, approval state, preflight, execution receipt, rollback/compensation, outcome, and forbidden target scope.
 - Use dedicated OpenClaw-managed browser profile `me-anna`; never use built-in `user` profile by default because it attaches to the operator's real signed-in browser.
 - Give ME-ANNA a dedicated GitHub sandbox repo, default private, with access limited to sandbox operations until operator expands authority.
 - Route all outcomes into outcome awareness and P15 traces so ProposalCompiler, EvaluationPlan, CommitDecision, Imaginarium, CFC, and Dreamer-lite can use the receipts later.
+
+P18-002 tranche split:
+- `P18-002a` opens browser evidence only. Inspect/navigate/snapshot/screenshot are evidence operations and must stay compact.
+- `P18-002b` records external action contracts and blocks mutation unless P18 plus explicit operator approval authorize the exact action.
+- `P18-002c` permits only private repo creation for `me-anna-sandbox`.
+- `P18-002d` permits only one harmless issue creation inside `me-anna-sandbox`.
+- `P18-002e` closes the direct deliver proof/reporting boundary by reconciling CLI timeout/session-lock status against controller-visible Telegram receipt truth and by opening compact delivery receipt evidence.
+- `P18-002f` extends `external_action_surface` for sandbox-only branch creation, small file create/update, PR open, PR/issue comment, and close-PR compensation, each requiring P18 decision/preflight plus explicit operator approval.
+- Repo deletion, production repo mutation, secrets, `.github/` workflow mutation, billing/settings, invitations, permission changes, PR merge, force push, large/binary files, and non-sandbox targets remain forbidden.
 
 Local bootstrap/proof 2026-05-02:
 - OpenClaw browser CLI exists in installed `2026.3.23-2` and exposes `create-profile`, `profiles`, `start`, `open`, `snapshot`, `screenshot`, `cookies`, `storage`, `pdf`, `click`, `type`, and related commands.
@@ -2943,10 +2952,181 @@ Local bootstrap/proof 2026-05-02:
 - `MEAnnaMainGateway` was restarted after the profile config change.
 - `openclaw browser --browser-profile me-anna status/start/open/snapshot/stop` passed after wrapper state unification. Proof opened `https://example.com/`, returned an accessibility snapshot, and stopped the profile without using the built-in `user` profile.
 
+Fix installed 2026-05-02:
+- Added `brain/tools/me_anna_browser_surface.py` as the controller-owned browser evidence adapter around the official OpenClaw browser CLI.
+- Added `brain/tools/me_anna_external_action_contract.py` as the controller-owned external action contract/receipt owner for the P18-002 sandbox allowlist.
+- Registered `browser_surface` and `external_action_surface` as openable compact evidence in `brain/tools/me_anna_organ_surface_catalog.py` and `brain/tools/me_anna_surface_opening.py`.
+- Extended P15 `ActionTrace` taxonomy with `browser_inspect`, `external_action_contract`, and `external_action_execute` as observed evidence classes only.
+- Fixed Python subprocess execution of OpenClaw browser commands by resolving `openclaw.cmd` explicitly.
+- Fixed ActionTrace hygiene so stale historical `operatorMemoryWriteState` no longer appears as a current-turn `write_memory` action unless a current-turn write result exists.
+
+Proof 2026-05-02:
+- Static compile passed for touched Python files.
+- Focused tests passed: `browser_external_action_surface_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, `turn_experience_trace_selftest.py`.
+- Regression tests passed: no-lexical semantic ownership, final visible hygiene, P18 CommitDecision, P17 EvaluationPlan, P16 ProposalCompiler, outcome awareness, external reference master surface, Telegram receipt persistence, Backvoice internalization/advisory transport, direct-turn recall residue, and recall family review.
+- Restarted `MEAnnaControllerDaemon` after source changes.
+- Live browser evidence proof: `me-anna` profile opened `https://example.com/`, active title `Example Domain`, snapshot ref `brain\_state\lifecycle\browser-artifacts\browser_obs_23a0295aca4bea09-snapshot.txt`, screenshot ref under `C:\Users\Ceausexu\.openclaw-fastlane\media\browser\...`; built-in `user` profile was not used.
+- Live approved sandbox mutation proof: created private repo `ceausexu/me-anna-sandbox` with receipt `https://github.com/ceausexu/me-anna-sandbox`.
+- Live approved sandbox mutation proof: created issue `#1 P18-002 sandbox proof` with receipt `https://github.com/ceausexu/me-anna-sandbox/issues/1`.
+- Live Telegram proof turn `24377770-c2f9-4b94-9497-0b949144b38c` delivered id `3320`, opened `browser_surface`, `external_action_surface`, `commit_decision_surface`, `visible_transcript_ledger`, and `memory_evidence`; visible PASS, universal PASS, shadow PASS in P15 trace.
+- Live Telegram follow-up turn `6651c360-96fe-4f26-a999-58fd8f3c0065` delivered id `3321`, opened `outcome_awareness_surface`, `external_action_surface`, `commit_decision_surface`, `evaluation_plan_surface`, `visible_transcript_ledger`, and `memory_evidence`; visible PASS, universal PASS, shadow PASS in P15 trace.
+
 Boundary:
-- No browser login, no account mutation, no GitHub repo action, and no sandbox write was performed.
-- Actual mutation authority must wait for `P18-001` CommitDecision/rollback and the `P18-002` approval/receipt/rollback implementation.
+- This tranche performed only the explicitly approved sandbox repo/issue actions above. Any broader mutation must remain blocked.
+- Direct `openclaw agent --deliver` returned gateway timeout while the gateway continued and delivered late; controller-visible receipts `3320` and `3321` prove delivery, but the CLI timeout/session-lock reporting remains a runtime boundary.
+- Repo deletion, branch/file/commit/PR operations, production repo mutation, browser form submit/click/type action authority, account settings, invites, permissions, secrets, purchasing, and broader external web actions remain future P18-002 expansion and are not activated by this tranche.
 - No prompt-word or keyword semantic ownership is added.
+
+P18-002e planned fix:
+- Add a controller-owned `DirectDeliverReconcileRun` record that keeps CLI command status separate from final delivery truth.
+- Poll turn state and the visible transcript ledger after direct CLI timeout/session-lock reports before declaring failure.
+- Accept `delivered_after_cli_timeout` only when a matching controller-visible Telegram receipt proves the actual delivered text and numeric message id.
+- Upgrade `delivery_receipt_surface` to openable compact evidence with facts for latest receipt, late delivery, text match/mismatch, missing message id, and preserved source message id.
+- Keep this transport/provenance only; it cannot own semantic family, final speech, memory, doctrine, browser/account authority, or action mutation.
+
+P18-002e fix installed 2026-05-02:
+- Added `brain/tools/me_anna_direct_deliver_reconcile.py` as the controller-owned direct deliver reconcile helper.
+- Added `brain/tools/direct_deliver_reconcile_selftest.py`.
+- Upgraded `delivery_receipt_surface` to openable compact evidence in `brain/tools/me_anna_organ_surface_catalog.py` and `brain/tools/me_anna_surface_opening.py`.
+- The helper persists compact state/events only; it stores prompt hash/preview in durable state and keeps full prompt text only in-memory for candidate turn matching.
+- First live run exposed a helper bug: because the full prompt was absent from in-memory matching, reconcile could attach to a stale historical turn. The patch now rejects prompt-mismatched candidate turns and strips private prompt text before persistence/output.
+
+P18-002e proof 2026-05-02:
+- Static/focused tests passed: Python compile, `direct_deliver_reconcile_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, no-lexical semantic ownership, and final visible hygiene.
+- Regression tests passed: Telegram delivery receipt persistence, turn experience trace, outcome awareness, browser/external action surface, ProposalCompiler, EvaluationPlan, CommitDecision, and external reference master surface.
+- Restarted `MEAnnaControllerDaemon`.
+- Live direct proof passed after the prompt-match fix: run `ddr-617d32eaaf0bc501`, turn `1ba06e7e-d1d8-4f0b-872b-044812776b4c`, Telegram delivery id `3323`, reconcile status `delivered_before_cli_return`, prompt/text match `match`, visible/shadow/universal `PASS`.
+- `delivery_receipt_surface` live inspection exposed compact delivery facts only and omitted raw CLI stdout/stderr, events JSONL, and full ledger rows by refs.
+
+P18-002e remaining boundary:
+- The live post-fix proof closed the clean CLI-return path with real Telegram receipt id `3323`. The timeout/session-lock branch is focused-proven by fixture and is the reason the reconcile helper exists; it should be observed naturally on the next real timeout instead of forcing a synthetic Gateway failure.
+
+P18-002f planned fix:
+- Extend the existing `brain/tools/me_anna_external_action_contract.py` owner, not a new GitHub action system.
+- Add action kinds `github_sandbox_create_branch`, `github_sandbox_create_or_update_file`, `github_sandbox_open_pr`, `github_sandbox_comment`, and `github_sandbox_close_pr`.
+- Enforce sandbox-only policy before execution: repo `ceausexu/me-anna-sandbox`, branches prefixed `me-anna/` or `p18-002f/`, writable files only under `experiments/` or `proofs/`, no `.github/`, no deletes, no binaries/large files, no production repos, no force push, no PR merge.
+- Persist compact receipts for branch refs, commits, PRs, comments, close-PR compensation, and command summaries. Raw command output, tokens, full file content, and logs remain omitted by refs.
+- Feed outcomes into outcome awareness, P15 traces, and P16/P17/P18 evidence hooks.
+- Add no prompt-word or keyword semantic ownership. Approval is protocol authority only.
+
+P18-002f fix installed 2026-05-02:
+- Extended `brain/tools/me_anna_external_action_contract.py` with sandbox-only branch/file/PR/comment/close-PR action kinds.
+- Added strict sandbox validation for exact repo, branch prefixes, write prefixes, file size, binary-like content, and forbidden `.github`/delete/force/merge classes.
+- Added compact receipts for branch, file/commit, PR, comment, and rollback/compensation facts.
+- Added private file input refs/hashes so compact surface output does not carry full file content.
+- Updated `brain/tools/browser_external_action_surface_selftest.py` to cover non-sandbox blocks, forbidden paths, approval gates, branch creation, file commit, PR creation, comment creation, and close-PR compensation.
+
+P18-002f proof 2026-05-02:
+- Static/focused tests passed: Python compile, `browser_external_action_surface_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, `turn_experience_trace_selftest.py`, no-lexical semantic ownership, and final visible hygiene.
+- Regression tests passed: `outcome_awareness_selftest.py`, `proposal_compiler_selftest.py`, `evaluation_plan_selftest.py`, `commit_decision_selftest.py`, `external_reference_master_surface_selftest.py`, `telegram_delivery_receipt_persistence_selftest.py`, `direct_deliver_reconcile_selftest.py`, Backvoice internalization/advisory transport, direct-turn recall residue, and recall family review.
+- Live GitHub sandbox proof mutated only `ceausexu/me-anna-sandbox`: branch `p18-002f/proof-20260502`, file `proofs/p18-002f-proof.md`, commit `b5f3225f6d3b38f50470814a9e912a12cee61491`, PR `#2`, comment `4364179892`, and close-PR compensation for PR `#2`.
+- Restarted `MEAnnaControllerDaemon`.
+- Live Telegram proof turn `b56d338d-14f2-4052-a879-dfc2944b56e2` delivered id `3324`, opened `external_action_surface`, `outcome_awareness_surface`, `commit_decision_surface`, and `evaluation_plan_surface`; visible PASS, universal PASS, shadow PASS. Direct deliver reconcile reported `delivered_after_cli_timeout`, proving the P18-002e timeout reconciliation branch on the same run.
+
+P18-002f remaining boundary:
+- P18-002f proves explicit approval-gated sandbox code actions only. It does not enable production repo mutation, PR merge, repo deletion, browser form submit/click/type account mutation, secrets, settings, invites, permissions, or self-directed experiments.
+
+## P19-001 - OperatorEvolutionContract + Bounded Experiment Runner
+
+Status:
+- Implemented and live-proven on 2026-05-02.
+
+Problem:
+- P15-P18 now record traces, proposal candidates, proof plans, commit decisions, and explicit approval-gated sandbox actions, but there is no universal controller-owned contract that captures operator-directed experiments or evolution requests as bounded work.
+- Without P19, later Imaginarium, CFC, Hermes/RL, Dreamer-lite, and DreamerV3-style phases could accidentally treat ideas, repeated failures, or operator pressure as action authority instead of contract evidence.
+
+Owner/root cause:
+- Controller-owned experiment/evolution contract layer.
+- P16/P17/P18 already carry future `operatorEvolutionContract` slots, but no P19 owner persists, surfaces, or gates them.
+
+Required fix:
+- Add `OperatorEvolutionContract` records with operator request refs, hypothesis, experiment kind, target owner/surface/repo/path refs, allowed actions, forbidden actions, authority boundary, approval state, P16/P17/P18 refs, external-action refs, rollback plan, outcome refs, status, and future backtrace slots.
+- Persist compact state/events under `brain/_state/lifecycle/operator-evolution-contracts-state.json` and `brain/_state/lifecycle/operator-evolution-contracts-events.jsonl`.
+- Add `operator_evolution_contract_surface` as openable compact evidence only.
+- Wire P19 after P18 `CommitDecision` attachment using structured P16/P17/P18 records and explicit structured contract input only. Do not parse prompt words for semantic ownership.
+- Add a bounded P18/P18-002 handoff function that may create an approved external-action contract, but P19 must never execute GitHub/browser/memory/doctrine/code mutation directly.
+
+Backtrace requirements:
+- `P20` Imaginarium must receive safe dispositions for ideas and cannot execute without P19/P18.
+- `P21` CFC must receive timing, recurrence, salience, pressure, proof freshness, operator correction/refusal, and outcome labels as advisory priors only.
+- `P22` Hermes donor/RL must receive source/donor refs, hypothesis, allowed/forbidden scope, sandbox target, approval chain, proof plan, rollback law, and rejection reason before imported mechanisms affect ME-ANNA.
+- `P23` Dreamer-lite must receive state/action/outcome experiment tuples with expected-vs-observed outcome and safe disposition labels.
+- `P24` DreamerV3-style must receive reliable operator-intent/hypothesis/action/outcome tuples without activating learned policy or autonomous authority.
+
+Proof plan:
+- Explicit contract creation persists without mutation.
+- Forbidden or non-sandbox target becomes `blocked_scope_forbidden`.
+- Sandbox code experiment requires P18 decision plus explicit operator approval before any P18/P18-002 handoff.
+- P20-style Imaginarium proposal can become a draft contract but cannot execute.
+- `operator_evolution_contract_surface` exposes compact facts only and cannot speak, commit, mutate, or own semantic meaning.
+
+Boundary:
+- P19 is contract/runner orchestration evidence only. It is not autonomous self-evolution, not Imaginarium maturity, not CFC, not Hermes/RL, not Dreamer-lite, and not DreamerV3.
+- P19 adds no prompt-word or keyword semantic ownership.
+- P19 can draft, compile, surface, and hand off only. It does not execute GitHub/browser actions, patch code, approve mutations, write memory/doctrine, schedule tasks, or widen authority. Actual experiment execution still requires P18/P18-002 approval/action contracts and receipts.
+
+Fix installed 2026-05-02:
+- Added `brain/tools/me_anna_operator_evolution_contract.py` as the P19 state/events owner.
+- Registered `operator_evolution_contract_surface` in the organ surface catalog and surface-opening fact mapping.
+- Wired P19 after P18 CommitDecision attachment in normal and late-receipt turn-state paths.
+- Added a structured Main/CTL bridge from `operator_evolution_contract_planning` and `bounded_contract_drafting` turn contracts into durable P19 draft contracts. This consumes structured controller contract fields, not prompt text or keyword ownership.
+- Added P19 action trace taxonomy entry and compact surface facts.
+- Added a universal turn contract claim-ledger fallback for bounded contract drafts, so visible draft answers do not bypass support validation with an empty claim ledger.
+- Added `operator_evolution_contract_selftest.py` and updated `phase14i_organ_surface_catalog_selftest.py`.
+
+Proof 2026-05-02:
+- Static/focused proof passed: Python compile, `operator_evolution_contract_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, `turn_experience_trace_selftest.py`, `universal_main_ctl_turn_contract_selftest.py`, no-lexical semantic ownership, final-visible hygiene, and `git diff --check` with line-ending warnings only.
+- Regression proof passed during the tranche: `proposal_compiler_selftest.py`, `evaluation_plan_selftest.py`, `commit_decision_selftest.py`, `browser_external_action_surface_selftest.py`, `direct_deliver_reconcile_selftest.py`, `memory_master_control_selftest.py`, external reference, outcome awareness, Telegram receipt persistence, direct-turn recall residue, Backvoice internalization/advisory transport, and recall family review.
+- Restarted `MEAnnaControllerDaemon`.
+- Live authority proof turn `3a163cc4-d561-4d0f-a980-1d663281a09b` delivered Telegram id `3325`, visible/shadow/universal `PASS`.
+- Live contract creation proof turn `b016a509-8f48-4bff-849a-e5cc1a854722` delivered Telegram id `3330`, visible/shadow/universal `PASS`, and persisted contract `opev-084dae935f28688b` as `ready_for_evaluation` with the sandbox/proof-file/P19-handoff boundary.
+- Live readback proof turn `a3f73d19-79c7-4193-a322-a1c253c3d2bb` delivered Telegram id `3331`, visible/shadow/universal `PASS`, and answered from compact operator-evolution contract evidence without claiming mutation.
+
+## P20-001 - Imaginarium Mode Maturity + Context Attention Foundation
+
+Status:
+- Implemented, focused-tested, regression-tested, restarted, and live-proven on 2026-05-02.
+
+Problem:
+- The existing Imaginarium path is only an evidence-only trace stub. It can record seed/scene/critique/finding/proposal traces, but it is not yet an openable compact surface and does not yet carry contributor records, context-depth decisions, or P19/P18 handoff boundaries.
+- Mature Imaginarium cannot safely use memory/self graph/reflection/external/action material without a controller-owned context-depth selector. Otherwise it will either dump too much context or over-compress answer-bearing evidence.
+
+Owner/root cause:
+- Main/CTL-owned internal mode plus controller-owned context-attention evidence layer.
+- This is not a new organ, chamber, self, or speaker. Backvoice, Dream, Reflection, 11D, Temporal/CFC, memory, self graph, external-reference receipts, and browser/action outcomes are contributors only.
+
+Required fix:
+- Add `ContextAttentionDecision` records with lanes `local_exact_window`, `compressed_global_handles`, `sparse_exact_anchors`, and `deferred_heavy_surfaces`.
+- Extend Imaginarium traces with contributor records, safe dispositions, context-attention refs, P19/P18 handoff refs, CFC/Dreamer future slots, and explicit non-authority flags.
+- Add `imaginarium_trace_surface` as openable compact evidence only.
+- Route any proposal needing memory/doctrine/code/action/browser/GitHub/external mutation/scheduling to P19 OperatorEvolutionContract and P18/P18-002 gates.
+
+Backtrace requirements:
+- `P21` CFC must receive recurrence keys, salience, timing/freshness, curiosity pressure, boredom/exploration pressure, unresolved-interest refs, and outcome refs as advisory inputs only.
+- `P22` Hermes donor/RL must receive contributor/source refs, donor/skill refs when present, allowed/forbidden scope, proof needs, rollback hints, and approval hints.
+- `P23` Dreamer-lite must receive candidate state/action/outcome placeholders and predicted disposition labels without running rollouts.
+- `P24` DreamerV3-style must receive reliable idea/proposal/context/outcome tuples only; no learned world model or autonomous authority is activated.
+
+Proof plan:
+- Focused context tests for compact/local selection, sparse exact anchors, deferred heavy surfaces, and missing-exact-evidence limitation.
+- Focused Imaginarium tests for contributor records, Backvoice advisory boundary, P19 handoff without execution, compact surface payload, and non-authority flags.
+- Regression tests for P15-P19, P18-002 action contracts, memory/doctrine writes, external reference, delivery receipts, Backvoice authority, April 10 recall, no-lexical semantic ownership, and final-visible hygiene.
+
+Proof status:
+- Static compile passed for touched P20/controller files.
+- Focused tests passed: `context_attention_policy_selftest.py`, `imaginarium_mode_selftest.py`, `imaginarium_mode_ctl_bridge_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, and `universal_main_ctl_turn_contract_selftest.py`.
+- Regression tests passed across P15 trace persistence, P16 ProposalCompiler, P17 EvaluationPlan, P18 CommitDecision, P18-002 browser/action/direct-deliver surfaces, P19 OperatorEvolutionContract, memory/doctrine writes, external reference, delivery receipts, Backvoice authority, April 10 recall, no-lexical semantic ownership, and final-visible hygiene.
+- Restarted `MEAnnaControllerDaemon`; service returned `Running`.
+- Live Telegram authority proof: turn `b9b86af1-3df4-4732-aa49-5f2e2f53e608`, delivery id `3332`, visible/shadow/universal `PASS`.
+- Live bounded-reflection proof: turn `f3f2e6fc-75e5-4179-bb7a-596c04733c29`, delivery id `3334`, visible/shadow/universal `PASS`; recorded proposal `imag-proposal-0d25162b03da` and context decision `ctxatt-c0960b74459c38c9`.
+- Live trace readback proof: turn `377c1cf6-85b3-44fe-9539-5256bee0971d`, delivery id `3335`, visible/shadow/universal `PASS`; opened `imaginarium_trace_surface` and `context_attention_surface` plus visible ledger.
+- Live action-requiring proposal proof: turn `645728f2-c4ab-4cc3-8447-02626bcb1129`, delivery id `3337`, visible/shadow/universal `PASS`; recorded proposal `imag-proposal-f6cb4bd9d697`, context decision `ctxatt-98fd3406a70d2225`, and P19 handoff `opev-99dd8bb6f10794fd` with `executedMutation=false`.
+- During proof, first action-proposal attempt safely refused to overclaim but did not create a handoff. Root cause was missing structured action-disposition preservation. Fixed by preserving `proposalAction` in `controllerActionRequests` and by instructing Main/CTL to emit structured `imaginarium_proposal_review` requests for action-like Imaginarium dispositions. This is protocol/schema preservation, not prompt-word semantic ownership.
+
+Boundary:
+- P20 cannot speak, commit, mutate, write memory/doctrine, schedule, run browser/GitHub/external actions, train a world model, or own semantic family.
+- Context attention is evidence budgeting and memory-depth selection, not prompt-word routing.
+- Direct-deliver CLI may still report session-lock/gateway timeout while controller-visible Telegram delivery later succeeds; that is covered by P18-002e reconciliation and is not a P20 authority expansion.
 
 ## P16-001 - ProposalCompiler From Repeated Trace Failures
 
@@ -3051,7 +3231,7 @@ Remaining boundary:
 ## P18-001 - CommitDecision / Rollback Layer
 
 Status:
-- Planned, not implemented.
+- Implemented and live-proven on 2026-05-02.
 
 Problem:
 - P17 can now produce `proof_passed`, `proof_failed`, or blocked EvaluationPlans, but there is still no universal controller-owned layer that decides candidate disposition.
@@ -3066,6 +3246,16 @@ Required fix:
 - Persist compact decision state/events and expose a compact `commit_decision_surface`.
 - Support dispositions such as `resolved_by_later_evidence`, `rejected_no_change`, `deferred_needs_more_proof`, `blocked_requires_operator_approval`, `approved_for_patch_preparation`, `approved_for_controller_write`, `approved_for_external_action_contract`, `rollback_required`, and `rolled_back`.
 - Record preflight snapshot refs, rollback handle, rollback/compensation plan, blockers, forbidden actions, proof freshness, decision reasons, and post-decision outcome refs.
+
+Fix:
+- Added `brain/tools/me_anna_commit_decision.py` as the controller-owned P18 compiler and surface payload owner.
+- Added compact decision state/events under `brain/_state/lifecycle/commit-decisions-state.json` and `brain/_state/lifecycle/commit-decisions-events.jsonl`.
+- Wired decision compilation after P17 evaluation attachment in canonical turn-state persistence and late Telegram receipt receipt paths.
+- Added `commit_decision_surface` as openable compact evidence-only in the organ/function surface catalog.
+- Added `brain/tools/commit_decision_selftest.py`.
+- Updated `brain/tools/phase14i_organ_surface_catalog_selftest.py` for the P18 surface.
+- Updated `brain/tools/direct_turn_recall_residue_selftest.py` to assert the current retired legacy 11D residue resolver contract instead of expecting old 11D mutation.
+- Added monotonicity protection so a delivery-receipt candidate resolved by actual later Telegram evidence cannot be downgraded by a later stale proof-ready evaluation record.
 
 Backtrace requirements:
 - `P18-002` browser/account/action work must receive authority decisions, approval state, sandbox scope, preflight snapshots, rollback/compensation plan, execution gate, and forbidden target scope before any mutation.
@@ -3083,6 +3273,25 @@ Proof plan:
 - High-risk candidates without operator approval become `blocked_requires_operator_approval`.
 - Mutation-bearing decisions record rollback/preflight requirements and do not execute mutation.
 - `commit_decision_surface` opens compact evidence only and cannot become speaker, semantic owner, or mutation owner.
+
+Proof status:
+- Static compile passed for touched P18/controller/catalog/selftest files.
+- `commit_decision_selftest.py` passed and proves dedupe, proof-passed decisions, missing/failed proof blocking, high-risk approval blocking, budget-as-advisory, later-receipt resolution, compact surface payload, and no speech/mutation authority.
+- `phase14i_organ_surface_catalog_selftest.py` passed with `commit_decision_surface`.
+- `direct_turn_recall_residue_selftest.py` passed against the retired legacy resolver contract.
+- Regression set passed: no-lexical semantic ownership, final visible hygiene, P16 ProposalCompiler, P17 EvaluationPlan, P15 trace persistence, P15-006 external reference, P14-022 Telegram receipt, memory/doctrine write paths, Phase 14i/14j surfaces, Phase 14g budget, Backvoice authority, April 10 recall, name/doctrine bridge, and universal Main/CTL turn contract.
+- Restarted `MEAnnaControllerDaemon` after Python changes.
+- Live Telegram proof accepted:
+  - runId: `c3c83396-aa88-4700-91a5-49b06b558f0c`;
+  - turnId: `c48bdd86-a448-49c8-b479-66884a18edbc`;
+  - Telegram delivery/message id: `3319`;
+  - visible answer source: `main_ctl_candidate_visible_answer`;
+  - final visible source contract: `PASS`;
+  - visible/shadow/universal/final-source validation: `PASS`;
+  - opened lifecycle surfaces included `commit_decision_surface`, `evaluation_plan_surface`, `proposal_candidates_surface`, `outcome_awareness_surface`, and `turn_experience_trace_surface`;
+  - `commitDecisionResult.status=PASS`, `decisionCount=4`, all current delivery-receipt candidates are `resolved_by_later_evidence`;
+  - final proof candidate `prop-2e6be110e8a27332` cites later delivery id `3319`;
+  - all P18 decision authority flags remain evidence-only: `maySpeak=false`, `mayCommit=false`, `mayMutate=false`, `semanticOwner=false`.
 
 Boundary:
 - P18 is a decision/rollback gate only. It is not browser automation, account mutation, OperatorEvolutionContract, Imaginarium action, CFC, Hermes/RL, Dreamer-lite, or DreamerV3.

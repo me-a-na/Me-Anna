@@ -205,6 +205,11 @@ SURFACE_BUNDLES: dict[str, list[str]] = {
         "sensorium_surface",
         "mission_arbitration_surface",
     ],
+    "imaginarium_context_bundle": [
+        "imaginarium_trace_surface",
+        "context_attention_surface",
+        "operator_evolution_contract_surface",
+    ],
 }
 
 IDENTITY_SPINE_FAMILIES = {
@@ -654,6 +659,50 @@ def build_external_reference_open_request(evidence_plan: dict[str, Any], *, base
     }
 
 
+def build_browser_open_request(evidence_plan: dict[str, Any], *, base_deck: dict[str, Any] | None = None) -> dict[str, Any]:
+    base = base_deck if isinstance(base_deck, dict) else {}
+    plan = evidence_plan if isinstance(evidence_plan, dict) else {}
+    raw_request = plan.get("surfaceOpenRequest") if isinstance(plan.get("surfaceOpenRequest"), dict) else {}
+    browser_request = raw_request.get("browserOpenRequest") if isinstance(raw_request.get("browserOpenRequest"), dict) else {}
+    if not browser_request:
+        browser_request = plan.get("browserOpenRequest") if isinstance(plan.get("browserOpenRequest"), dict) else {}
+    explicit_url = first_http_url_from_value(browser_request.get("url")) or first_http_url_from_value(base.get("prompt"))
+    operation = coerce_text(browser_request.get("operation")) or ("inspect_url" if explicit_url else "status")
+    include_snapshot = bool(browser_request.get("includeSnapshot")) or bool(explicit_url)
+    return {
+        "kind": "browser_open_request_v1",
+        "turnId": coerce_text(base.get("turnId")),
+        "sessionKey": coerce_text(base.get("sessionKey") or base.get("threadId")),
+        "profile": coerce_text(browser_request.get("profile")) or "me-anna",
+        "operation": operation,
+        "url": explicit_url,
+        "includeSnapshot": include_snapshot,
+        "includeScreenshot": bool(browser_request.get("includeScreenshot")),
+        "execute": browser_request.get("execute") is not False,
+        "sourceRef": coerce_text(browser_request.get("sourceRef")) or coerce_text(base.get("turnId")) or coerce_text(plan.get("requestId")),
+        "timeoutSeconds": max(5, min(180, coerce_int(browser_request.get("timeoutSeconds"), 60))),
+        "source": "main_ctl_surface_open_request",
+    }
+
+
+def build_external_action_open_request(evidence_plan: dict[str, Any], *, base_deck: dict[str, Any] | None = None) -> dict[str, Any]:
+    base = base_deck if isinstance(base_deck, dict) else {}
+    plan = evidence_plan if isinstance(evidence_plan, dict) else {}
+    raw_request = plan.get("surfaceOpenRequest") if isinstance(plan.get("surfaceOpenRequest"), dict) else {}
+    action_request = raw_request.get("externalActionOpenRequest") if isinstance(raw_request.get("externalActionOpenRequest"), dict) else {}
+    if not action_request:
+        action_request = plan.get("externalActionOpenRequest") if isinstance(plan.get("externalActionOpenRequest"), dict) else {}
+    return {
+        "kind": "external_action_open_request_v1",
+        "turnId": coerce_text(base.get("turnId")),
+        "sessionKey": coerce_text(base.get("sessionKey") or base.get("threadId")),
+        "actionId": coerce_text(action_request.get("actionId")),
+        "execute": False,
+        "sourceRef": coerce_text(action_request.get("sourceRef")) or coerce_text(base.get("turnId")) or coerce_text(plan.get("requestId")),
+        "source": "main_ctl_surface_open_request",
+    }
+
+
 def build_surface_open_request(evidence_plan: dict[str, Any], *, base_deck: dict[str, Any] | None = None) -> dict[str, Any]:
     ids = surface_ids_from_evidence_plan(evidence_plan)
     if authority_boundary_surface_required(evidence_plan):
@@ -689,6 +738,10 @@ def build_surface_open_request(evidence_plan: dict[str, Any], *, base_deck: dict
     }
     if "external_reference_surface" in valid:
         request["externalReferenceOpenRequest"] = build_external_reference_open_request(evidence_plan, base_deck=base_deck)
+    if "browser_surface" in valid:
+        request["browserOpenRequest"] = build_browser_open_request(evidence_plan, base_deck=base_deck)
+    if "external_action_surface" in valid:
+        request["externalActionOpenRequest"] = build_external_action_open_request(evidence_plan, base_deck=base_deck)
     return request
 
 
@@ -905,6 +958,18 @@ def required_surface_ids_for_decision(decision: dict[str, Any]) -> set[str]:
         required.add("visible_transcript_ledger")
     if coerce_text(item.get("requiredSurfaceClass")) in {"external_reference_surface", "external_reference", "external_verification"}:
         required.add("external_reference_surface")
+    if coerce_text(item.get("requiredSurfaceClass")) in {"browser_surface", "browser", "browser_state", "browser_evidence"}:
+        required.add("browser_surface")
+    if coerce_text(item.get("requiredSurfaceClass")) in {"external_action_surface", "external_action", "action_receipt", "external_action_receipt"}:
+        required.add("external_action_surface")
+    if coerce_text(item.get("requiredSurfaceClass")) in {"operator_evolution_contract_surface", "operator_evolution", "operator_evolution_contract", "experiment_contract", "operator_experiment"}:
+        required.add("operator_evolution_contract_surface")
+    if coerce_text(item.get("requiredSurfaceClass")) in {"context_attention_surface", "context_attention", "context_attention_decision", "memory_sparse_indexer", "memory_depth_selection"}:
+        required.add("context_attention_surface")
+    if coerce_text(item.get("requiredSurfaceClass")) in {"imaginarium_trace_surface", "imaginarium", "imaginarium_mode", "imaginarium_trace"}:
+        required.add("imaginarium_trace_surface")
+    if coerce_text(item.get("requiredSurfaceClass")) in {"delivery_receipt_surface", "delivery_receipt", "telegram_delivery_receipt", "direct_deliver_reconcile"}:
+        required.add("delivery_receipt_surface")
     if coerce_text(item.get("requiredSurfaceClass")) in {"canonical_identity_spine_surface", "canonical_identity_spine", "canonical_name", "identity_spine"}:
         required.add("canonical_identity_spine_surface")
     for ref in refs:

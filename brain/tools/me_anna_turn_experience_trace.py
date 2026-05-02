@@ -31,6 +31,12 @@ ALLOWED_ACTION_TAXONOMY = (
     "clarify",
     "open_surface",
     "search_fetch",
+    "browser_inspect",
+    "external_action_contract",
+    "external_action_execute",
+    "operator_evolution_contract",
+    "context_attention",
+    "imaginarium_trace",
     "write_memory",
     "write_doctrine",
     "schedule",
@@ -431,11 +437,33 @@ def classify_failure_owner(failure_classes: list[str]) -> tuple[str, float]:
 def build_action_trace(bundle: dict[str, Any], shadow: dict[str, Any], refs: dict[str, Any]) -> dict[str, Any]:
     actions: list[dict[str, Any]] = []
     opened = refs.get("openedSurfaceIds", [])
+    current_turn_id = coerce_text(bundle.get("turnId"))
     if opened:
         actions.append({"action": "open_surface", "refs": opened, "status": "observed"})
     if "external_reference_surface" in opened or as_dict(bundle.get("externalReferenceResult")):
         actions.append({"action": "search_fetch", "refs": ["external_reference_surface"], "status": "observed_read_only"})
-    if as_dict(bundle.get("operatorMemoryWriteResult")) or as_dict(bundle.get("operatorMemoryWriteState")):
+    if "browser_surface" in opened or as_dict(bundle.get("browserSurface")):
+        actions.append({"action": "browser_inspect", "refs": ["browser_surface"], "status": "observed_evidence_only"})
+    if "external_action_surface" in opened or as_dict(bundle.get("externalActionSurface")):
+        actions.append({"action": "external_action_contract", "refs": ["external_action_surface"], "status": "observed_approval_gated"})
+    if "operator_evolution_contract_surface" in opened or as_dict(bundle.get("operatorEvolutionContractResult")) or as_dict(bundle.get("operatorEvolutionContractSurface")):
+        actions.append({"action": "operator_evolution_contract", "refs": ["operator_evolution_contract_surface"], "status": "observed_inert_contract"})
+    if "context_attention_surface" in opened or as_dict(bundle.get("contextAttentionSurface")) or as_dict(bundle.get("contextAttentionDecision")):
+        actions.append({"action": "context_attention", "refs": ["context_attention_surface"], "status": "observed_evidence_only"})
+    if "imaginarium_trace_surface" in opened or as_dict(bundle.get("imaginariumTraceSurface")) or as_dict(bundle.get("imaginariumModeState")):
+        actions.append({"action": "imaginarium_trace", "refs": ["imaginarium_trace_surface"], "status": "observed_evidence_only"})
+    outcome_awareness = as_dict(bundle.get("outcomeAwarenessSurface"))
+    if "external_action_execution" in json.dumps(outcome_awareness, ensure_ascii=True, sort_keys=True):
+        actions.append({"action": "external_action_execute", "refs": ["outcome_awareness_surface", "external_action_surface"], "status": "observed_receipt"})
+    memory_state = as_dict(bundle.get("operatorMemoryWriteState"))
+    current_memory_writes = [
+        item
+        for item in as_list(memory_state.get("writes"))
+        if isinstance(item, dict)
+        and coerce_text(item.get("sourceTurnId")) == current_turn_id
+        and coerce_text(item.get("status")) in {"committed", "stored", "written"}
+    ]
+    if as_dict(bundle.get("operatorMemoryWriteResult")) or current_memory_writes:
         actions.append({"action": "write_memory", "refs": ["operatorMemoryWriteResult"], "status": "observed"})
     if as_dict(bundle.get("operatorDoctrineWriteResult")):
         actions.append({"action": "write_doctrine", "refs": ["operatorDoctrineWriteResult"], "status": "observed"})
@@ -562,7 +590,9 @@ def build_proposal_hooks(
 
 
 def build_imaginarium_refs(bundle: dict[str, Any]) -> dict[str, Any]:
-    state = as_dict(bundle.get("imaginariumModeState") or bundle.get("imaginariumTrace"))
+    state = as_dict(bundle.get("imaginariumModeState") or bundle.get("imaginariumTrace") or bundle.get("imaginariumTraceSurface"))
+    latest_proposal = as_dict(state.get("latestProposal"))
+    latest_context = as_dict(state.get("latestContextAttentionDecision"))
     refs = dedupe_strings(
         as_list(state.get("seedRefs"))
         + as_list(state.get("sceneRefs"))
@@ -570,12 +600,16 @@ def build_imaginarium_refs(bundle: dict[str, Any]) -> dict[str, Any]:
         + as_list(state.get("findingRefs"))
         + as_list(state.get("proposalRefs"))
         + as_list(state.get("latestTraceIds"))
+        + [latest_proposal.get("traceId"), latest_context.get("decisionId")]
     )
     return {
         "kind": "ImaginariumRefs",
         "present": bool(refs),
         "refs": refs,
         "status": "not_opened_in_turn" if not refs else "refs_observed",
+        "contextAttentionDecisionId": latest_context.get("decisionId"),
+        "proposalAction": latest_proposal.get("proposalAction"),
+        "requiresP19Contract": latest_proposal.get("requiresP19Contract"),
         "activatesImaginarium": False,
     }
 
