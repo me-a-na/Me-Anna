@@ -84,6 +84,7 @@ def main() -> int:
 
     main_auth = root / "main-auth-profiles.json"
     backvoice_auth = root / "backvoice-auth-profiles.json"
+    backvoice_default_auth = root / "backvoice-default-auth-profiles.json"
     backvoice_runtime_auth = root / "backvoice-runtime-auth-profiles.json"
 
     write_json(
@@ -114,6 +115,15 @@ def main() -> int:
             "backvoice-account-romeo",
         ),
     )
+    write_json(
+        backvoice_default_auth,
+        auth_payload(
+            "openai-codex:default",
+            "backvoice-account-default",
+            "openai-codex:profile-romeogmail",
+            "backvoice-account-romeo",
+        ),
+    )
 
     locked = me_anna_ctl.write_auth_profile_lock_state(
         workspace,
@@ -126,6 +136,7 @@ def main() -> int:
             "backvoiceDesiredAccountFingerprint": "account:backvoice-account-romeo|email:openai-codex_profile-romeogmail@example.test",
             "mainSourceAuthPath": str(main_auth),
             "backvoiceSourceAuthPath": str(backvoice_auth),
+            "backvoiceDefaultAuthPath": str(backvoice_default_auth),
             "backvoiceRuntimeAuthPath": str(backvoice_runtime_auth),
         },
     )
@@ -134,6 +145,7 @@ def main() -> int:
     runtime = me_anna_ctl.default_runtime_state()
     main_before_inspect = main_auth.read_text(encoding="utf-8")
     backvoice_before_inspect = backvoice_auth.read_text(encoding="utf-8")
+    backvoice_default_before_inspect = backvoice_default_auth.read_text(encoding="utf-8")
     backvoice_runtime_before_inspect = backvoice_runtime_auth.read_text(encoding="utf-8")
     runtime, inspected_state, inspect_result = me_anna_ctl.inspect_auth_profile_lock(
         workspace,
@@ -148,6 +160,10 @@ def main() -> int:
     )
     assert_true(main_auth.read_text(encoding="utf-8") == main_before_inspect, "inspect must not rewrite main auth")
     assert_true(backvoice_auth.read_text(encoding="utf-8") == backvoice_before_inspect, "inspect must not rewrite backvoice auth")
+    assert_true(
+        backvoice_default_auth.read_text(encoding="utf-8") == backvoice_default_before_inspect,
+        "inspect must not rewrite backvoice default auth",
+    )
     assert_true(
         backvoice_runtime_auth.read_text(encoding="utf-8") == backvoice_runtime_before_inspect,
         "inspect must not rewrite backvoice runtime auth",
@@ -166,6 +182,7 @@ def main() -> int:
     assert_true(str(result.get("status")) == "PASS", "explicit auth apply should repair selection drift")
     assert_true("main_selection" in list(result.get("changes") or []), "main selection should be repaired")
     assert_true("backvoice_selection" in list(result.get("changes") or []), "backvoice selection should be repaired")
+    assert_true("backvoice_default_selection" in list(result.get("changes") or []), "backvoice default selection should be repaired")
     assert_true("backvoice_runtime_selection" in list(result.get("changes") or []), "backvoice runtime selection should be repaired")
 
     main_after = read_json(main_auth)
@@ -276,6 +293,7 @@ def main() -> int:
     )
     runtime = me_anna_ctl.default_runtime_state()
     legacy_backvoice_auth = root / "legacy-backvoice-auth-profiles.json"
+    default_backvoice_auth = root / "default-backvoice-auth-profiles.json"
     canonical_backvoice_auth = root / "canonical-backvoice-auth-profiles.json"
     write_json(
         legacy_backvoice_auth,
@@ -293,7 +311,10 @@ def main() -> int:
         "backvoice-account-romeo",
     )
     expired_backvoice_payload["profiles"]["openai-codex:profile-romeogmail"]["expires"] = 1
+    expired_backvoice_payload["order"]["openai-codex"] = ["openai-codex:profile-romeogmail", "openai-codex:default"]
+    expired_backvoice_payload["lastGood"]["openai-codex"] = "openai-codex:profile-romeogmail"
     write_json(canonical_backvoice_auth, expired_backvoice_payload)
+    write_json(default_backvoice_auth, expired_backvoice_payload)
     lock_with_legacy = me_anna_ctl.write_auth_profile_lock_state(
         workspace,
         {
@@ -302,12 +323,19 @@ def main() -> int:
             "backvoiceDesiredAccountFingerprint": "account:backvoice-account-romeo|email:openai-codex_profile-romeogmail@example.test",
             "backvoiceSourceAuthPath": str(canonical_backvoice_auth),
             "backvoiceLegacyAuthPath": str(legacy_backvoice_auth),
+            "backvoiceDefaultAuthPath": str(default_backvoice_auth),
             "backvoiceRuntimeAuthPath": str(canonical_backvoice_auth),
         },
     )
     assert_true(
         str(lock_with_legacy.get("backvoiceSourceAuthPath")) == str(canonical_backvoice_auth),
         "canonical backvoice source path should remain the runtime auth path",
+    )
+    pre_import_review = me_anna_ctl.cmd_auth_lock_review(type("Args", (), {"workspace": str(workspace)})())
+    assert_true(str(pre_import_review.get("status")) == "FAIL", "auth-lock-review must fail when the selected backvoice profile is expired")
+    assert_true(
+        any("backvoice" in str(item) and "expired" in str(item) for item in list(pre_import_review.get("driftLines") or [])),
+        "auth-lock-review must surface expired backvoice auth as drift",
     )
     _, imported_state, imported_result = me_anna_ctl.reconcile_auth_profile_lock(
         workspace,
@@ -334,7 +362,7 @@ def main() -> int:
         "lock state should stay collapsed to the canonical backvoice sink after import",
     )
 
-    print("PASS")
+    print("PASS auth_profile_lock_selftest")
     return 0
 
 

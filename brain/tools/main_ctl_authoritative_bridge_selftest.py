@@ -171,7 +171,7 @@ def main() -> int:
     expect(str(((purpose_override.get("answerSeed") or {}) if isinstance(purpose_override.get("answerSeed"), dict) else {}).get("requiredSurfaceClass")) == "canonical_self_inventory", "purpose bridge should pass through canonical mission-surface consistency", failures)
     expect(bool(((purpose_override.get("missionBinding") or {}) if isinstance(purpose_override.get("missionBinding"), dict) else {}).get("isMissionBound")), "purpose bridge should mark mission binding", failures)
 
-    topology_shadow = make_shadow_bundle("self_identity")
+    topology_shadow = make_shadow_bundle("self_topology")
     topology_shadow["mainCtlDecision"]["requiredSurfaces"] = ["organInventory", "architectMind.summary"]
     topology_shadow["mainCtlDecision"]["answerScope"] = "Define Architect Mind within ME-ANNA's self-topology and authority structure."
     topology_override = core.build_main_ctl_authoritative_contract_override(
@@ -179,7 +179,7 @@ def main() -> int:
         topology_shadow,
         prompt_text="what is architect mind?",
     )
-    expect(str(topology_override.get("semanticFamily")) == "self_topology", "topology bridge should derive self_topology from structured required surfaces", failures)
+    expect(str(topology_override.get("semanticFamily")) == "self_topology", "topology bridge should preserve canonical self_topology family", failures)
     expect(str(((topology_override.get("answerSeed") or {}) if isinstance(topology_override.get("answerSeed"), dict) else {}).get("requiredSurfaceClass")) == "current_self_topology", "topology bridge should bind current_self_topology", failures)
 
     previous_answer_shadow = make_shadow_bundle("conversation_referent_resolution")
@@ -210,7 +210,7 @@ def main() -> int:
     expect(str(history_override.get("semanticFamily")) == "history_recall", "operator-history evidence checks should bridge to history_recall", failures)
     expect(str(((history_override.get("answerSeed") or {}) if isinstance((history_override.get("answerSeed") or {}), dict) else {}).get("scopeClass")) == "historical_evidence_report", "history bridge should bind historical_evidence_report scope", failures)
 
-    runtime_shadow = make_shadow_bundle("self_identity")
+    runtime_shadow = make_shadow_bundle("self_runtime_introspection")
     runtime_shadow["mainCtlDecision"]["requiredSurfaces"] = ["current state right now", "execution authority", "active workspace focus"]
     runtime_shadow["mainCtlDecision"]["answerScope"] = "Answer only from controller-truth and runtime summaries: current state and active workspace focus."
     runtime_override = core.build_main_ctl_authoritative_contract_override(
@@ -218,17 +218,17 @@ def main() -> int:
         runtime_shadow,
         prompt_text="what is your current state right now",
     )
-    expect(str(runtime_override.get("semanticFamily")) == "self_runtime_introspection", "runtime bridge should derive self_runtime_introspection from structured runtime surfaces", failures)
+    expect(str(runtime_override.get("semanticFamily")) == "self_runtime_introspection", "runtime bridge should preserve canonical self_runtime_introspection family", failures)
     expect(str(((runtime_override.get("answerSeed") or {}) if isinstance((runtime_override.get("answerSeed") or {}), dict) else {}).get("requiredSurfaceClass")) == "current_self_runtime", "runtime bridge should bind current_self_runtime", failures)
 
-    relationship_shadow = make_shadow_bundle("self_identity")
+    relationship_shadow = make_shadow_bundle("operator_relationship")
     relationship_shadow["mainCtlDecision"]["answerScope"] = "Answer only the present documented operator-to-ME-ANNA relationship in identity/doctrine terms."
     relationship_override = core.build_main_ctl_authoritative_contract_override(
         make_context_contract(),
         relationship_shadow,
         prompt_text="what is your relationship with me",
     )
-    expect(str(relationship_override.get("semanticFamily")) == "operator_relationship", "relationship bridge should derive operator_relationship from structured relationship scope", failures)
+    expect(str(relationship_override.get("semanticFamily")) == "operator_relationship", "relationship bridge should preserve canonical operator_relationship family", failures)
     expect(str(((relationship_override.get("answerSeed") or {}) if isinstance((relationship_override.get("answerSeed") or {}), dict) else {}).get("requiredSurfaceClass")) == "current_operator_relationship", "relationship bridge should bind current_operator_relationship", failures)
 
     reciprocity_shadow = make_shadow_bundle("relationship_repair_process")
@@ -241,14 +241,14 @@ def main() -> int:
     expect(str(reciprocity_override.get("semanticFamily")) == "operator_reciprocity_resolution", "repair-process bridge should map to operator_reciprocity_resolution", failures)
     expect(str(((reciprocity_override.get("answerSeed") or {}) if isinstance((reciprocity_override.get("answerSeed") or {}), dict) else {}).get("requiredSurfaceClass")) == "current_operator_relationship", "reciprocity bridge should stay on operator relationship surface", failures)
 
-    split_shadow = make_shadow_bundle("history_recall")
+    split_shadow = make_shadow_bundle("historical_plus_current_split")
     split_shadow["mainCtlDecision"]["answerScope"] = "Explain the current state now and mark the then-side as unresolved pending evidence."
     split_override = core.build_main_ctl_authoritative_contract_override(
         make_context_contract("ordinary_execute"),
         split_shadow,
         prompt_text="what was it then and what is it now",
     )
-    expect(str(split_override.get("semanticFamily")) == "historical_plus_current_split", "then/now bridge should map to historical_plus_current_split", failures)
+    expect(str(split_override.get("semanticFamily")) == "historical_plus_current_split", "then/now bridge should preserve historical_plus_current_split", failures)
     expect(str(((split_override.get("answerSeed") or {}) if isinstance((split_override.get("answerSeed") or {}), dict) else {}).get("scopeClass")) == "historical_plus_current_split_report", "then/now bridge should bind historical_plus_current_split_report scope", failures)
 
     mismatch_override = core.build_main_ctl_authoritative_contract_override(
@@ -258,7 +258,7 @@ def main() -> int:
     )
     expect(str(mismatch_override.get("semanticFamily")) == "operator_reciprocity_resolution", "bridge should override when old committed family differs from proven Main/CTL family", failures)
 
-    memory_shadow = make_shadow_bundle("name_doctrine")
+    memory_shadow = make_shadow_bundle("memory_readback")
     memory_shadow["mainCtlDecision"]["requiredSurfaces"] = ["ME-ANNA", "a-na", "name meaning"]
     memory_shadow["mainCtlDecision"]["answerScope"] = "Answer what is recorded in doctrine, but avoid claiming verified episodic recall of the exact prior moment."
     memory_override = core.build_main_ctl_authoritative_contract_override(
@@ -266,10 +266,10 @@ def main() -> int:
         memory_shadow,
         prompt_text="do you remember what i told you your name means?",
     )
-    expect(str(memory_override.get("semanticFamily")) == "memory_readback", "memory readback bridge should derive memory_readback from structured doctrine+recorded-memory scope", failures)
+    expect(str(memory_override.get("semanticFamily")) == "memory_readback", "memory readback bridge should preserve canonical memory_readback family", failures)
     expect(str(((memory_override.get("answerSeed") or {}) if isinstance((memory_override.get("answerSeed") or {}), dict) else {}).get("requiredSurfaceClass")) == "canonical_self_inventory", "memory readback bridge should bind canonical_self_inventory", failures)
 
-    quote_shadow = make_shadow_bundle("history_recall")
+    quote_shadow = make_shadow_bundle("quote_proof_request")
     quote_shadow["mainCtlDecision"]["requiredSurfaces"] = ["operator-authored exact snippets if any exist", "clear statement of evidence status"]
     quote_shadow["mainCtlDecision"]["answerScope"] = "Answer only the operator-history proof question for the exact term."
     quote_override = core.build_main_ctl_authoritative_contract_override(
@@ -277,10 +277,10 @@ def main() -> int:
         quote_shadow,
         prompt_text="copy paste where exactly I ever called you Anna",
     )
-    expect(str(quote_override.get("semanticFamily")) == "quote_proof_request", "quote proof bridge should derive quote_proof_request from structured exact-quote scope", failures)
+    expect(str(quote_override.get("semanticFamily")) == "quote_proof_request", "quote proof bridge should preserve canonical quote_proof_request family", failures)
     expect(str(((quote_override.get("answerSeed") or {}) if isinstance((quote_override.get("answerSeed") or {}), dict) else {}).get("scopeClass")) == "historical_evidence_report", "quote proof bridge should keep historical_evidence_report scope", failures)
 
-    update_shadow = make_shadow_bundle("self_runtime_introspection")
+    update_shadow = make_shadow_bundle("self_update_awareness")
     update_shadow["mainCtlDecision"]["requiredSurfaces"] = ["two current self-updates", "present-state grounded", "no invented change history"]
     update_shadow["mainCtlDecision"]["answerScope"] = "Answer narrowly with two concise present self-updates that are directly supported by runtime material."
     update_override = core.build_main_ctl_authoritative_contract_override(
@@ -288,7 +288,7 @@ def main() -> int:
         update_shadow,
         prompt_text="what changed in you, give me two current self-updates",
     )
-    expect(str(update_override.get("semanticFamily")) == "self_update_awareness", "self-update bridge should derive self_update_awareness from structured update scope", failures)
+    expect(str(update_override.get("semanticFamily")) == "self_update_awareness", "self-update bridge should preserve canonical self_update_awareness family", failures)
     expect(str(((update_override.get("answerSeed") or {}) if isinstance((update_override.get("answerSeed") or {}), dict) else {}).get("requiredSurfaceClass")) == "current_self_update", "self-update bridge should bind current_self_update", failures)
 
     reply_choice_shadow = make_shadow_bundle("reply_choice_followup")

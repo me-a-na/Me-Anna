@@ -303,48 +303,53 @@ def append_spacetime_event(
     if local_conn is None:
         db_path = workspace / DB_REL
         db_path.parent.mkdir(parents=True, exist_ok=True)
-        local_conn = sqlite3.connect(str(db_path))
+        # Spacetime mirroring is secondary to the hot turn path. If the main
+        # controller connection already holds a write lock, fail fast so callers
+        # that catch mirror errors do not stall turn execution.
+        local_conn = sqlite3.connect(str(db_path), timeout=0.25)
         created_local = True
-    ensure_spacetime_journal_tables(local_conn)
-    event = _normalize_event(payload if isinstance(payload, dict) else {})
-    local_conn.execute(
-        f"""
-        INSERT OR IGNORE INTO {SPACETIME_JOURNAL_TABLE}(
-          event_id, stream, event_type, occurred_at, recorded_at, lane, organ_key, session_key, turn_id, action_id,
-          temporal_intent_id, workflow_id, workflow_run_id, operator_message_id, queue_id, source_ref, summary,
-          payload_json, evidence_json, import_source, dedupe_key
+    try:
+        ensure_spacetime_journal_tables(local_conn)
+        event = _normalize_event(payload if isinstance(payload, dict) else {})
+        local_conn.execute(
+            f"""
+            INSERT OR IGNORE INTO {SPACETIME_JOURNAL_TABLE}(
+              event_id, stream, event_type, occurred_at, recorded_at, lane, organ_key, session_key, turn_id, action_id,
+              temporal_intent_id, workflow_id, workflow_run_id, operator_message_id, queue_id, source_ref, summary,
+              payload_json, evidence_json, import_source, dedupe_key
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+            """,
+            (
+                event["event_id"],
+                event["stream"],
+                event["event_type"],
+                event["occurred_at"],
+                event["recorded_at"],
+                event["lane"],
+                event["organ_key"],
+                event["session_key"],
+                event["turn_id"],
+                event["action_id"],
+                event["temporal_intent_id"],
+                event["workflow_id"],
+                event["workflow_run_id"],
+                event["operator_message_id"],
+                event["queue_id"],
+                event["source_ref"],
+                event["summary"],
+                event["payload_json"],
+                event["evidence_json"],
+                event["import_source"],
+                event["dedupe_key"],
+            ),
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
-        """,
-        (
-            event["event_id"],
-            event["stream"],
-            event["event_type"],
-            event["occurred_at"],
-            event["recorded_at"],
-            event["lane"],
-            event["organ_key"],
-            event["session_key"],
-            event["turn_id"],
-            event["action_id"],
-            event["temporal_intent_id"],
-            event["workflow_id"],
-            event["workflow_run_id"],
-            event["operator_message_id"],
-            event["queue_id"],
-            event["source_ref"],
-            event["summary"],
-            event["payload_json"],
-            event["evidence_json"],
-            event["import_source"],
-            event["dedupe_key"],
-        ),
-    )
-    if commit:
-        local_conn.commit()
-    if created_local:
-        local_conn.close()
-    return event
+        if commit:
+            local_conn.commit()
+        return event
+    finally:
+        if created_local:
+            local_conn.close()
 
 
 def _cursor_row(conn: sqlite3.Connection, source_name: str) -> dict[str, Any]:

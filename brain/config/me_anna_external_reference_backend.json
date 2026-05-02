@@ -1,0 +1,11 @@
+{
+  "kind": "me_anna_external_reference_backend_config_v1",
+  "external_reference_surface": {
+    "searxng": {
+      "baseUrl": "http://127.0.0.1:8888",
+      "jsonOutputRequired": true,
+      "authority": "controller_read_only_search_discovery",
+      "claimBoundary": "SearXNG provides search discovery only; verification still requires fetched source receipts."
+    }
+  }
+}

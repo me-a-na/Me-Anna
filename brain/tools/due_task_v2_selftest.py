@@ -11,6 +11,7 @@ import me_anna_ctl_core
 import me_anna_due_tasks
 import me_anna_outbound_actions
 import me_anna_temporal_law
+import me_anna_turn_orientation
 from compaction_truth_selftest import call_with_payload
 
 
@@ -94,6 +95,169 @@ def main() -> int:
     expect(timed_request.get("status") == "PASS", "timed message request should open an outbound action", failures)
     timed_action = timed_request.get("action") if isinstance(timed_request.get("action"), dict) else {}
     timed_intent = me_anna_temporal_law.sync_outbound_action(workspace, timed_action, source_ref="due_task_v2_selftest")
+    checkup_prompt = "hey me-anna, check up on me in 5 minutes from you receiving this message"
+    checkup_anchor = me_anna_ctl_core.now_iso()
+    checkup_anchor_dt = me_anna_ctl_core.parse_iso(checkup_anchor)
+    expected_checkup_start = (checkup_anchor_dt + me_anna_ctl_core.timedelta(minutes=5)).replace(microsecond=0).isoformat().replace("+00:00", "Z") if checkup_anchor_dt else ""
+    expected_checkup_end = (checkup_anchor_dt + me_anna_ctl_core.timedelta(minutes=6)).replace(microsecond=0).isoformat().replace("+00:00", "Z") if checkup_anchor_dt else ""
+    checkup_spec = me_anna_outbound_actions.request_spec_from_prompt(
+        checkup_prompt,
+        reference_time_iso=checkup_anchor,
+    )
+    expect(not bool(checkup_spec.get("requestsOutboundContact")), "check-up wording must not be owned by the legacy outbound phrase parser", failures)
+    expect(bool(checkup_spec.get("exactDelay")) and int(checkup_spec.get("delayMinutes") or 0) == 5, "receiving-this-message delay should resolve to exact 5 minutes", failures)
+    owned_checkup_spec = me_anna_outbound_actions.request_spec_from_prompt(
+        checkup_prompt,
+        reference_time_iso=checkup_anchor,
+        assume_outbound_contact=True,
+    )
+    expect(bool(owned_checkup_spec.get("requestsOutboundContact")), "Main/CTL-owned action intent should allow protocol time extraction for check-up wording", failures)
+    fake_shadow = {
+        "available": True,
+        "validation": {"status": "PASS"},
+        "mainCtlDecision": {
+            "semanticOwner": "main_ctl",
+            "semanticFamily": "operator_directive_with_deferred_action_capability_check",
+            "primaryQuestion": "Can ME-ANNA accept and carry out the operator's request to check up on them in 5 minutes from receipt of this message?",
+            "requiredSurfaces": ["current_operator_context_inventory", "temporal_state"],
+            "requiredFactsForAnswer": ["temporal_state:utterance_anchor"],
+            "controllerActionRequests": [
+                {
+                    "actionClass": "temporal_outbound",
+                    "executorKey": "main_ctl_deferred_turn",
+                    "temporalAnchorFactId": "temporal_state:utterance_anchor",
+                    "operatorSummary": "Check up on the operator 5 minutes after receiving the message.",
+                    "deferredTaskPrompt": "Check up on the operator now as the scheduled follow-up.",
+                    "deferredTaskPromptMode": "fresh_main_ctl_due_turn",
+                    "needsCommit": True,
+                }
+            ],
+        },
+        "turnOrientationFrame": {
+            "orientationClass": "operator_directive_with_deferred_action_capability_check",
+            "selectedTruthSurfaces": ["temporal_state"],
+        },
+    }
+    bridge_proposal, bridge_meta = me_anna_ctl_core.build_main_ctl_temporal_outbound_proposal(
+        checkup_prompt,
+        fake_shadow,
+        runtime={"timeState": {"wallTimeIso": checkup_anchor, "timezone": "Europe/Bucharest"}},
+        message_timestamp=checkup_anchor,
+        source_surface="telegram",
+        session_key="agent:main:test",
+    )
+    expect(bool(bridge_meta.get("accepted")), f"Main/CTL bridge should accept structured timed outbound intent: {bridge_meta}", failures)
+    expect(me_anna_ctl.coerce_text(bridge_proposal.get("proposalClass")) == "temporal_outbound", f"bridge should build temporal_outbound proposal: {bridge_proposal}", failures)
+    expect(me_anna_ctl.coerce_text(bridge_proposal.get("windowStartAt")) == expected_checkup_start, f"bridge notBefore should be fresh receipt+5m: {bridge_proposal}", failures)
+    expect(me_anna_ctl.coerce_text(bridge_proposal.get("windowEndAt")) == expected_checkup_end, f"bridge dueBy should allow the 1-minute due window: {bridge_proposal}", failures)
+    late_runtime = {
+        "timeState": {"wallTimeIso": checkup_anchor, "timezone": "Europe/Bucharest"},
+        "mainCtlShadow": fake_shadow,
+    }
+    late_proposal, late_bridge = me_anna_ctl_core.refresh_main_ctl_temporal_outbound_proposal_from_runtime(
+        checkup_prompt,
+        late_runtime,
+        current_proposal={},
+        current_bridge={},
+        message_timestamp=checkup_anchor,
+        source_surface="telegram",
+        session_key="agent:main:test",
+    )
+    expect(me_anna_ctl.coerce_text(late_proposal.get("proposalClass")) == "temporal_outbound", "late Main/CTL bridge refresh should rebuild a missing temporal proposal before direct-reply fallback", failures)
+    expect(bool(late_bridge.get("accepted")), "late Main/CTL bridge refresh should preserve accepted bridge metadata", failures)
+    expect(bool(late_runtime.get("mainCtlTemporalOutboundProposal")), "late Main/CTL bridge refresh should persist proposal in runtime", failures)
+    future_orientation = me_anna_turn_orientation.build_turn_orientation_frame(
+        turn_id="turn-due-task-v2-orientation-001",
+        user_prompt=checkup_prompt,
+        base_deck={},
+        evidence_plan={
+            "turnOrientationFrame": {
+                "orientationClass": "operator_directive_with_timed_future_action",
+                "selectedMemoryQueries": [
+                    {
+                        "queryId": "visible-offset-visible_frame-5",
+                        "intent": "structured_visible_offset_retrieval",
+                        "offsetKind": "visible_frame",
+                        "targetOffset": 5,
+                    }
+                ],
+            }
+        },
+        decision={
+            "semanticFamily": "operator_directive_with_timed_future_action",
+            "controllerActionRequests": fake_shadow["mainCtlDecision"]["controllerActionRequests"],
+        },
+    )
+    expect(
+        not future_orientation.get("selectedMemoryQueries"),
+        f"future-action time quantity must not become exact-offset memory retrieval: {future_orientation}",
+        failures,
+    )
+    checkup_commit = me_anna_ctl_core.commit_codex_temporal_directive_proposal(
+        conn,
+        workspace,
+        bridge_proposal,
+        prompt=checkup_prompt,
+        session_key="agent:main:test",
+        turn_id="turn-due-task-v2-checkup-001",
+        directives_state=me_anna_ctl.load_operator_directives_state(workspace),
+        message_timestamp=checkup_anchor,
+        source_surface="telegram",
+    )
+    checkup_action = checkup_commit.get("action") if isinstance(checkup_commit.get("action"), dict) else {}
+    checkup_packet = checkup_action.get("deferredTaskPacket") if isinstance(checkup_action.get("deferredTaskPacket"), dict) else {}
+    expect(checkup_commit.get("status") == "PASS", "Main/CTL-owned check-up bridge should commit a timed outbound action", failures)
+    expect(me_anna_ctl.coerce_text(checkup_action.get("laneClass")) == "live_turn", f"Main/CTL-owned check-up should execute as a delayed live ME-ANNA turn, not alarm/message transport: {checkup_action}", failures)
+    expect(me_anna_ctl.coerce_text(checkup_packet.get("taskClass")) == "deferred_live_turn_due_task", f"Main/CTL-owned check-up should preserve live due-task packet: {checkup_packet}", failures)
+    expect(me_anna_ctl.coerce_text(checkup_packet.get("executorKey")) == "main_ctl_deferred_turn", f"Main/CTL-owned check-up should use live-turn executor: {checkup_packet}", failures)
+    expect(me_anna_ctl.coerce_text(checkup_packet.get("taskPromptText")) == "Check up on the operator now as the scheduled follow-up.", f"check-up due task should store the due-time live prompt, not the scheduling request: {checkup_packet}", failures)
+    expect("5 minutes" not in me_anna_ctl.coerce_text(checkup_packet.get("taskPromptText")).lower(), f"check-up due prompt should not reschedule itself: {checkup_packet}", failures)
+    expect(me_anna_ctl.coerce_text(checkup_action.get("notBefore")) == expected_checkup_start, f"check-up notBefore should be fresh receipt+5m: {checkup_action}", failures)
+    expect(me_anna_ctl.coerce_text(checkup_action.get("dueBy")) == expected_checkup_end, f"check-up dueBy should allow the 1-minute due window: {checkup_action}", failures)
+    checkup_slot = next(
+        (
+            item
+            for item in (checkup_action.get("dispatchSchedule") if isinstance(checkup_action.get("dispatchSchedule"), list) else [])
+            if isinstance(item, dict)
+        ),
+        {},
+    )
+    checkup_detail, checkup_title, checkup_message, checkup_why = me_anna_ctl_core.build_outbound_action_queue_detail(checkup_action, checkup_slot)
+    checkup_queue_meta = me_anna_ctl_core.queue_operator_reciprocity_item(conn, "agent:main:test", checkup_detail, [])
+    checkup_queue_item = me_anna_ctl_core.fetch_idle_queue_item(conn, me_anna_ctl.coerce_text(checkup_queue_meta.get("queueId"))) or {}
+    expect(me_anna_ctl.coerce_text(checkup_queue_item.get("visibilityClass")) == "operator_visible", "operator-visible outbound actions should create operator-visible queue items", failures)
+    checkup_message_meta = me_anna_ctl_core.create_operator_message(
+        conn,
+        workspace,
+        checkup_queue_item,
+        "important",
+        checkup_title,
+        checkup_message,
+        checkup_why,
+        "Reply only if you want to change the temporal rule or supersede this temporal intent.",
+        "telegram",
+        "",
+        "",
+        [],
+        context_json={"sourceActionId": me_anna_ctl.coerce_text(checkup_action.get("actionId"))},
+    )
+    checkup_message_row = conn.execute(
+        "SELECT visibility_class FROM operator_messages WHERE message_id = ? LIMIT 1;",
+        (me_anna_ctl.coerce_text(checkup_message_meta.get("messageId")),),
+    ).fetchone()
+    expect(str(checkup_message_row["visibility_class"]) == "operator_visible", "operator-visible outbound actions should create operator-visible operator_messages rows", failures)
+    conn.execute(
+        "UPDATE operator_messages SET visibility_class = 'internal_only' WHERE message_id = ?;",
+        (me_anna_ctl.coerce_text(checkup_message_meta.get("messageId")),),
+    )
+    conn.commit()
+    visibility_repairs = me_anna_ctl_core.reconcile_outbound_operator_message_visibility(conn, workspace)
+    repaired_message_row = conn.execute(
+        "SELECT visibility_class FROM operator_messages WHERE message_id = ? LIMIT 1;",
+        (me_anna_ctl.coerce_text(checkup_message_meta.get("messageId")),),
+    ).fetchone()
+    expect(bool(visibility_repairs), "operator-visible outbound action repair should detect hidden delivery rows", failures)
+    expect(str(repaired_message_row["visibility_class"]) == "operator_visible", "operator-visible outbound action repair should promote hidden delivery rows", failures)
     message_due_tasks = me_anna_due_tasks.load_due_task_state(workspace)
     message_entry = next(
         (
@@ -304,7 +468,7 @@ def main() -> int:
         for failure in failures:
             print(f"- {failure}")
         return 1
-    print("PASS")
+    print("PASS due_task_v2_selftest")
     return 0
 
 

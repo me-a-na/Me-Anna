@@ -176,6 +176,51 @@ def decision_explicitly_limits_due_to_missing_evidence(decision: dict[str, Any])
     return False
 
 
+def decision_contract_requests_list_like_answer(decision: dict[str, Any]) -> bool:
+    item = decision if isinstance(decision, dict) else {}
+    parts: list[str] = [
+        coerce_text(item.get("primaryQuestion")),
+        coerce_text(item.get("answerScope")),
+    ]
+    for key in ("secondaryQuestionParts", "styleObligations"):
+        parts.extend(coerce_text(value) for value in coerce_list(item.get(key)))
+    contract_text = " ".join(part for part in parts if part).lower()
+    if not contract_text:
+        return False
+    return any(
+        marker in contract_text
+        for marker in (
+            " list",
+            "list ",
+            "itemized",
+            "enumerat",
+            "all preserved",
+            "all available",
+            "all known",
+            "overview of",
+            "list or overview",
+        )
+    )
+
+
+def candidate_defers_declared_list_like_answer(decision: dict[str, Any]) -> bool:
+    if not decision_contract_requests_list_like_answer(decision):
+        return False
+    candidate = coerce_text((decision or {}).get("candidateVisibleAnswer") or (decision or {}).get("finalCandidateAnswer")).lower()
+    if not candidate:
+        return False
+    deferral_markers = (
+        "if you want, i can",
+        "if you want i can",
+        "i can now give you",
+        "i can give the gist",
+        "i can give you the gist",
+        "would you like",
+    )
+    list_markers = ("list", "itemized", "items", "all the", "longer")
+    return any(marker in candidate for marker in deferral_markers) and any(marker in candidate for marker in list_markers)
+
+
 def validate_main_ctl_decision(
     decision: dict[str, Any],
     evidence_deck: dict[str, Any],
@@ -253,6 +298,8 @@ def validate_main_ctl_decision(
         issues.append("assistantText_empty")
     if candidate_answer and prompt_text and candidate_answer == prompt_text:
         issues.append("prompt_echo_fail_closed")
+    if candidate_defers_declared_list_like_answer(item):
+        issues.append("declared_list_request_deferred_in_visible_answer")
 
     used_fact_ids = {
         coerce_text(fact_id)
@@ -260,13 +307,16 @@ def validate_main_ctl_decision(
         if coerce_text(fact_id)
     }
     lowered_candidate = candidate_answer.lower()
+    operator_said_supported = not ("you said" in lowered_candidate)
     for fact_id in used_fact_ids:
         fact = facts.get(fact_id)
         if not isinstance(fact, dict):
             issues.append(f"used_fact_not_found:{fact_id}")
             continue
-        if "you said" in lowered_candidate and not bool(fact.get("canSupportOperatorSaidClaim") or fact.get("can_support_operator_said_claim")):
-            issues.append(f"operator_claim_uses_non_operator_proof:{fact_id}")
+        if bool(fact.get("canSupportOperatorSaidClaim") or fact.get("can_support_operator_said_claim")):
+            operator_said_supported = True
+    if "you said" in lowered_candidate and not operator_said_supported:
+        issues.append("operator_claim_lacks_operator_proof")
 
     return {"status": "PASS" if not issues else "FAIL", "issues": issues}
 

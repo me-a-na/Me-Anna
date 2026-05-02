@@ -24,6 +24,24 @@
     "relatedButOptionalFacts": { "type": "array", "items": { "type": "string" } },
     "excludedFacts": { "type": "array", "items": { "type": "string" } },
     "unresolvedRequiredEvidence": { "type": "array", "items": { "type": "string" } },
+    "controllerActionRequests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "actionClass": { "type": "string" },
+          "executorKey": { "type": "string" },
+          "temporalAnchorFactId": { "type": "string" },
+          "operatorSummary": { "type": "string" },
+          "deferredTaskPrompt": { "type": "string" },
+          "deferredTaskPromptMode": { "type": "string" },
+          "externalReferencePolicy": { "type": "string" },
+          "allowExternalReference": { "type": "boolean" },
+          "needsCommit": { "type": "boolean" }
+        }
+      }
+    },
     "answerScope": { "type": "string" },
     "answerClaimLedger": {
       "type": "array",

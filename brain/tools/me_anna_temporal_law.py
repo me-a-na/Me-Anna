@@ -35,7 +35,7 @@ DEFAULT_TIMEZONE = "Europe/Bucharest"
 TEMPORAL_RECONCILE_PLAN_ID = "temporal_intent_reconcile"
 TEMPORAL_RECONCILE_KIND = "temporal_intent_reconcile"
 TEMPORAL_RECONCILE_PRIORITY = 128
-TEMPORAL_RECONCILE_PAYLOAD = {"v": 1, "mode": "read_only", "dispatchTimeoutSeconds": 180, "deliverAfterQueue": True}
+TEMPORAL_RECONCILE_PAYLOAD = {"v": 1, "mode": "read_only", "dispatchTimeoutSeconds": 900, "deliverAfterQueue": True}
 
 INTENT_STATES = (
     "pending",
@@ -659,7 +659,7 @@ def build_temporal_awareness_state(
             for item in intents
             if visible_in_normal_surfaces(item.get("originClass"), item.get("visibilityClass"), include_synthetic=include_synthetic)
             and coerce_text(item.get("state")) == "expired"
-            and coerce_text(item.get("executorKey")) == "operator_message_delivery"
+            and coerce_text(item.get("executorKey")) in {"operator_message_delivery", "main_ctl_deferred_turn"}
             and coerce_text(item.get("temporalIntentId")) not in demoted_overdue_ids
             and (parse_iso(item.get("windowEndAt")) or parse_iso(item.get("updatedAt")) or current_dt) >= overdue_cutoff
         ]
@@ -715,7 +715,7 @@ def build_temporal_awareness_state(
         next_due_dt = parse_iso(next_due_text)
         if next_due_dt is None:
             continue
-        if executor_key == "operator_message_delivery":
+        if executor_key in {"operator_message_delivery", "main_ctl_deferred_turn"}:
             if state == "due":
                 candidates.append((1, current_dt, f"temporal_intent:{coerce_text(intent.get('temporalIntentId'))}"))
             else:
@@ -1394,6 +1394,8 @@ def build_outbound_temporal_intent(action: dict[str, Any]) -> dict[str, Any]:
         schedule,
         current_time=now_dt(),
     )
+    packet = action.get("deferredTaskPacket") if isinstance(action.get("deferredTaskPacket"), dict) else {}
+    executor_key = coerce_text(packet.get("executorKey")) or "operator_message_delivery"
     return normalize_intent_record(
         {
             "temporalIntentId": f"ti-{action_id}",
@@ -1404,7 +1406,7 @@ def build_outbound_temporal_intent(action: dict[str, Any]) -> dict[str, Any]:
             "domainKey": "operator_contact",
             "triggerKind": "long_silence" if action_kind == "long_silence_checkin" else "relative_window",
             "authorityClass": "contact_permission_active",
-            "executorKey": "operator_message_delivery",
+            "executorKey": executor_key,
             "sessionKey": coerce_text(action.get("sessionKey")),
             "channel": coerce_text(action.get("channel")) or "telegram",
             "summary": coerce_text(action.get("summary")),
@@ -1461,6 +1463,9 @@ def build_outbound_temporal_intent(action: dict[str, Any]) -> dict[str, Any]:
                 "preparedMainReviewId": coerce_text(action.get("preparedMainReviewId")),
                 "preparedAt": coerce_text(action.get("preparedAt")),
                 "graceExpiresAt": coerce_text(action.get("graceExpiresAt")),
+                "commitTimingClass": coerce_text(action.get("commitTimingClass")),
+                "commitRecordedAt": coerce_text(action.get("commitRecordedAt")),
+                "commitLagSeconds": action.get("commitLagSeconds") or 0,
             },
         }
     )
@@ -1792,15 +1797,21 @@ def evaluate_intent(
         return current
     start_dt = parse_iso(current.get("windowStartAt"))
     end_dt = parse_iso(current.get("windowEndAt"))
+    metadata = current.get("metadata") if isinstance(current.get("metadata"), dict) else {}
+    executor_key = coerce_text(current.get("executorKey"))
+    grace_dt = parse_iso(metadata.get("graceExpiresAt")) if executor_key == "main_ctl_deferred_turn" else None
+    effective_expiry_dt = grace_dt if grace_dt and (end_dt is None or grace_dt > end_dt) else end_dt
     slot_due_at = next_pending_slot_due_at(current, current_time=current_time)
     slot_due_dt = parse_iso(slot_due_at)
     has_queued_slot = any(
         isinstance(slot, dict) and coerce_text(slot.get("state")) == "queued"
         for slot in schedule
     )
-    if end_dt and current_time > end_dt and int(current.get("remainingDispatchCount") or 0) > 0 and not has_queued_slot:
+    if effective_expiry_dt and current_time > effective_expiry_dt and int(current.get("remainingDispatchCount") or 0) > 0 and not has_queued_slot:
         current["state"] = "expired"
-        current["blockedReason"] = current.get("blockedReason") or "due_window_elapsed"
+        current["blockedReason"] = current.get("blockedReason") or (
+            "execution_grace_elapsed" if grace_dt and effective_expiry_dt == grace_dt else "due_window_elapsed"
+        )
         current["latestDispatchResult"] = "failure"
         current["latestDispatchReason"] = current["blockedReason"]
         current["nextEligibleAt"] = ""
@@ -2001,6 +2012,9 @@ def projection_action_from_intent(intent: dict[str, Any]) -> dict[str, Any]:
         "preparedMainReviewId": coerce_text(metadata.get("preparedMainReviewId")),
         "preparedAt": coerce_text(metadata.get("preparedAt")),
         "graceExpiresAt": coerce_text(metadata.get("graceExpiresAt")),
+        "commitTimingClass": coerce_text(metadata.get("commitTimingClass")),
+        "commitRecordedAt": coerce_text(metadata.get("commitRecordedAt")),
+        "commitLagSeconds": metadata.get("commitLagSeconds") or 0,
     }
 
 
@@ -2051,6 +2065,10 @@ def build_due_task_temporal_intent(
         domain_key = coerce_text(payload.get("directiveDomain")) or "operational_policy"
         authority_class = "operator_directive_timed"
         executor_key = "directive_state_write"
+    elif task_class == "deferred_live_turn_due_task":
+        domain_key = "operator_contact"
+        authority_class = "operator_instruction"
+        executor_key = "main_ctl_deferred_turn"
     else:
         domain_key = "operator_contact"
         authority_class = "contact_permission_active"
@@ -2094,6 +2112,11 @@ def build_due_task_temporal_intent(
                 "dueTaskPacket": normalized_packet,
                 "dueTaskPacketId": coerce_text(normalized_packet.get("packetId")),
                 "taskClass": task_class,
+                "laneClass": coerce_text(normalized_packet.get("laneClass")),
+                "canonicalPromptText": coerce_text(normalized_packet.get("canonicalPromptText")),
+                "rawTransportPrompt": coerce_text(normalized_packet.get("rawTransportPrompt")),
+                "sourceSurface": coerce_text(normalized_packet.get("sourceSurface")),
+                "messageTimestamp": coerce_text(normalized_packet.get("messageTimestamp")),
                 "directiveDomain": coerce_text(payload.get("directiveDomain")),
                 "directiveSubjectKey": coerce_text(payload.get("directiveSubjectKey")),
             },
@@ -2165,6 +2188,7 @@ def sync_due_task_intent(
             "activeSignalCount": len([item for item in load_signal_state(workspace).get("entries", []) if bool(item.get("active"))]),
             "executorCoverage": {
                 "operator_message_delivery": True,
+                "main_ctl_deferred_turn": True,
                 "approval_review_queue": True,
                 "directive_state_write": True,
                 "wake_queue_consume": True,
@@ -2302,6 +2326,7 @@ def update_temporal_intent(
             "activeSignalCount": len([item for item in load_signal_state(workspace).get("entries", []) if bool(item.get("active"))]),
             "executorCoverage": {
                 "operator_message_delivery": True,
+                "main_ctl_deferred_turn": True,
                 "approval_review_queue": True,
                 "directive_state_write": True,
                 "wake_queue_consume": True,
@@ -2367,6 +2392,7 @@ def sync_outbound_action(
             "activeSignalCount": len([item for item in load_signal_state(workspace).get("entries", []) if bool(item.get("active"))]),
             "executorCoverage": {
                 "operator_message_delivery": True,
+                "main_ctl_deferred_turn": True,
                 "approval_review_queue": True,
                 "directive_state_write": True,
                 "wake_queue_consume": True,
@@ -2702,6 +2728,7 @@ def reconcile(
             "activeSignalCount": len([item for item in evaluated_signals if bool(item.get("active"))]),
             "executorCoverage": {
                 "operator_message_delivery": True,
+                "main_ctl_deferred_turn": True,
                 "approval_review_queue": True,
                 "directive_state_write": True,
                 "wake_queue_consume": True,

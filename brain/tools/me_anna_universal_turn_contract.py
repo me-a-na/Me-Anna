@@ -31,6 +31,12 @@ ANSWER_DISPOSITIONS = {
     "internal_notice_explanation",
     "blocked_by_law",
 }
+CLAIM_LEDGER_OPTIONAL_INTENTS = {
+    "direct_literal_instruction",
+    "direct_literal_reply",
+    "literal_directive_execution",
+    "ordinary_social_checkin",
+}
 
 
 def now_iso() -> str:
@@ -299,7 +305,11 @@ def validate_universal_turn_contract(contract: dict[str, Any] | None) -> dict[st
         issues.append("candidate_visible_answer_missing")
     if item.get("candidateVisibleAnswer"):
         issues.extend(me_anna_internal_notice_ledger.validate_no_visible_machinery_text(item.get("candidateVisibleAnswer")))
-    if not item.get("needsClarification") and not item.get("claimLedger"):
+    if (
+        not item.get("needsClarification")
+        and not item.get("claimLedger")
+        and item.get("primaryIntent") not in CLAIM_LEDGER_OPTIONAL_INTENTS
+    ):
         issues.append("claim_ledger_missing")
     for surface in item.get("selectedTruthSurfaces") or []:
         if surface in EVIDENCE_ONLY_OWNER_SURFACES:

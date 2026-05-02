@@ -130,8 +130,14 @@ def main() -> int:
         }
         start_result = _call_with_payload(core.cmd_turn_start, start_payload, workspace=workspace)
         turn_id = core.coerce_text(start_result.get("turnId"))
+    committed_contract = (
+        start_result.get("finalVisibleOutputSourceContract")
+        if isinstance(start_result.get("finalVisibleOutputSourceContract"), dict)
+        else {}
+    )
     assistant_text = (
         core.coerce_text(args.assistant_text)
+        or core.coerce_text(committed_contract.get("text"))
         or core.coerce_text(start_result.get("directReplyText"))
         or core.coerce_text(start_result.get("controllerReplyOnly"))
     )

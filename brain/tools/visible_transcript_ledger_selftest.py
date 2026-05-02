@@ -43,16 +43,41 @@ def main() -> int:
             source_lane="11d",
             source_role="internal_residue",
         )
+        delayed_one = ledger.record_me_anna_frame(
+            workspace,
+            turn_id="",
+            session_key="session-1",
+            text="I am following through on the check-in you asked me to send.",
+            channel="telegram",
+            message_id="operator-message-1",
+            delivery_message_id="7001",
+            source_message_id="operator-message-1",
+            source_lane="operator_reciprocity",
+        )
+        delayed_two = ledger.record_me_anna_frame(
+            workspace,
+            turn_id="",
+            session_key="session-1",
+            text="I am following through on the check-in you asked me to send.",
+            channel="telegram",
+            message_id="operator-message-2",
+            delivery_message_id="7002",
+            source_message_id="operator-message-2",
+            source_lane="operator_reciprocity",
+        )
         deck = ledger.visible_transcript_deck(workspace, session_key="session-1", limit=8)
         frames = deck.get("frames") if isinstance(deck.get("frames"), list) else []
         anchor = deck.get("deicticAnchor") if isinstance(deck.get("deicticAnchor"), dict) else {}
         require(operator.get("visibilityClass") == "visible_operator", "operator frame must be visible_operator", failures)
         require(answer.get("visibilityClass") == "visible_me_anna", "normal answer must be visible_me_anna", failures)
         require(leaked.get("visibilityClass") == "leaked_internal_residue", "internal residue leak must be labeled", failures)
-        require(deck.get("frameCount") == 3, "deck should expose all three session frames", failures)
+        require(delayed_one.get("deliveryMessageId") == "7001", "first delayed frame should retain its delivery receipt", failures)
+        require(delayed_two.get("deliveryMessageId") == "7002", "second delayed frame should not dedupe against the first receipt", failures)
+        require(delayed_one.get("frameId") != delayed_two.get("frameId"), "same delayed text with different receipts must be separate frames", failures)
+        require(deck.get("frameCount") == 5, "deck should expose all five session frames", failures)
         require(deck.get("leakedInternalResidueCount") == 1, "deck should count leaked internal residue", failures)
         require(any(item.get("frameId") == operator.get("frameId") for item in frames), "operator frame must be in deck", failures)
-        require(anchor.get("previousMeAnnaFrameId") == leaked.get("frameId"), "deictic anchor should identify previous ME-ANNA frame", failures)
+        require(anchor.get("previousMeAnnaFrameId") == delayed_two.get("frameId"), "deictic anchor should identify latest ME-ANNA frame", failures)
     finally:
         shutil.rmtree(workspace, ignore_errors=True)
     if failures:

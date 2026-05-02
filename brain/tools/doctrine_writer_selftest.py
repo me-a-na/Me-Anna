@@ -44,6 +44,7 @@ def main() -> int:
                 ],
             },
             session_key="agent:main:telegram:direct:test",
+            source_turn_id="turn-doctrine-writer-selftest",
             source_ref="prompt-test",
         )
         expect(bool(result.get("available")), "doctrine writer should report an available write result", failures)

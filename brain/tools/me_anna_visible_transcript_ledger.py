@@ -49,6 +49,25 @@ def normalize_preview(value: Any, max_chars: int = 320) -> str:
     return text[: max_chars - 3] + "..."
 
 
+def schema_placeholder_artifact(text: Any) -> bool:
+    stripped = coerce_text(text)
+    if not stripped:
+        return False
+    lowered = stripped.lower()
+    if stripped.startswith('{"answer"') or stripped.startswith("{'answer'"):
+        if "<escaped inner json object" in lowered or "matching the required schema" in lowered:
+            return True
+        try:
+            parsed = json.loads(stripped)
+        except Exception:
+            parsed = {}
+        if isinstance(parsed, dict) and set(parsed.keys()) == {"answer"}:
+            answer = coerce_text(parsed.get("answer")).lower()
+            if "<escaped inner json object" in answer or "matching the required schema" in answer:
+                return True
+    return False
+
+
 def resolve_visible_channel(*, session_key: Any = "", source_surface: Any = "", fallback: Any = "") -> str:
     """Resolve the actual operator-visible delivery surface.
 
@@ -129,6 +148,8 @@ def classify_internal_residue(text: Any, *, source_lane: Any = "", source_role: 
     visibility = coerce_text(visibility_class).lower()
     if not normalized:
         return "none"
+    if schema_placeholder_artifact(normalized):
+        return "leaked_debug"
     if any(marker in normalized for marker in MACHINERY_DIAGNOSTICS):
         return "leaked_fail_closed"
     if "promote this" in lowered or "review candidate" in lowered or "review-candidate" in lowered:
@@ -218,11 +239,13 @@ def record_visible_frame(workspace: pathlib.Path, payload: dict[str, Any]) -> di
     frame = normalize_frame(payload)
     if not frame["visibleText"]:
         return {}
+    ledger_path = workspace / VISIBLE_TRANSCRIPT_LEDGER_REL
     try:
-        existing_frames = read_jsonl(workspace / VISIBLE_TRANSCRIPT_LEDGER_REL)
+        existing_frames = read_jsonl(ledger_path)
     except Exception:
         existing_frames = []
-    for existing in existing_frames:
+    normalized_frames = [normalize_frame(item) for item in existing_frames if isinstance(item, dict)]
+    for index, existing in enumerate(normalized_frames):
         if not isinstance(existing, dict):
             continue
         if coerce_text(existing.get("turnId")) != frame["turnId"]:
@@ -230,9 +253,54 @@ def record_visible_frame(workspace: pathlib.Path, payload: dict[str, Any]) -> di
         if coerce_text(existing.get("speaker")) != frame["speaker"]:
             continue
         if coerce_text(existing.get("visibleText")) == frame["visibleText"]:
-            return normalize_frame(existing)
-    append_jsonl(workspace / VISIBLE_TRANSCRIPT_LEDGER_REL, frame)
-    refresh_visible_transcript_state(workspace, read_jsonl(workspace / VISIBLE_TRANSCRIPT_LEDGER_REL))
+            existing_delivery_id = coerce_text(existing.get("deliveryMessageId"))
+            frame_delivery_id = coerce_text(frame.get("deliveryMessageId"))
+            existing_message_id = coerce_text(existing.get("messageId"))
+            frame_message_id = coerce_text(frame.get("messageId"))
+            existing_source_id = coerce_text(existing.get("sourceMessageId"))
+            frame_source_id = coerce_text(frame.get("sourceMessageId"))
+            if existing_delivery_id and frame_delivery_id and existing_delivery_id != frame_delivery_id:
+                continue
+            if not (existing_delivery_id or frame_delivery_id):
+                if existing_message_id and frame_message_id and existing_message_id != frame_message_id:
+                    continue
+                if existing_source_id and frame_source_id and existing_source_id != frame_source_id:
+                    continue
+
+            merged = dict(existing)
+            delivery_id = frame_delivery_id or existing_delivery_id
+            if delivery_id:
+                for prior_id in (existing_message_id, frame_message_id):
+                    if prior_id and prior_id != delivery_id and not coerce_text(merged.get("sourceMessageId")):
+                        merged["sourceMessageId"] = prior_id
+                merged["messageId"] = delivery_id
+                merged["deliveryMessageId"] = delivery_id
+                merged["deliveryReceiptAt"] = coerce_text(frame.get("deliveryReceiptAt")) or coerce_text(existing.get("deliveryReceiptAt"))
+            else:
+                if not coerce_text(merged.get("messageId")) and frame_message_id:
+                    merged["messageId"] = frame_message_id
+                if not coerce_text(merged.get("sourceMessageId")) and (frame_source_id or existing_source_id):
+                    merged["sourceMessageId"] = frame_source_id or existing_source_id
+            if not coerce_text(merged.get("sessionKey")) and coerce_text(frame.get("sessionKey")):
+                merged["sessionKey"] = coerce_text(frame.get("sessionKey"))
+            if coerce_text(frame.get("channel")) == "telegram" or coerce_text(existing.get("channel")) == "telegram":
+                merged["channel"] = "telegram"
+            elif coerce_text(frame.get("channel")) and coerce_text(existing.get("channel")) in {"", "other"}:
+                merged["channel"] = coerce_text(frame.get("channel"))
+            if not coerce_text(merged.get("sourceLane")) and coerce_text(frame.get("sourceLane")):
+                merged["sourceLane"] = coerce_text(frame.get("sourceLane"))
+            if not coerce_text(merged.get("sourceRole")) and coerce_text(frame.get("sourceRole")):
+                merged["sourceRole"] = coerce_text(frame.get("sourceRole"))
+            normalized_frames[index] = normalize_frame(merged)
+            ledger_path.parent.mkdir(parents=True, exist_ok=True)
+            ledger_path.write_text(
+                "".join(json.dumps(item, ensure_ascii=True, sort_keys=True) + "\n" for item in normalized_frames),
+                encoding="utf-8",
+            )
+            refresh_visible_transcript_state(workspace, normalized_frames)
+            return normalized_frames[index]
+    append_jsonl(ledger_path, frame)
+    refresh_visible_transcript_state(workspace, read_jsonl(ledger_path))
     return frame
 
 
@@ -273,6 +341,7 @@ def attach_me_anna_delivery_receipt(
     delivery_message_id: str,
     channel: str = "telegram",
     delivered_at: str = "",
+    allow_create_if_missing: bool = True,
 ) -> dict[str, Any]:
     delivery_id = coerce_text(delivery_message_id)
     if not delivery_id:
@@ -284,16 +353,27 @@ def attach_me_anna_delivery_receipt(
     frames = read_jsonl(workspace / VISIBLE_TRANSCRIPT_LEDGER_REL)
     updated_frames: list[dict[str, Any]] = []
     matched_frame: dict[str, Any] = {}
+    same_turn_me_anna_frame_seen = False
+    same_turn_text_mismatch: dict[str, Any] = {}
     updated = False
     for raw in frames:
         if not isinstance(raw, dict):
             continue
         frame = normalize_frame(raw)
-        if (
+        same_turn_me_anna = (
             coerce_text(frame.get("turnId")) == normalized_turn_id
             and coerce_text(frame.get("speaker")) == "me_anna"
-            and (not target_text or coerce_text(frame.get("visibleText")) == target_text)
-        ):
+        )
+        if same_turn_me_anna:
+            same_turn_me_anna_frame_seen = True
+        if same_turn_me_anna and target_text and coerce_text(frame.get("visibleText")) != target_text:
+            same_turn_text_mismatch = {
+                "frameId": coerce_text(frame.get("frameId")),
+                "turnId": normalized_turn_id,
+                "expectedPreview": normalize_preview(frame.get("visibleText"), 240),
+                "actualPreview": normalize_preview(target_text, 240),
+            }
+        if same_turn_me_anna and (not target_text or coerce_text(frame.get("visibleText")) == target_text):
             previous_message_id = coerce_text(frame.get("messageId"))
             if previous_message_id and previous_message_id != delivery_id and not coerce_text(frame.get("sourceMessageId")):
                 frame["sourceMessageId"] = previous_message_id
@@ -325,6 +405,31 @@ def attach_me_anna_delivery_receipt(
             "deliveryMessageId": delivery_id,
             "frame": matched_frame,
             "state": state,
+        }
+    if same_turn_text_mismatch:
+        return {
+            "status": "FAIL",
+            "reason": "delivery_receipt_text_mismatch",
+            "updated": False,
+            "created": False,
+            "deliveryMessageId": delivery_id,
+            "mismatch": same_turn_text_mismatch,
+        }
+    if same_turn_me_anna_frame_seen and not target_text:
+        return {
+            "status": "FAIL",
+            "reason": "matching_me_anna_frame_not_found",
+            "updated": False,
+            "created": False,
+            "deliveryMessageId": delivery_id,
+        }
+    if not allow_create_if_missing:
+        return {
+            "status": "FAIL",
+            "reason": "matching_me_anna_frame_not_found",
+            "updated": False,
+            "created": False,
+            "deliveryMessageId": delivery_id,
         }
     if target_text:
         frame = record_me_anna_frame(

@@ -312,7 +312,24 @@ def main() -> int:
     response_result = response.get("result") if isinstance(response.get("result"), dict) else {}
     telegram_delivery_message_id = coerce_text(response_result.get("message_id"))
     if message_id:
-        conn.execute("UPDATE operator_messages SET status = 'sent', sent_at = ? WHERE message_id = ?;", (sent_at, message_id))
+        try:
+            context_payload = json.loads(str(record["context_json"] or "{}"))
+        except Exception:
+            context_payload = {}
+        if not isinstance(context_payload, dict):
+            context_payload = {}
+        context_payload["telegramDelivery"] = {
+            "status": "sent",
+            "telegramMessageId": telegram_delivery_message_id,
+            "deliveryMessageId": telegram_delivery_message_id,
+            "sentAt": sent_at,
+            "deliveryReceiptAt": sent_at,
+            "channel": channel,
+        }
+        conn.execute(
+            "UPDATE operator_messages SET status = 'sent', sent_at = ?, context_json = ? WHERE message_id = ?;",
+            (sent_at, json.dumps(context_payload, ensure_ascii=True), message_id),
+        )
         me_anna_visible_transcript_ledger.record_me_anna_frame(
             workspace,
             turn_id="",
@@ -324,6 +341,7 @@ def main() -> int:
             source_message_id=message_id,
             source_lane=coerce_text(record["source_mode"]) or "main",
             source_role="main_visible",
+            delivery_receipt_at=sent_at,
             created_at=sent_at,
         )
     else:
@@ -342,6 +360,8 @@ def main() -> int:
                 "sentAt": sent_at,
                 "messagePreview": normalize_preview(record["message"], 240),
                 "telegramMessageId": telegram_delivery_message_id,
+                "deliveryMessageId": telegram_delivery_message_id,
+                "deliveryReceiptAt": sent_at,
                 "evidencePaths": [config_path],
             },
             ensure_ascii=True,

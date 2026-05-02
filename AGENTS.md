@@ -71,6 +71,13 @@ Shared self-awareness does not widen authority.
   - proof coverage
 - On Windows in this repo, WinSW is the default service supervision model. Treat guardian-era code as fallback, residue, or rollback surface unless current evidence proves live ownership.
 - ME-ANNA/OpenClaw live, proof, Telegram, Main, Backvoice, dream/idle/reflection, 11D, semantic judge, turn-understanding, and model-helper paths must default and floor model reasoning/thinking to `xhigh`. Do not use `--thinking low`, `--thinking off`, `--reasoning-effort high`, or weaker tiers for real ME-ANNA proof/live work unless the user explicitly requests a downgrade/protocol test, and disclose that exception.
+- External-reference proof must distinguish controller surface ownership from backend capability. Controller-basic/direct-fetch and keyless managed DuckDuckGo are compatibility paths; they may prove receipt storage/fetch plumbing, but they do not close native/provider-backed internet access. For closure, use configured OpenClaw web providers or native Codex web search, and record capability diagnostics when unavailable.
+- Browser/account work belongs under `P18-002`, not `P21`; `P21` is reserved for CFC temporal priors. Use an isolated OpenClaw browser profile for ME-ANNA by default, never the built-in `user` profile unless the operator explicitly authorizes real signed-in browser access for that action.
+- Search, fetch, browser interaction, and account mutation are separate surfaces. `external_reference_surface` gathers read-only source receipts; `browser_surface` gathers interactive page evidence; `external_action_surface` governs mutations with approval, receipts, and rollback/compensation.
+- SearXNG is a search provider, not browser automation and not account mutation. It may close read-only search only when paired with fetched authoritative source receipts; a search results page alone is not external verification.
+- For SearXNG specifically, Docker/Podman is not conceptually required if a reachable SearXNG endpoint is provided, but the supported local self-host path on this Windows machine is containerized SearXNG with JSON output enabled. If Docker/Podman/WSL are absent, record that as an environment blocker instead of silently falling back to weak DuckDuckGo verification.
+- Before rediscovering SearXNG setup, check `brain/config/me_anna_external_reference_backend.json`, `C:\OpenClaw Brain FastLane\state\searxng\settings.yml`, and the `meanna-searxng` Docker container. The intended local endpoint is `http://127.0.0.1:8888`.
+- OpenClaw FastLane gateway/browser/Telegram proof must use the paired FastLane state at `C:\Users\Ceausexu\.openclaw-fastlane`. Do not reintroduce `OPENCLAW_STATE_DIR=C:\OpenClaw Brain FastLane\state` in `C:\OpenClaw Brain FastLane\openclaw.cmd`; that alternate state is unpaired and causes `pairing required`.
 - Do not add lexical or prompt-text ownership for semantic meaning.
 - Do not let phrases, token tables, or keyword branches decide semantic family, truth owner, proposal carry, consult ownership, or bound surface ownership.
 - If a clean implementation would require phrase heuristics for semantic meaning or ownership, stop and report the blocker instead of adding them.
@@ -80,9 +87,21 @@ Shared self-awareness does not widen authority.
 - For ME-ANNA phase work, maintain a durable problem/fix ledger. When an issue is found, fixed, proven, reopened, or deliberately deferred, update `docs/ME_ANNA_PHASE_12_13_PROBLEM_FIX_LEDGER_2026-04-24.md` or its successor with the problem, owning layer/root cause, fix, proof status, and remaining boundary.
 - Do not rely on transcript memory alone for previously found failures; ground continuation against the ledger before resuming a phase proof.
 
+## Telegram proof routing law
+
+- Do not rediscover the direct Telegram proof route from scratch each phase. Ground it in this rule and the ledger.
+- OpenClaw `--to <direct chat>` collapses direct chats to the main session key; it is not the ME-ANNA Telegram-direct proof route and must not be used to prove `agent:main:telegram:direct:<chat>`.
+- The accepted direct CLI-origin Telegram delivery proof shape is:
+  - `openclaw --profile fastlane agent --deliver --channel telegram --reply-channel telegram --reply-to 685428367 --session-id <phase-proof-id> --message <prompt> --thinking xhigh --json --timeout <seconds>`
+- That route may use OpenClaw session key `agent:main:main`; it is accepted only for transport/delivery proof when the committed ME-ANNA `finalVisibleOutputSourceContract` is returned as `replyOverrideText`, the exact-send clamp is defense-in-depth only, and the `message_sent` receipt is attached back to controller state.
+- For human inbound Telegram proof or controller-first sequential proof suites, use the existing controller/Telegram proof path recorded in the ledger; do not substitute `--to`.
+- Native OpenClaw helper calls used inside ME-ANNA surfaces, such as read-only external-reference retrieval, must be tagged/quarantined as helper/tool calls so they cannot create visible ME-ANNA operator turns.
+
 ## ExecPlans
 
 When work spans more than one bounded behavior family, more than one canonical owner, or more than one restart/proof loop, create or update an ExecPlan in `PLANS.md` before editing.
+
+Before any new phase implementation, perform a roadmap backtrace from the latest planned dependent phase back to the current phase. Install only the fields, refs, proof hooks, and rollback slots that later phases will need now; do not activate future behavior early.
 
 ## Working style
 

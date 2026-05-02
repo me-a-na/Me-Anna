@@ -460,6 +460,8 @@ def canonical_semantic_family(value: Any) -> str:
         "self_update_awareness",
         "memory_readback",
         "previous_answer_audit",
+        "interpretive_completion",
+        "creative_basis_explanation",
         "quote_proof_request",
         "same_self_followup",
         "proposal_continuation",

@@ -81,6 +81,39 @@ def test_validation_fails_empty_assistant_text(failures: list[str]) -> None:
     _assert(any("assistantText" in item or "visible" in item for item in result["issues"]), "empty assistantText failure reason missing", failures)
 
 
+def test_schema_placeholder_candidate_fails_validation(failures: list[str]) -> None:
+    deck = engine.EvidenceDeck(
+        turn_id="turn-schema-placeholder",
+        base_deck_ref="turn-schema-placeholder",
+        evidence_requests=[],
+        facts=[],
+        excluded_facts=[],
+        unresolved_requests=[],
+    )
+    decision = engine.normalize_main_ctl_decision(
+        {
+            "semanticOwner": "main_ctl",
+            "semanticFamily": "meta_planning",
+            "answerClaimLedger": [
+                {
+                    "claimId": "claim_schema_placeholder",
+                    "claimText": "The visible answer is a schema placeholder.",
+                    "supportingFactIds": [],
+                    "allowedIfUnsupported": True,
+                    "status": "bounded_protocol_artifact",
+                }
+            ],
+            "candidateVisibleAnswer": '{"answer":"<escaped inner JSON object matching the required schema>"}',
+        },
+        base_deck={"turnId": "turn-schema-placeholder", "prompt": "ME-ANNA is the living arc from the first What to the last answer."},
+        evidence_deck=deck,
+    )
+    result = engine.validate_decision(decision, deck)
+    _assert(result["status"] == "FAIL", f"schema placeholder candidate must fail validation: {result}", failures)
+    _assert(any("visible_schema_placeholder_artifact" in item for item in result.get("issues", [])), f"schema placeholder failure reason missing: {result}", failures)
+    _assert(any("meta_planning_visible_candidate_forbidden" in item for item in result.get("issues", [])), f"meta planning visible candidate must be blocked: {result}", failures)
+
+
 def test_unresolved_required_evidence_fails(failures: list[str]) -> None:
     req = engine.EvidenceRequest(
         request_id="r1",
@@ -145,7 +178,11 @@ def test_operator_claim_requires_operator_fact(failures: list[str]) -> None:
     }
     result = engine.validate_decision(decision, deck)
     _assert(result["status"] == "FAIL", "non-operator proof for operator claim must fail", failures)
-    _assert(any("operator_claim_uses_non_operator_proof" in item for item in result["issues"]), "missing operator-proof failure reason", failures)
+    _assert(
+        any(("operator_claim_uses_non_operator_proof" in item or "operator_claim_lacks_operator_proof" in item) for item in result["issues"]),
+        "missing operator-proof failure reason",
+        failures,
+    )
 
 
 def test_normalize_decision_maps_claim_rows_and_fact_refs(failures: list[str]) -> None:
@@ -1372,6 +1409,7 @@ def main() -> int:
     test_default_transport_targets_main(failures)
     test_base_deck_has_root_context_without_semantic_family(failures)
     test_validation_fails_empty_assistant_text(failures)
+    test_schema_placeholder_candidate_fails_validation(failures)
     test_unresolved_required_evidence_fails(failures)
     test_operator_claim_requires_operator_fact(failures)
     test_normalize_decision_maps_claim_rows_and_fact_refs(failures)

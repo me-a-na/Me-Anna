@@ -515,7 +515,20 @@ def build_turn_orientation_frame(
         if isinstance(supplied.get("selectedMemoryQueries"), list)
         else selected_memory_queries_from_plan(plan)
     )
-    numeric_queries = numeric_offset_memory_queries_from_prompt(user_prompt)
+    orientation_class_hint = coerce_text(supplied.get("orientationClass") or previous.get("orientationClass") or primary_family)
+    future_action_orientation = orientation_class_hint in {
+        "operator_directive_future_action",
+        "operator_directive_with_deferred_action_capability_check",
+        "operator_directive_with_timed_future_action",
+        "operator_directive_with_temporal_outbound_boundary",
+        "operator_directive_with_capability_boundary",
+    }
+    if future_action_orientation:
+        selected_memory_queries = [
+            query for query in selected_memory_queries
+            if coerce_text(query.get("intent")) != "structured_visible_offset_retrieval"
+        ]
+    numeric_queries = [] if future_action_orientation else numeric_offset_memory_queries_from_prompt(user_prompt)
     if numeric_queries:
         seen_query_keys = {
             (
@@ -554,7 +567,7 @@ def build_turn_orientation_frame(
         "speaker": coerce_text(supplied.get("speaker")) or "operator",
         "addressee": coerce_text(supplied.get("addressee")) or "me_anna",
         "utteranceTime": coerce_text(supplied.get("utteranceTime")) or coerce_text(base.get("controllerTurnStartAt")) or now_iso(),
-        "orientationClass": coerce_text(supplied.get("orientationClass")) or coerce_text(previous.get("orientationClass")) or primary_family or "operator_language",
+        "orientationClass": orientation_class_hint or "operator_language",
         "deicticResolutions": [normalize_deictic_resolution(item) for item in deictic_resolutions][:48],
         "selectedOrgans": string_list(supplied.get("selectedOrgans"), max_items=16) or selected_organs_from_base(base),
         "selectedTools": string_list(supplied.get("selectedTools"), max_items=16) or string_list(["visible_transcript_ledger", "provenance_memory_retrieval"], max_items=16),
@@ -563,6 +576,7 @@ def build_turn_orientation_frame(
         "selectedMemoryRefs": memory_refs,
         "selectedVisibleFrameRefs": selected_visible_frame_refs,
         "selectedInternalResidueRefs": selected_internal_residue_refs,
+        "interpretationFrameSet": supplied.get("interpretationFrameSet") if isinstance(supplied.get("interpretationFrameSet"), dict) else previous.get("interpretationFrameSet") if isinstance(previous.get("interpretationFrameSet"), dict) else item.get("interpretationFrameSet") if isinstance(item.get("interpretationFrameSet"), dict) else {},
         "answerDisposition": disposition,
         "uncertaintyBoundary": coerce_text(supplied.get("uncertaintyBoundary")) or coerce_text(previous.get("uncertaintyBoundary")) or ("answerable with explicit missing-evidence boundary" if disposition == "answer_with_limitation" else ""),
         "createdAt": now_iso(),
@@ -591,6 +605,7 @@ def normalize_turn_orientation_frame(value: Any) -> dict[str, Any]:
         "selectedMemoryRefs": string_list(item.get("selectedMemoryRefs"), max_items=16),
         "selectedVisibleFrameRefs": string_list(item.get("selectedVisibleFrameRefs"), max_items=12),
         "selectedInternalResidueRefs": string_list(item.get("selectedInternalResidueRefs"), max_items=12),
+        "interpretationFrameSet": item.get("interpretationFrameSet") if isinstance(item.get("interpretationFrameSet"), dict) else {},
         "answerDisposition": disposition,
         "uncertaintyBoundary": coerce_text(item.get("uncertaintyBoundary")),
         "createdAt": coerce_text(item.get("createdAt")) or now_iso(),

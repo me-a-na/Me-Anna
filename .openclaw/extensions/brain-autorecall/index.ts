@@ -3178,6 +3178,15 @@ function isSdkHiddenSyntheticMainPrompt(prompt: string): boolean {
   return text.includes("[SDK-1 hidden synthetic") || text.includes("SDK-1 isolated explicit-session probe.");
 }
 
+function isMeAnnaExternalReferenceHelperProcess(): boolean {
+  const env =
+    ((globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {}) as Record<
+      string,
+      string | undefined
+    >;
+  return env.ME_ANNA_EXTERNAL_REFERENCE_HELPER === "1" || env.ME_ANNA_SUPPRESS_CONTROLLER_HOOKS === "external_reference";
+}
+
 function buildSdkHiddenSyntheticControllerSessionKey(): string {
   const entropy = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
   return `anon:sdk-gateway-main:${entropy}`;
@@ -4005,6 +4014,7 @@ function extractUserTranscriptPrompt(text: string) {
   if (!cleaned) {
     return "";
   }
+  const cleanMessageIdSuffix = (value: string) => value.replace(/\s*\[message_id:[^\]]+\]\s*$/i, "").trim();
   const lines = cleaned
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -4013,12 +4023,26 @@ function extractUserTranscriptPrompt(text: string) {
     return "";
   }
 
+  const looksLikeTranscript =
+    lines.some((line) => /^\[telegram\s+/i.test(line)) ||
+    lines.some((line) => /^[^,\n]{1,80},\s*\[\d{2}\.\d{2}\.\d{4}\s+\d{2}:\d{2}\]/.test(line)) ||
+    lines.some((line) => /^(?:user|human|assistant|operator|me-anna|me_anna|therap)\s*:/i.test(line));
+  if (!looksLikeTranscript) {
+    const preserved = cleaned
+      .split(/\r?\n/)
+      .filter((line) => !/^\s*\[message_id:[^\]]+\]\s*$/i.test(line))
+      .filter((line) => !isContinuityAutoInjectedArtifact(line.trim()))
+      .join("\n")
+      .trim();
+    return cleanMessageIdSuffix(stripReplyScaffoldingFromText(preserved));
+  }
+
   for (let i = lines.length - 1; i >= 0; i -= 1) {
     const line = lines[i] ?? "";
     if (!/^\[telegram\s+/i.test(line)) {
       continue;
     }
-    const sanitized = line.replace(/\[message_id:[^\]]+\]\s*$/i, "").trim();
+    const sanitized = cleanMessageIdSuffix(line);
     if (sanitized) {
       return sanitized;
     }
@@ -4029,7 +4053,7 @@ function extractUserTranscriptPrompt(text: string) {
     if (!line || /^\[message_id:/i.test(line) || /^system:/i.test(line) || isContinuityAutoInjectedArtifact(line)) {
       continue;
     }
-    const sanitized = line.replace(/\[message_id:[^\]]+\]\s*$/i, "").trim();
+    const sanitized = cleanMessageIdSuffix(line);
     if (sanitized) {
       return sanitized;
     }
@@ -9015,6 +9039,37 @@ function firstNumberByKeys(objects: Record<string, unknown>[], keys: string[]) {
   return undefined;
 }
 
+function extractTelegramDeliveryMessageIdFromSentEvent(event: unknown): string {
+  if (!event || typeof event !== "object") {
+    return "";
+  }
+  const objects = collectNestedObjects(event, 5);
+  const stringId = firstStringByKeys(objects, [
+    "messageId",
+    "message_id",
+    "telegramMessageId",
+    "telegram_message_id",
+    "deliveryMessageId",
+    "delivery_message_id",
+    "sendMessageId",
+    "send_message_id",
+  ]);
+  if (stringId) {
+    return stringId;
+  }
+  const numericId = firstNumberByKeys(objects, [
+    "messageId",
+    "message_id",
+    "telegramMessageId",
+    "telegram_message_id",
+    "deliveryMessageId",
+    "delivery_message_id",
+    "sendMessageId",
+    "send_message_id",
+  ]);
+  return typeof numericId === "number" && Number.isFinite(numericId) ? String(numericId) : "";
+}
+
 function extractCallMetadataFromMessage(message: unknown): TurnEndCallMetadata | undefined {
   if (!message || typeof message !== "object") {
     return undefined;
@@ -9118,6 +9173,7 @@ export const __brainAutorecallTestHooks = {
   shouldSkipTargetedSelfControllerFollowups,
   resolveTargetedSelfControllerSystemPrompt,
   shouldFailOpenMainTelegramRotation,
+  extractTelegramDeliveryMessageIdFromSentEvent,
   classifyHotPathTelemetryEvent,
   patchTurnTelemetry,
 };
@@ -15839,6 +15895,26 @@ export default function register(api: any) {
       const sessionKeyForReset = normalizeSessionKey(ctx?.sessionKey);
       const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
 
+      if (isMeAnnaExternalReferenceHelperProcess()) {
+        pendingPathAccessBySession.delete(sessionKeyForReset);
+        policyThresholdsBySession.delete(sessionKeyForReset);
+        policyTuneContextBySession.delete(sessionKeyForReset);
+        continuityCanonicalBySession.delete(sessionKeyForReset);
+        executiveTurnPlanBySession.delete(sessionKeyForReset);
+        meAnnaTurnBySession.delete(sessionKeyForReset);
+        pendingDurableSemanticAnswerBySession.delete(sessionKeyForReset);
+        exactControllerReplyClampBySession.delete(sessionKeyForReset);
+        finalVisibleContractDeliveryBySession.delete(sessionKeyForReset);
+        recallQueryClassBySession.delete(sessionKeyForReset);
+        historyRecallFallbackAllowedBySession.delete(sessionKeyForReset);
+        explicitForensicsRequestedBySession.delete(sessionKeyForReset);
+        blockedToolEventsBySession.delete(sessionKeyForReset);
+        pendingTransportMetaBySession.delete(sessionKeyForReset);
+        gatewayTurnTelemetryBySession.delete(sessionKeyForReset);
+        api.logger?.debug?.(`[brain-autorecall] skipped ME-ANNA controller hook for external-reference helper session ${sessionKeyForReset}`);
+        return;
+      }
+
       const allowedProviders =
         Array.isArray(rawCfg.allowedProviders) && rawCfg.allowedProviders.length > 0
           ? rawCfg.allowedProviders.map((p) => normalizeProvider(p)).filter(Boolean)
@@ -15867,6 +15943,10 @@ export default function register(api: any) {
       const rawQuery = typeof event?.prompt === "string" ? event.prompt.trim() : "";
       const wrappedTelegramMeta = extractWrappedTelegramMessageMeta(rawQuery);
       const directTelegramChatId = directTelegramChatIdFromSessionKey(sessionKey);
+      const ctxConversationId = (ctx as { conversationId?: unknown })?.conversationId;
+      const directTelegramReplyTarget =
+        directTelegramChatId ||
+        (typeof ctxConversationId === "string" ? ctxConversationId.replace(/^telegram:/i, "").trim() : "");
       const directLanePrompt = isMainDirectSessionKey(sessionKey) ? sanitizeMainDirectPrompt(rawQuery) : { prompt: rawQuery };
       const query = (directLanePrompt.prompt ?? "").trim() || rawQuery;
       const gatewayIngressAt = nowIso();
@@ -16111,8 +16191,9 @@ export default function register(api: any) {
                 {
                   promptText: query,
                   sessionKey,
+                  sourceSurface: provider || ctx?.channelId || ctx?.messageProvider || "",
                   sourceMessageId: wrappedTelegramMeta.messageId,
-                  replyTarget: "",
+                  replyTarget: directTelegramReplyTarget,
                 },
                 DEFAULT_ME_ANNA_CTL_TIMEOUT_MS,
               );
@@ -16157,8 +16238,10 @@ export default function register(api: any) {
             prompt: query,
             routeDecision: routeTurn ?? undefined,
             transportSessionEvidence,
+            sourceSurface: provider || ctx?.channelId || ctx?.messageProvider || "",
             sourceMessageId: wrappedTelegramMeta.messageId,
             sourceMessageTimestamp: wrappedTelegramMeta.timestamp,
+            replyTarget: directTelegramReplyTarget,
             directTurnInterpretation: directTurnInterpretation ?? undefined,
             gatewayIngressAt,
             originClass: sdkHiddenSyntheticMainProbe ? "synthetic_selftest" : undefined,
@@ -18449,23 +18532,37 @@ export default function register(api: any) {
   api.on(
     "message_sent",
     async (
-      event: { to: string; content: string; success: boolean; error?: string; messageId?: string | number },
+      event: Record<string, unknown> & { to: string; content: string; success: boolean; error?: string; messageId?: string | number },
       ctx: { channelId: string; accountId?: string; conversationId?: string },
     ) => {
       const channelId = normalizeProvider(ctx?.channelId);
       const rawTarget = typeof event?.to === "string" ? event.to.trim() : "";
       const normalizedTarget = rawTarget.replace(/^telegram:/i, "").trim();
       if (channelId === "telegram") {
-        const pending = pendingTelegramSendByChatId.get(normalizedTarget);
+        let pending = pendingTelegramSendByChatId.get(normalizedTarget);
+        if (!pending?.turnId) {
+          const onlyFreshClamp = singleFreshExactControllerReplyClamp();
+          const onlyFreshContract =
+            onlyFreshClamp ||
+            singleFreshFinalVisibleContractDelivery() ||
+            (await loadFreshFinalVisibleContractDeliveryFromLifecycle(resolveWorkspaceDir(api, undefined)));
+          if (onlyFreshContract?.turnId) {
+            pending = {
+              sessionKey: onlyFreshContract.sessionKey,
+              turnId: onlyFreshContract.turnId,
+              exactControllerReplyOnly: onlyFreshContract.content,
+            };
+            if (normalizedTarget) {
+              pendingTelegramSendByChatId.set(normalizedTarget, pending);
+            }
+          }
+        }
         if (pending?.turnId) {
           const deliveredAt = nowIso();
-          const deliveryMessageIdRaw = event?.messageId;
-          const deliveryMessageId =
-            typeof deliveryMessageIdRaw === "number"
-              ? String(deliveryMessageIdRaw)
-              : typeof deliveryMessageIdRaw === "string"
-                ? deliveryMessageIdRaw.trim()
-                : "";
+          const deliveryMessageId = extractTelegramDeliveryMessageIdFromSentEvent(event);
+          api.logger?.info?.(
+            `[brain-autorecall] telegram message_sent observed for session ${pending.sessionKey} turn=${pending.turnId} chat=${normalizedTarget || rawTarget} message=${deliveryMessageId || "missing"}`,
+          );
           const patch: GatewayTurnTelemetry = {
             ...(gatewayTurnTelemetryBySession.get(pending.sessionKey) ?? {
               sessionKey: pending.sessionKey,
@@ -18477,8 +18574,8 @@ export default function register(api: any) {
           };
           gatewayTurnTelemetryBySession.set(pending.sessionKey, patch);
           await patchTurnTelemetry(resolveWorkspaceDir(api, undefined), pending.turnId, patch);
-          if (event?.success && deliveryMessageId) {
-            await runMeAnnaCtlCommand(
+          if (event?.success) {
+            const receiptResult = await runMeAnnaCtlCommand(
               resolveWorkspaceDir(api, undefined),
               "record-telegram-delivery-receipt",
               {
@@ -18495,10 +18592,18 @@ export default function register(api: any) {
               },
               15_000,
             );
+            api.logger?.info?.(
+              `[brain-autorecall] telegram delivery receipt record result turn=${pending.turnId} status=${String(receiptResult?.status ?? "missing")} reason=${String(receiptResult?.reason ?? "")}`,
+            );
           }
           pendingTelegramSendByChatId.delete(normalizedTarget);
           exactControllerReplyClampBySession.delete(pending.sessionKey);
           finalVisibleContractDeliveryBySession.delete(pending.sessionKey);
+        } else if (event?.success) {
+          const deliveryMessageId = extractTelegramDeliveryMessageIdFromSentEvent(event);
+          api.logger?.warn?.(
+            `[brain-autorecall] telegram message_sent had no attachable controller turn chat=${normalizedTarget || rawTarget} message=${deliveryMessageId || "missing"}`,
+          );
         }
       }
       const rawCfg: BrainAutoRecallConfig = (api.pluginConfig ?? {}) as BrainAutoRecallConfig;
@@ -18766,6 +18871,44 @@ export default function register(api: any) {
           }
         } catch (err) {
           api.logger?.debug?.(`[brain-autorecall] me_anna turn-end failed: ${String(err)}`);
+        }
+        const postTurnEndTelemetry = gatewayTurnTelemetryBySession.get(sessionKey);
+        const postTurnEndDeliveryMessageId =
+          typeof postTurnEndTelemetry?.telegramDeliveryMessageId === "string"
+            ? postTurnEndTelemetry.telegramDeliveryMessageId.trim()
+            : "";
+        if (postTurnEndDeliveryMessageId) {
+          const postTurnEndReceiptText =
+            exactControllerReplyClampForSession(sessionKey) ||
+            (finalVisibleContractDeliveryBySession.get(sessionKey)?.content ?? "") ||
+            stripReplyScaffoldingFromText(latestAssistantText).trim();
+          const postTurnEndReceiptResult = await runMeAnnaCtlCommand(
+            workspaceDir,
+            "record-telegram-delivery-receipt",
+            {
+              turnId: meAnnaTurn.turnId,
+              sessionKey: meAnnaTurn.sessionKey || sessionKey,
+              deliveryMessageId: postTurnEndDeliveryMessageId,
+              telegramDeliveryMessageId: postTurnEndDeliveryMessageId,
+              target:
+                typeof postTurnEndTelemetry?.telegramDeliveryTarget === "string"
+                  ? postTurnEndTelemetry.telegramDeliveryTarget.trim()
+                  : directTelegramChatId || "",
+              content: postTurnEndReceiptText,
+              deliveredAt:
+                typeof postTurnEndTelemetry?.telegramSendCompletedAt === "string"
+                  ? postTurnEndTelemetry.telegramSendCompletedAt
+                  : nowIso(),
+              telegramSendCompletedAt:
+                typeof postTurnEndTelemetry?.telegramSendCompletedAt === "string"
+                  ? postTurnEndTelemetry.telegramSendCompletedAt
+                  : nowIso(),
+            },
+            15_000,
+          );
+          api.logger?.info?.(
+            `[brain-autorecall] post-turn-end telegram receipt reconcile turn=${meAnnaTurn.turnId} status=${String(postTurnEndReceiptResult?.status ?? "missing")} reason=${String(postTurnEndReceiptResult?.reason ?? "")}`,
+          );
         }
       }
 

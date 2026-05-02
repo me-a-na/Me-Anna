@@ -196,6 +196,34 @@ def main() -> int:
             },
         )
         require(exact_family_decision.get("candidateVisibleAnswer") == decision.get("candidateVisibleAnswer"), "exact visible-memory lookup family must be eligible for deterministic exact-offset closure", failures)
+        fresh_interpretation_base_deck = {
+            **base_deck,
+            "turnOrientationFrame": {
+                "semanticOwner": "main_ctl",
+                "orientationClass": "interpretive_self_poetic_followup",
+                "interpretationFrameSet": {
+                    "frameSetId": "ifs-fresh-current",
+                    "frameMode": "fresh_current_interpretation",
+                    "selectedFrameId": "self_poetic",
+                    "candidates": [{"frameId": "self_poetic", "frameKind": "self_poetic", "selected": True}],
+                },
+            },
+        }
+        blocked_exact_decision = engine.build_exact_offset_memory_backed_main_ctl_decision(
+            fresh_interpretation_base_deck,
+            evidence_deck,
+            deck,
+            {
+                "semanticFamily": "interpretive_completion",
+                "interpretationFrameSet": fresh_interpretation_base_deck["turnOrientationFrame"]["interpretationFrameSet"],
+                "candidateVisibleAnswer": "",
+            },
+        )
+        require(
+            not blocked_exact_decision,
+            "fresh/current interpretation frame must not be replaced by deterministic exact-offset recall",
+            failures,
+        )
         assistant_plan = {
             "semanticOwner": "main_ctl",
             "evidenceRequests": [

@@ -253,6 +253,25 @@ def refresh_state(workspace: pathlib.Path, registry_state: dict[str, Any] | None
         if isinstance(registry_state, dict)
         else me_anna_procedural_schema_registry.load_state(workspace)
     )
+    if not bool(registry.get("available")):
+        try:
+            import codex_semantic_consult
+            import me_anna_due_tasks
+            import me_anna_outbound_actions
+
+            registry = me_anna_procedural_schema_registry.refresh_registry_state(
+                workspace,
+                action_kinds=list(me_anna_outbound_actions.ACTION_KINDS),
+                due_task_classes=list(me_anna_due_tasks.TASK_CLASSES),
+                consult_registry=codex_semantic_consult.load_consult_taxonomy_registry(workspace),
+            )
+        except Exception:
+            registry = me_anna_procedural_schema_registry.build_registry_state(
+                workspace,
+                action_kinds=["long_silence_checkin", "timed_commitment", "bounded_followup"],
+                due_task_classes=["operator_message_due_task", "directive_state_write_due_task"],
+                consult_registry={},
+            )
     config = load_config(workspace)
     entries: list[dict[str, Any]] = []
     invalid_schema_count = 0

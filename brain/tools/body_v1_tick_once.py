@@ -54,6 +54,7 @@ BODY_DB_TIMEOUT_SECONDS = 30
 BODY_DB_BUSY_TIMEOUT_MS = 30000
 BODY_HOT_INTEGRITY_TIMEOUT_SECONDS = 8
 BODY_FULL_INTEGRITY_TIMEOUT_SECONDS = 30
+MAX_EVIDENCE_HASH_BYTES = 4 * 1024 * 1024
 OPERATOR_MESSAGE_DELIVERY_SWEEP_PLAN_ID = "operator_message_delivery_sweep"
 OPERATOR_MESSAGE_DELIVERY_SWEEP_PRIORITY = 127
 IDLE_DELIBERATION_REVIEW_SWEEP_PLAN_ID = "idle_deliberation_review_sweep"
@@ -201,7 +202,7 @@ DEFAULT_PLAN_DEFS = (
         "payload": {
             "v": 1,
             "mode": "read_only",
-            "dispatchTimeoutSeconds": 180,
+            "dispatchTimeoutSeconds": 900,
             "deliverAfterQueue": True,
         },
         "status": "active",
@@ -214,7 +215,7 @@ DEFAULT_PLAN_DEFS = (
         "payload": {
             "v": 1,
             "mode": "read_only",
-            "dispatchTimeoutSeconds": 180,
+            "dispatchTimeoutSeconds": 900,
             "maxItems": 6,
             "idleRetryMinutes": 15,
             "busyRetryMinutes": 5,
@@ -1020,13 +1021,33 @@ def percentile(values: list[float], p: float) -> float:
 
 def file_hash(path: pathlib.Path) -> str:
     hasher = hashlib.sha256()
+    try:
+        stat = path.stat()
+    except Exception:
+        return ""
+    file_size = int(getattr(stat, "st_size", 0) or 0)
+    if file_size > MAX_EVIDENCE_HASH_BYTES:
+        # BodyLoop evidence refs can point at huge rolling logs. Hash a bounded
+        # prefix plus stable file metadata so timed plans cannot miss due windows
+        # while reading multi-GB diagnostics.
+        remaining = MAX_EVIDENCE_HASH_BYTES
+        with path.open("rb") as fh:
+            while remaining > 0:
+                chunk = fh.read(min(65536, remaining))
+                if not chunk:
+                    break
+                hasher.update(chunk)
+                remaining -= len(chunk)
+        marker = f"size={file_size};mtime_ns={int(getattr(stat, 'st_mtime_ns', 0) or 0)}"
+        hasher.update(marker.encode("utf-8", errors="replace"))
+        return f"sha256_prefix4m:{hasher.hexdigest()}"
     with path.open("rb") as fh:
         while True:
             chunk = fh.read(65536)
             if not chunk:
                 break
             hasher.update(chunk)
-    return hasher.hexdigest()
+    return f"sha256:{hasher.hexdigest()}"
 
 
 def load_json(path: pathlib.Path) -> dict[str, Any] | None:
@@ -3328,6 +3349,94 @@ def budget_gate(
             return False, "adoption_budget_exceeded", to_iso(next_day)
 
     return True, "", ""
+
+
+def due_operator_visible_message_count(workspace: pathlib.Path, *, now_iso_text: str) -> int:
+    db_path = workspace / "brain" / "_state" / "brain.db"
+    if not db_path.exists():
+        return 0
+    try:
+        conn = sqlite3.connect(db_path, timeout=BODY_DB_TIMEOUT_SECONDS)
+        try:
+            row = conn.execute(
+                """
+                SELECT COUNT(*) FROM operator_messages
+                WHERE status = 'pending'
+                  AND visibility_class = 'operator_visible'
+                  AND channel = 'telegram'
+                  AND (deliver_after IS NULL OR deliver_after = '' OR deliver_after <= ?);
+                """,
+                (now_iso_text,),
+            ).fetchone()
+        finally:
+            conn.close()
+    except sqlite3.Error:
+        return 0
+    return max(0, safe_int((row or [0])[0], 0))
+
+
+def next_explicit_operator_outbound_action_due_at(workspace: pathlib.Path, *, now: datetime) -> str:
+    state = load_json(workspace / "brain" / "_state" / "lifecycle" / "outbound-action-state.json") or {}
+    actions = state.get("actions") if isinstance(state, dict) and isinstance(state.get("actions"), list) else []
+    candidates: list[datetime] = []
+    for item in actions:
+        if not isinstance(item, dict):
+            continue
+        if str(item.get("actionKind") or "").strip() != "timed_commitment":
+            continue
+        if str(item.get("originClass") or "").strip() != "operator":
+            continue
+        if str(item.get("visibilityClass") or "").strip() != "operator_visible":
+            continue
+        if str(item.get("state") or "").strip() in {"sent", "expired", "cancelled", "failed"}:
+            continue
+        desired = max(1, safe_int(item.get("desiredDispatchCount"), 1))
+        completed = max(0, safe_int(item.get("completedDispatchCount"), 0))
+        if completed >= desired:
+            continue
+        not_before = parse_iso(str(item.get("notBefore") or ""))
+        if not_before is None:
+            continue
+        due_by = parse_iso(str(item.get("dueBy") or ""))
+        packet = item.get("deferredTaskPacket") if isinstance(item.get("deferredTaskPacket"), dict) else {}
+        is_live_turn = (
+            str(item.get("laneClass") or "").strip() == "live_turn"
+            or str(packet.get("executorKey") or "").strip() == "main_ctl_deferred_turn"
+            or str(packet.get("taskClass") or "").strip() == "deferred_live_turn_due_task"
+        )
+        grace_expires_at = parse_iso(str(item.get("graceExpiresAt") or "")) if is_live_turn else None
+        effective_expiry = grace_expires_at if grace_expires_at is not None else due_by
+        if effective_expiry is not None and now > effective_expiry:
+            continue
+        candidates.append(not_before)
+    if not candidates:
+        return ""
+    return to_iso(min(candidates))
+
+
+def due_explicit_operator_outbound_action_count(workspace: pathlib.Path, *, now: datetime) -> int:
+    next_due = parse_iso(next_explicit_operator_outbound_action_due_at(workspace, now=now))
+    if next_due is None or next_due > now:
+        return 0
+    return 1
+
+
+def urgent_plan_budget_exemption_reason(
+    workspace: pathlib.Path,
+    plan: dict[str, Any],
+    *,
+    now: datetime,
+) -> str:
+    kind = LEGACY_KIND_ALIASES.get(str(plan.get("kind") or ""), str(plan.get("kind") or ""))
+    if kind == "temporal_intent_reconcile":
+        should_run, _awareness, gate_reason, _gated_due = temporal_reconcile_gate(workspace)
+        due_actions = due_explicit_operator_outbound_action_count(workspace, now=now)
+        if should_run and due_actions > 0:
+            return f"urgent_temporal_reconcile:{gate_reason}:operator_outbound_due"
+        return ""
+    if kind == "operator_message_delivery_sweep" and due_operator_visible_message_count(workspace, now_iso_text=to_iso(now)) > 0:
+        return "operator_visible_message_due"
+    return ""
 
 
 def apply_execution_budget(budget: dict[str, Any], plan: dict[str, Any]) -> None:
@@ -6081,11 +6190,23 @@ def run_tick_once(
             "urgent_guardian": "urgentGuardian",
         }.get(str(probe_scope or "").strip().lower(), "bodyDefault")
         external_probe_budget = probe_scope_key in {"advisoryReadonly", "urgentGuardian"}
+        budget_exemption_reason = urgent_plan_budget_exemption_reason(workspace, selected, now=started)
+        budget_exempt = bool(budget_exemption_reason)
 
         allowed, budget_reason, budget_cooldown = (True, "", "")
-        if not external_probe_budget:
+        if not external_probe_budget and not budget_exempt:
             allowed, budget_reason, budget_cooldown = budget_gate(budget_state, selected, started)
         if not allowed:
+            selected_kind = LEGACY_KIND_ALIASES.get(str(selected.get("kind") or ""), str(selected.get("kind") or ""))
+            if selected_kind == "temporal_intent_reconcile":
+                next_operator_due = next_explicit_operator_outbound_action_due_at(workspace, now=started)
+                next_operator_due_dt = parse_iso(next_operator_due)
+                budget_cooldown_dt = parse_iso(budget_cooldown)
+                if next_operator_due_dt is not None and (
+                    budget_cooldown_dt is None or next_operator_due_dt < budget_cooldown_dt
+                ):
+                    budget_cooldown = next_operator_due
+                    budget_reason = f"{budget_reason}:operator_outbound_due_preserved"
             latency_budget_state, initial_latency_budget_snapshot = apply_latency_budget_state(
                 latency_budget_state,
                 observed_ms=0,
@@ -6129,6 +6250,7 @@ def run_tick_once(
                 "executionContext": BODY_CONTEXT,
                 "sessionKey": body_session_key,
                 "probeScope": probe_scope_key,
+                "budgetExemptionReason": budget_exemption_reason,
                 "body": {
                     "sleepPosture": str(sleep_snapshot.get("currentPosture") or ""),
                     "sleeping": bool(sleep_snapshot.get("sleeping")),
@@ -6182,6 +6304,8 @@ def run_tick_once(
         result_payload["executionContext"] = BODY_CONTEXT
         result_payload["sessionKey"] = body_session_key
         result_payload["probeScope"] = probe_scope_key
+        if budget_exemption_reason:
+            result_payload["budgetExemptionReason"] = budget_exemption_reason
         strong_signals = dedupe_strings(list(result.get("strongSignals") or []))
         plan_updates = list(result.get("planUpdates") or [])
         state_updates = dict(result.get("stateUpdates") or {})
@@ -6481,13 +6605,25 @@ def run_tick_once(
 
         extra_plan_writes += ensure_alive_plan(cur, finished_iso)
 
-        if not external_probe_budget:
+        if not external_probe_budget and not budget_exempt:
             apply_execution_budget(budget_state, selected)
         apply_plan_write_budget(budget_state, plan_writes + extra_plan_writes)
         apply_watcher_add_budget(budget_state, extra_watcher_adds)
 
         if budget_skip_reasons:
             result_payload["budgetSkips"] = dedupe_strings(budget_skip_reasons)
+
+        effective_next_due = next_due if next_due else selected["due_at"]
+        effective_next_status = next_status
+        if isinstance(selected_plan_update, dict):
+            override_due = str(selected_plan_update.get("due_at") or selected_plan_update.get("dueAt") or "").strip()
+            override_status = str(selected_plan_update.get("status") or "").strip()
+            if override_due:
+                effective_next_due = override_due
+            if override_status:
+                effective_next_status = override_status
+        next_due = effective_next_due
+        next_status = effective_next_status
 
         if not dry_run:
             cur.execute(
@@ -6537,16 +6673,6 @@ def run_tick_once(
                         row["metadata_json"],
                     ),
                 )
-
-            effective_next_due = next_due if next_due else selected["due_at"]
-            effective_next_status = next_status
-            if isinstance(selected_plan_update, dict):
-                override_due = str(selected_plan_update.get("due_at") or selected_plan_update.get("dueAt") or "").strip()
-                override_status = str(selected_plan_update.get("status") or "").strip()
-                if override_due:
-                    effective_next_due = override_due
-                if override_status:
-                    effective_next_status = override_status
 
             cur.execute(
                 """

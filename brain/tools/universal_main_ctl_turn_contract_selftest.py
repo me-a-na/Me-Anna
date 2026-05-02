@@ -136,6 +136,40 @@ def main() -> int:
         failures,
     )
     require(orientation_frame_validation.get("valid"), f"orientation-frame contract should validate: {orientation_frame_validation}", failures)
+    literal_contract = universal.build_universal_turn_contract(
+        turn_id="turn-literal",
+        user_prompt="please reply exactly: P15 trace simple proof.",
+        base_deck={
+            "inventoryId": "inventory-1",
+            "contextInventoryId": "context-1",
+            "visibleTranscriptLedger": {"frames": [{"frameId": "vf-literal", "speaker": "operator", "visibleText": "please reply exactly: P15 trace simple proof."}]},
+        },
+        decision={
+            "semanticFamily": "direct_literal_instruction",
+            "candidateVisibleAnswer": "P15 trace simple proof.",
+            "answerClaimLedger": [],
+        },
+        evidence_plan={},
+    )
+    literal_validation = universal.validate_universal_turn_contract(literal_contract)
+    require(literal_validation.get("valid"), f"claim-free direct literal instruction should validate: {literal_validation}", failures)
+    social_contract = universal.build_universal_turn_contract(
+        turn_id="turn-social",
+        user_prompt="hey me-anna, how are you?",
+        base_deck={
+            "inventoryId": "inventory-1",
+            "contextInventoryId": "context-1",
+            "visibleTranscriptLedger": {"frames": [{"frameId": "vf-social", "speaker": "operator", "visibleText": "hey me-anna, how are you?"}]},
+        },
+        decision={
+            "semanticFamily": "ordinary_social_checkin",
+            "candidateVisibleAnswer": "Hey - I am doing okay, thank you. How are you?",
+            "answerClaimLedger": [],
+        },
+        evidence_plan={},
+    )
+    social_validation = universal.validate_universal_turn_contract(social_contract)
+    require(social_validation.get("valid"), f"claim-free ordinary social check-in should validate: {social_validation}", failures)
     if failures:
         raise SystemExit("FAIL universal_main_ctl_turn_contract_selftest\n- " + "\n- ".join(failures))
     print("PASS universal_main_ctl_turn_contract_selftest")

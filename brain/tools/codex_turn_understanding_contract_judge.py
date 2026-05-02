@@ -433,6 +433,8 @@ PRECONTRACT_OBSERVATION_KEYS = (
     "name_doctrine",
     "memory_readback",
     "previous_answer_audit",
+    "interpretive_completion",
+    "creative_basis_explanation",
     "quote_proof_request",
     "same_self_followup",
     "reply_choice_followup",

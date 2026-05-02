@@ -14,8 +14,16 @@ NORMAL_TOOL_MAX = 8000
 ELEVATED_TOTAL_INPUT_MAX = 96000
 ELEVATED_HIDDEN_MAX = 72000
 ELEVATED_TOOL_MAX = 24000
+MAIN_TURN_BUDGET_HARD_MULTIPLIER = 3
+MAIN_TURN_HARD_TOTAL_INPUT_MAX = ELEVATED_TOTAL_INPUT_MAX * MAIN_TURN_BUDGET_HARD_MULTIPLIER
+MAIN_TURN_HARD_HIDDEN_MAX = ELEVATED_HIDDEN_MAX * MAIN_TURN_BUDGET_HARD_MULTIPLIER
+MAIN_TURN_HARD_TOOL_MAX = ELEVATED_TOOL_MAX * MAIN_TURN_BUDGET_HARD_MULTIPLIER
 SIMPLE_STRUCTURED_TOTAL_INPUT_MAX = 4000
 ORDINARY_STRUCTURED_TOTAL_INPUT_MAX = 15000
+STRUCTURED_BUDGET_HARD_MULTIPLIER = 3
+SIMPLE_STRUCTURED_HARD_INPUT_MAX = SIMPLE_STRUCTURED_TOTAL_INPUT_MAX * STRUCTURED_BUDGET_HARD_MULTIPLIER
+ORDINARY_STRUCTURED_HARD_INPUT_MAX = ORDINARY_STRUCTURED_TOTAL_INPUT_MAX * STRUCTURED_BUDGET_HARD_MULTIPLIER
+COMPLEX_STRUCTURED_HARD_INPUT_MAX = ELEVATED_TOTAL_INPUT_MAX * STRUCTURED_BUDGET_HARD_MULTIPLIER
 STRUCTURED_COMPLEX_SURFACES = {
     "memory_evidence",
     "visible_transcript_ledger",
@@ -158,53 +166,76 @@ def structured_budget_policy(
 ) -> dict[str, Any]:
     opened = [coerce_text(item) for item in opened_surface_ids if coerce_text(item)]
     opened_set = set(opened)
-    if baseline_budget_class == "over_budget":
-        return {
-            "budgetPolicyKind": "over_absolute_budget",
-            "budgetTargetInputTokens": ELEVATED_TOTAL_INPUT_MAX,
-            "policyAction": "fail_closed",
-            "reason": "hidden Main/CTL structured call exceeds elevated absolute budget",
-        }
     if not opened:
         if total_input_tokens <= SIMPLE_STRUCTURED_TOTAL_INPUT_MAX:
             return {
                 "budgetPolicyKind": "simple_no_surface",
                 "budgetTargetInputTokens": SIMPLE_STRUCTURED_TOTAL_INPUT_MAX,
+                "budgetHardInputTokens": SIMPLE_STRUCTURED_HARD_INPUT_MAX,
                 "policyAction": "allow",
                 "reason": "simple no-surface hidden Main/CTL call within budget",
+            }
+        if total_input_tokens <= SIMPLE_STRUCTURED_HARD_INPUT_MAX:
+            return {
+                "budgetPolicyKind": "simple_no_surface_soft_over_target",
+                "budgetTargetInputTokens": SIMPLE_STRUCTURED_TOTAL_INPUT_MAX,
+                "budgetHardInputTokens": SIMPLE_STRUCTURED_HARD_INPUT_MAX,
+                "policyAction": "allow",
+                "reason": "simple no-surface hidden Main/CTL call exceeded the 4k target but stayed under the hard fail-closed cap",
             }
         return {
             "budgetPolicyKind": "simple_no_surface",
             "budgetTargetInputTokens": SIMPLE_STRUCTURED_TOTAL_INPUT_MAX,
+            "budgetHardInputTokens": SIMPLE_STRUCTURED_HARD_INPUT_MAX,
             "policyAction": "fail_closed",
-            "reason": "simple no-surface hidden Main/CTL call exceeded 4k input-token cap",
+            "reason": "simple no-surface hidden Main/CTL call exceeded hard input-token cap",
         }
     if opened_set.isdisjoint(STRUCTURED_COMPLEX_SURFACES):
         if total_input_tokens <= ORDINARY_STRUCTURED_TOTAL_INPUT_MAX:
             return {
                 "budgetPolicyKind": "ordinary_selected_surfaces",
                 "budgetTargetInputTokens": ORDINARY_STRUCTURED_TOTAL_INPUT_MAX,
+                "budgetHardInputTokens": ORDINARY_STRUCTURED_HARD_INPUT_MAX,
                 "policyAction": "allow",
                 "reason": "ordinary selected-surface hidden Main/CTL call within budget",
+            }
+        if total_input_tokens <= ORDINARY_STRUCTURED_HARD_INPUT_MAX:
+            return {
+                "budgetPolicyKind": "ordinary_selected_surfaces_soft_over_target",
+                "budgetTargetInputTokens": ORDINARY_STRUCTURED_TOTAL_INPUT_MAX,
+                "budgetHardInputTokens": ORDINARY_STRUCTURED_HARD_INPUT_MAX,
+                "policyAction": "allow",
+                "reason": "ordinary selected-surface hidden Main/CTL call exceeded the target but stayed under the 3x hard fail-closed cap",
             }
         return {
             "budgetPolicyKind": "ordinary_selected_surfaces",
             "budgetTargetInputTokens": ORDINARY_STRUCTURED_TOTAL_INPUT_MAX,
+            "budgetHardInputTokens": ORDINARY_STRUCTURED_HARD_INPUT_MAX,
             "policyAction": "fail_closed",
-            "reason": "ordinary selected-surface hidden Main/CTL call exceeded 15k input-token cap without complex-surface justification",
+            "reason": "ordinary selected-surface hidden Main/CTL call exceeded the 3x hard input-token cap without complex-surface justification",
         }
-    if baseline_budget_class in {"normal", "elevated"}:
+    if total_input_tokens <= ELEVATED_TOTAL_INPUT_MAX:
         return {
             "budgetPolicyKind": "complex_selected_surfaces",
             "budgetTargetInputTokens": ELEVATED_TOTAL_INPUT_MAX,
+            "budgetHardInputTokens": COMPLEX_STRUCTURED_HARD_INPUT_MAX,
             "policyAction": "allow",
             "reason": "complex selected-surface hidden Main/CTL call allowed with opened-surface justification",
+        }
+    if total_input_tokens <= COMPLEX_STRUCTURED_HARD_INPUT_MAX:
+        return {
+            "budgetPolicyKind": "complex_selected_surfaces_soft_over_target",
+            "budgetTargetInputTokens": ELEVATED_TOTAL_INPUT_MAX,
+            "budgetHardInputTokens": COMPLEX_STRUCTURED_HARD_INPUT_MAX,
+            "policyAction": "allow",
+            "reason": "complex selected-surface hidden Main/CTL call exceeded the target but stayed under the 3x hard fail-closed cap",
         }
     return {
         "budgetPolicyKind": "complex_selected_surfaces",
         "budgetTargetInputTokens": ELEVATED_TOTAL_INPUT_MAX,
+        "budgetHardInputTokens": COMPLEX_STRUCTURED_HARD_INPUT_MAX,
         "policyAction": "fail_closed",
-        "reason": "complex selected-surface hidden Main/CTL call exceeded elevated budget",
+        "reason": "complex selected-surface hidden Main/CTL call exceeded the 3x hard input-token cap",
     }
 
 
@@ -283,6 +314,7 @@ def build_structured_call_budget_report(
         "budgetClass": budget_class,
         "budgetPolicyKind": policy["budgetPolicyKind"],
         "budgetTargetInputTokens": policy["budgetTargetInputTokens"],
+        "budgetHardInputTokens": max(0, coerce_int(policy.get("budgetHardInputTokens"))),
         "policyAction": policy["policyAction"],
         "reason": policy["reason"],
         "openedSurfaceIds": opened_surface_ids,
@@ -406,6 +438,14 @@ def classify_budget(visible_prompt_tokens: int, hidden_context_tokens: int, tool
     ):
         return "elevated"
     return "over_budget"
+
+
+def within_hard_main_turn_budget(hidden_context_tokens: int, tool_output_tokens: int, total_input_tokens: int) -> bool:
+    return (
+        total_input_tokens <= MAIN_TURN_HARD_TOTAL_INPUT_MAX
+        and hidden_context_tokens <= MAIN_TURN_HARD_HIDDEN_MAX
+        and tool_output_tokens <= MAIN_TURN_HARD_TOOL_MAX
+    )
 
 
 def _compact_sections(
@@ -551,14 +591,34 @@ def apply_main_turn_budget_policy(
             "tokenizerRef": TOKENIZER_REF,
         }
 
+    if within_hard_main_turn_budget(
+        trimmed_history_counts["hiddenContextTokens"],
+        trimmed_history_counts["toolOutputTokens"],
+        trimmed_history_counts["totalInputTokens"],
+    ):
+        return {
+            **trimmed_history_counts,
+            "budgetClass": "over_budget",
+            "policyAction": "allow_soft_over_target",
+            "reason": "ordinary main turn exceeded the target after compact/trim stages but stayed under the 3x hard fail-closed cap",
+            "renderedContext": _sections_text(trimmed_history_sections),
+            "contextSections": trimmed_history_sections,
+            "trimmedSectionKeys": compacted_keys + trimmed_tool_keys + trimmed_history_keys,
+            "budgetTargetInputTokens": ELEVATED_TOTAL_INPUT_MAX,
+            "budgetHardInputTokens": MAIN_TURN_HARD_TOTAL_INPUT_MAX,
+            "tokenizerRef": TOKENIZER_REF,
+        }
+
     return {
         **trimmed_history_counts,
         "budgetClass": "over_budget",
         "policyAction": "fail_closed",
-        "reason": "ordinary main turn remained over budget after compact/trim stages",
+        "reason": "ordinary main turn exceeded the 3x hard fail-closed cap after compact/trim stages",
         "renderedContext": _sections_text(trimmed_history_sections),
         "contextSections": trimmed_history_sections,
         "trimmedSectionKeys": compacted_keys + trimmed_tool_keys + trimmed_history_keys,
+        "budgetTargetInputTokens": ELEVATED_TOTAL_INPUT_MAX,
+        "budgetHardInputTokens": MAIN_TURN_HARD_TOTAL_INPUT_MAX,
         "tokenizerRef": TOKENIZER_REF,
     }
 
@@ -577,6 +637,7 @@ def record_budget_observation(workspace: pathlib.Path, payload: dict[str, Any], 
         "budgetClass": coerce_text(payload.get("budgetClass")) or "unknown",
         "budgetPolicyKind": coerce_text(payload.get("budgetPolicyKind")) or "unknown",
         "budgetTargetInputTokens": max(0, coerce_int(payload.get("budgetTargetInputTokens"))),
+        "budgetHardInputTokens": max(0, coerce_int(payload.get("budgetHardInputTokens"))),
         "policyAction": coerce_text(payload.get("policyAction")) or "unknown",
         "reason": normalize_preview(payload.get("reason"), 220),
         "openedSurfaceIds": [coerce_text(item) for item in (payload.get("openedSurfaceIds") if isinstance(payload.get("openedSurfaceIds"), list) else []) if coerce_text(item)],

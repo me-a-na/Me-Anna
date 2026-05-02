@@ -1,0 +1,24 @@
+# P16 ProposalCompiler Checkpoint
+
+- Timestamp: 2026-05-02T13:24:21+03:00
+- Objective: checkpoint the verified P14/P15 transport, internet, trace, and browser-bootstrap state, then implement P16-001 as an inert ProposalCompiler.
+- Current truth: the workspace has many uncommitted prior phase changes. The current commit boundary must be scoped to verified source/docs/tests only, not runtime artifacts or unrelated deletions.
+- Completed:
+  - Codex session handoff written to `C:\Users\Ceausexu\.codex\handoffs\CODEX_SESSION_HANDOFF_20260502T102411Z.md`.
+  - Recent proven state includes SearXNG-backed external reference, OpenClaw pairing fix, browser profile bootstrap proof, P14-022 direct receipt persistence, P15 traces, and P15 surface reconciliation.
+- Pending:
+  - Review and commit the bounded verified checkpoint.
+  - Update `PLANS.md` and the phase ledger for P16-001 backtrace requirements.
+  - Implement ProposalCompiler state/events and compact proposal surface.
+  - Run static, focused, regression, and live proof.
+- Next exact step:
+  - Inspect staged scope with `git status --short` and stage only verified phase files.
+  - Exclude `private-state/**`, `brain/scratch/**`, runtime workspace state, generated artifacts, and unrelated deletions unless explicitly proven intentional.
+- Verification:
+  - Before this checkpoint, prior proof reported compile, focused tests, regression tests, TypeScript validation, and live Telegram proof for P15-006.
+  - P16 implementation proof has not started yet.
+- Risks:
+  - Root-level runtime changes may be tracked by the outer repo, not the workspace repo; record them honestly if they are not included in the workspace commit.
+  - ProposalCompiler must remain evidence-only and must not become a semantic owner, writer, scheduler, or speaker.
+- Resume from:
+  - Read this file first, then read `PLANS.md` P15/P16 sections and the ledger entries around P14-022, P15-006, and P16-001.

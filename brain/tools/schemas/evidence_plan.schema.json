@@ -73,6 +73,10 @@
         "selectedTools": { "type": "array", "items": { "type": "string" } },
         "selectedTruthSurfaces": { "type": "array", "items": { "type": "string" } },
         "selectedMemoryQueries": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+        "interpretationFrameSet": {
+          "type": "object",
+          "additionalProperties": true
+        },
         "answerDisposition": { "type": "string" },
         "uncertaintyBoundary": { "type": "string" }
       }

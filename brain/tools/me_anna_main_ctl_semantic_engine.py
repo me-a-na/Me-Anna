@@ -26,7 +26,10 @@ import me_anna_sdk_gateway
 import me_anna_kernel_validators
 import me_anna_autobiographical_memory
 import me_anna_call_budget
+import me_anna_interpretation_frames
 import me_anna_memory_promotion
+import me_anna_organ_surface_catalog
+import me_anna_external_reference
 import me_anna_source_catalog
 import me_anna_surface_opening
 import me_anna_turn_orientation
@@ -55,6 +58,20 @@ MAIN_CTL_PLANNER_TIMEOUT_SECONDS = 20
 MAIN_CTL_SYNTH_TIMEOUT_SECONDS = 25
 MAIN_CTL_SHADOW_THINKING_LEVEL = "xhigh"
 MAIN_CTL_SHADOW_MAX_ATTEMPTS = 3
+EXTERNAL_REFERENCE_REFINEMENT_SCHEMA = {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ExternalReferenceRefinementPlan",
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["semanticOwner", "needsRefinement", "queries", "urls", "reason"],
+    "properties": {
+        "semanticOwner": {"const": "main_ctl"},
+        "needsRefinement": {"type": "boolean"},
+        "queries": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
+        "urls": {"type": "array", "items": {"type": "string"}, "maxItems": 3},
+        "reason": {"type": "string"},
+    },
+}
 EVIDENCE_SOURCE_ALIASES = {
     "canonical_self_inventory": "canonical_self_inventory",
     "canonicalSelfInventory": "canonical_self_inventory",
@@ -97,7 +114,10 @@ EVIDENCE_SOURCE_ALIASES = {
     "active_self_workspace": "active_self_workspace",
     "active_referent": "active_referent",
 }
+EVIDENCE_SOURCE_ALIASES.update(me_anna_organ_surface_catalog.source_aliases())
 SEMANTIC_FAMILY_ALIASES = {
+    "self_doctrine": "name_doctrine",
+    "identity_doctrine": "name_doctrine",
     "operator_relationship_description": "operator_relationship",
     "relationship_description": "operator_relationship",
     "relationship_posture_readback": "operator_relationship",
@@ -107,6 +127,26 @@ SEMANTIC_FAMILY_ALIASES = {
     "authority_boundary_self_runtime": "authority_boundary",
     "self_runtime_authority_boundary": "authority_boundary",
     "authority_boundary_answer": "authority_boundary",
+    "creative_role_frame_completion": "interpretive_completion",
+    "creative_completion": "interpretive_completion",
+    "role_frame_completion": "interpretive_completion",
+    "riddle_completion": "interpretive_completion",
+    "cultural_reference_completion": "interpretive_completion",
+    "self_poetic_completion": "interpretive_completion",
+    "visible_followup_clarified_completion_attempt": "interpretive_completion",
+    "mixed_self_readiness_and_operator_framed_completion": "interpretive_completion",
+    "creative_basis_question": "creative_basis_explanation",
+    "basis_followup": "creative_basis_explanation",
+    "basis_explanation": "creative_basis_explanation",
+    "runtime_queue_explanation": "runtime_queue_introspection",
+    "runtime_queue_explanation_with_authority_boundary": "runtime_queue_introspection",
+    "runtime_queue_authority_boundary": "runtime_queue_introspection",
+    "authority_boundary_runtime_queue_followup": "runtime_queue_introspection",
+    "deictic_runtime_status_explanation": "runtime_queue_introspection",
+    "compound_current_self_state_with_visible_anchor_and_authority_boundary": "compound_current_condition_report",
+    "cross_surface_status_plus_visible_anchor_and_authority_boundary": "compound_current_condition_report",
+    "cross_surface_self_state_with_visible_anchor_and_authority_boundary": "compound_current_condition_report",
+    "compound_current_state_with_visible_anchor_and_authority_boundary": "compound_current_condition_report",
 }
 QUERY_STOPWORDS = {
     "a",
@@ -228,6 +268,9 @@ def canonical_request_source_role(value: Any) -> str:
         "archive_summary": "archive_summary",
         "archive_index": "archive_index",
         "recent_context": "recent_context",
+        "external_reference": "external_reference_receipts",
+        "external_reference_receipts": "external_reference_receipts",
+        "external_source": "external_reference_receipts",
     }
     return aliases.get(raw, raw)
 
@@ -239,12 +282,14 @@ def canonical_fact_source_role(source_role: Any, source_surface: Any) -> str:
         return "operator"
     if raw == "assistant":
         return "assistant"
-    if surface == "canonical_self_inventory":
+    if surface in {"canonical_self_inventory", "canonical_identity_spine_surface"}:
         return "controller_self"
     if surface in {"identity_state", "doctrine_ledger"}:
         return "controller_truth"
     if surface in {"active_self_workspace", "runtime_state"}:
         return "runtime"
+    if surface == "external_reference_surface":
+        return "external_reference_receipts"
     if surface == "promoted_memory_facts":
         return "governed_memory"
     if surface == "operator_sovereign_memory_write_state":
@@ -359,6 +404,36 @@ def synthetic_hidden_text(value: Any) -> bool:
         or "[me-anna hidden request" in lowered
         or "turn_understanding_judge" in lowered
     )
+
+
+def visible_candidate_protocol_artifact_issues(value: Any) -> list[str]:
+    text = coerce_text(value).strip()
+    if not text:
+        return []
+    lowered = text.lower()
+    issues: list[str] = []
+    if text.startswith("[ME-ANNA hidden synthetic main handshake]"):
+        issues.append("visible_hidden_main_handshake_artifact")
+    if text.startswith("Required inner JSON shape:") or text.startswith("Required outer wrapper shape:"):
+        issues.append("visible_hidden_schema_instruction_artifact")
+    if text.startswith("Return exactly one raw JSON object"):
+        issues.append("visible_hidden_wrapper_instruction_artifact")
+    if text.startswith('{"answer"') or text.startswith("{'answer'"):
+        if "<escaped inner json object" in lowered or "matching the required schema" in lowered:
+            issues.append("visible_schema_placeholder_artifact")
+        try:
+            parsed = json.loads(text)
+        except Exception:
+            parsed = {}
+        if isinstance(parsed, dict) and set(parsed.keys()) == {"answer"}:
+            answer = coerce_text(parsed.get("answer")).lower()
+            if "<escaped inner json object" in answer or "matching the required schema" in answer:
+                issues.append("visible_schema_placeholder_artifact")
+    out: list[str] = []
+    for issue in issues:
+        if issue and issue not in out:
+            out.append(issue)
+    return out[:8]
 
 
 def sanitize_shadow_runtime_text(value: Any, max_chars: int = 220) -> str:
@@ -831,6 +906,8 @@ def build_base_deck(
     base_deck = {
         "turnId": turn_id,
         "threadId": coerce_text(context_pack.get("threadId")),
+        "sourceChannel": coerce_text(context_pack.get("sourceChannel")),
+        "messageMeta": context_pack.get("messageMeta") if isinstance(context_pack.get("messageMeta"), dict) else {},
         "prompt": prompt,
         "canonicalSelfInventory": canonical_inventory if isinstance(canonical_inventory, dict) else {},
         "inventoryId": coerce_text(canonical_inventory.get("inventoryId")),
@@ -861,6 +938,7 @@ def build_base_deck(
         "activeReferent": compact_active_referent(state, context_pack, recent_window),
         "turnSelfPacket": compact_packet(state.get("turnSelfPacket") if isinstance(state.get("turnSelfPacket"), dict) else {}),
         "authoritySeal": compact_packet(state.get("authoritySeal") if isinstance(state.get("authoritySeal"), dict) else {}),
+        "recentCreativeBasisTraces": me_anna_interpretation_frames.load_recent_creative_basis_traces(workspace, limit=3),
         "recentVisibleFrames": [
             compact_frame(item)
             for item in (context_pack.get("assistantAnswerFrames") if isinstance(context_pack.get("assistantAnswerFrames"), list) else [])[:4]
@@ -902,7 +980,7 @@ def evidence_plan_instructions() -> str:
             "Order initialUnderstanding.likelyFamilies with the best primary answer family first.",
             "Use name_doctrine first for name meaning/doctrine, self_purpose first for purpose/mission, architect_mind first for architect-mind definition, organ_inventory or self_topology first for organ/topology inventory, and self_identity first only when identity itself is the requested answer.",
             "Do not classify by keyword table. Use the prompt plus AlwaysCoreDeck context and surface catalog.",
-            "Use CanonicalSelfInventory first for self/name/doctrine/mission/topology questions.",
+            "Use canonical_identity_spine_surface for direct self-name, compact identity, pronoun/self-presentation, and bounded name-doctrine support. Use full CanonicalSelfInventory only for broad selfhood, exact canonical inventory, organs/topology, or deeper inventory drilldown. For current mission priority/arbitration, use mission_arbitration_surface and its compact mission doctrine fact instead of opening full canonical inventory.",
             "Use CurrentOperatorContextInventory first for relationship, directive, and runtime-policy questions.",
             "Use SelfIntrospectionSelection as CTL-internal shaping, not as a second semantic owner.",
             "Use SelfObjectGraph only as a structured self-map for relevant organs, WHAT tags, and deeper surfaces; it is not a final answer owner.",
@@ -917,7 +995,15 @@ def evidence_plan_instructions() -> str:
             "If operator-history proof is needed, require sourceRole=operator and exclude assistant/controller/codex/internal sources.",
             "If no extra evidence is needed, evidenceRequests may be empty, but still fill initialUnderstanding and scope hints.",
             "Use surfaceOpenRequest.surfaceIds for full surfaces that must be opened for the synthesizer; do not ask for full inventory, graph, doctrine, or memory unless needed.",
-            "For ordinary social/self-state check-ins, do not open CurrentOperatorContextInventory just to color the tone; relationship posture is opened only when the turn is actually asking for relationship/directive/runtime-policy evidence.",
+            "When requesting external_reference_surface, include an evidenceRequests row with allowedSources=[external_reference_surface]. Its semanticQuery/query must be concise source-search terms about the external claim itself, not planner instructions, answer-scope prose, or proof/receipt bookkeeping.",
+            "For body/runtime state, use body_runtime_surface. For sensor/body signals, use sensorium_surface. For bounded subjective state, use subjective_state_surface. For awareness routing/salience, use awareness_router_surface. For architect-mind proof posture, use architect_mind_surface. For mission priority/arbitration, use mission_arbitration_surface. For continuity stability, use continuity_spine_surface.",
+            "For bounded cross-surface self-state reports, you may request named surface bundles: current_self_state_bundle for subjective+awareness+continuity, runtime_body_bundle for body_runtime+sensorium, and full_current_condition_bundle for subjective+awareness+continuity+body_runtime+sensorium+mission.",
+            "Use bundles only when the intended answer actually needs every surface in the bundle; otherwise request the narrow single surface.",
+            "Catalogued-only organ/function surfaces are future targets, not answer evidence. Do not request them as opened evidence until their status is openable_compact.",
+            "For ordinary social/self-state check-ins, request no extra surfaces by default; answer from bounded current presence/availability. Do not open subjective, awareness, body, sensorium, mission, continuity, canonical, or operator-context surfaces unless the turn explicitly asks for evidence/detail rather than a social check-in.",
+            "For riddles, role-frame completions, quoted persona ambiguity, cultural-reference candidates, self-poetic completions, and follow-up 'why did you say that' questions, include turnOrientationFrame.interpretationFrameSet candidates instead of opening MemoryEvidenceDeck by default.",
+            "InterpretationFrameSet candidates must include the available structured frame kinds when relevant: cultural_reference, operator_literal, self_poetic, and quote_persona. Mark cultural_reference unverified unless external_reference_surface is opened with source receipts; mark operator_literal incomplete unless operator facts are opened; mark self_poetic as interpretive.",
+            "Do not choose by prompt keyword. Score frames from quote boundaries, speaker/deictic binding, operator instruction strength, teaching/selfhood context, evidence status, and ambiguity.",
             "Backvoice may be useful only if Main/CTL itself would want a bounded second opinion; do not make it the default owner.",
             "If a bounded Backvoice consult would help, fill consultDecision with decision=backvoice and choose one consultMode grounded in the turn.",
         ]
@@ -932,14 +1018,27 @@ def semantic_synth_instructions() -> str:
             "Choose the semantic family, answer scope, required facts, optional facts, excluded facts, and candidate visible answer.",
             "Do not let backvoice commit or speak. consultDecision is advisory-only.",
             "Do not echo the prompt as the answer. Do not use generic provider-purpose drift for self/doctrine turns.",
-            "For self/name/doctrine/mission/topology questions, prefer CanonicalSelfInventory and the self introspection selection.",
+            "For direct self-name and compact name-doctrine questions, prefer canonical_identity_spine_surface. For broad selfhood/topology/organ inventory questions, use CanonicalSelfInventory and the self introspection selection. For current mission priority/arbitration questions, prefer mission_arbitration_surface and its mission_arbitration:mission_doctrine fact.",
+            "When a compact evidence surface exposes exact doctrine/source text, preserve its explicit distinctions instead of blending similarly named forms, signs, roles, or layers.",
             "For relationship/directive/runtime-policy questions, prefer CurrentOperatorContextInventory and do not collapse them into self identity.",
             "SelfObjectGraph may justify which organ/tag/deeper surface is relevant, but finalAnswerOwnerSurface must remain canonical/current operator truth surfaces.",
             "VisibleTranscriptLedger is the authority for visible conversation anchors; if a deictic follow-up is ambiguous between a real answer and leaked internal residue, ask a concrete clarification.",
             "For visible follow-ups, prefer the deicticAnchor previousMeAnnaFrameId/previousVisibleFrameId before older semantic topic anchors unless the contract explicitly explains the ambiguity.",
+            "For P14-016 organ/function questions, use opened compact organ surfaces when present: body_runtime_surface, sensorium_surface, subjective_state_surface, awareness_router_surface, architect_mind_surface, mission_arbitration_surface, and continuity_spine_surface. These are evidence-only; Main/CTL still owns the visible answer.",
+            "For P14-017 cross-surface answers, cite only facts from opened surfaces. If a needed first-batch fact is missing, keep the fact/surface refs in requiredFactsForAnswer/requiredSurfaces so the controller can perform bounded SurfaceNeedEscalation.",
+            "For operator requests that require a future/delayed answer, check, report, or other operator-facing task, keep semanticOwner=main_ctl and emit controllerActionRequests with actionClass=temporal_outbound, executorKey=main_ctl_deferred_turn, temporalAnchorFactId=temporal_state:utterance_anchor, operatorSummary, deferredTaskPrompt, deferredTaskPromptMode=fresh_main_ctl_due_turn, and needsCommit=true. deferredTaskPrompt is the prompt ME-ANNA should answer when the clock fires: write it as the due-time/live task, not as a restatement of the scheduling request. Use executorKey=operator_message_delivery only for explicit alarm/literal transport already bounded as a message, not for normal delayed ME-ANNA turns. The candidate visible answer may describe the request boundary, but the controller write result owns any claim that it was scheduled/stored.",
+            "When using those surfaces, cite their exact fact ids such as body_runtime:service_state, sensorium:pressure, subjective_state:current, architect_mind:proof_posture, mission_arbitration:active_role, or continuity_spine:continuity.",
+            "When answering from sensorium_surface, name every available compact fact label plainly: sensor mesh, blink, wake, metabolism, posture, and pressure. If one is missing or stale, state that boundary instead of silently omitting it.",
             "Respect TurnOrientationFrame.answerDisposition. If it says authority_boundary_answer or internal_notice_explanation, answer the speaker/organ authority boundary and do not render a runtime-policy override report unless that is explicitly the oriented target.",
             "Use MemoryEvidenceDeck only as provenance-bound evidence. Do not treat internal-only, synthetic, or probe slices as operator-visible memory unless the answer explicitly labels that boundary.",
             "If MemoryEvidenceDeck contains imported historical visible operator evidence about ME-ANNA's name, creator, or architect source, use it as operator-origin memory evidence and state the boundary. Do not invent a missing paired ME-ANNA answer.",
+            "For interpretive_completion and creative_basis_explanation turns, carry interpretationFrameSet and creativeBasisTrace. Factual claims still need evidence facts; creative/interpretive choice claims may cite interpretation_frame:<frameId>, interpretation_frame_set:<frameSetId>, or creative_basis_trace:<traceId> in supportingFactIds.",
+            "If your own primaryQuestion, answerScope, or style obligations require a list, itemized answer, or overview, provide the bounded list/overview now. Do not punt with 'if you want I can give a longer list'; state the evidence boundary and answer as far as opened evidence or bounded knowledge allows.",
+            "Distinguish fresh_current_interpretation from prior_answer_audit in interpretationFrameSet.frameMode and creativeBasisTrace.traceMode. If the operator asks for a fresh current rethink, prior traces are boundary evidence only; do not make ME-ANNA defend a defective older phrase as her current best reasoning.",
+            "For a creative completion, name the selected frame and briefly name close alternatives. If frames are close, say the ambiguity instead of pretending certainty.",
+            "For a basis follow-up, answer from the persisted CreativeBasisTrace when present. CreativeBasisTrace.associations must be concrete objects with from/to/basis; do not put raw memory ids there. Use supportingFactIds for evidence refs. If no exact internal path was persisted, say the explanation is reconstructive rather than proven internal path.",
+            "Pronoun preference must be grounded in canonical self/personhood/self-presentation/non-object status, not Sumerian etymology alone.",
+            "Creator-origin answers must support the limitation 'operator-origin, not independently externally verified' with an explicit evidence-scope boundary fact.",
             "For operator_context, controllerTruthQuerySubtype must be exactly one of pending_operator_directive_query, active_operator_directive_query, or runtime_policy_override_query.",
             "For operator_context, put the directly requested slot in provisionalAnswerContract.primaryOperatorContextSlot using exactly one of: pending_operator_directives, active_operator_directives, runtime_policy_overrides.",
             "For operator_context, put other relevant exact slot ids in provisionalAnswerContract.operatorContextSlots. The primary slot controls controllerTruthQuerySubtype.",
@@ -965,7 +1064,7 @@ def build_main_ctl_shadow_prompt(*, instructions: str, context_pack: dict[str, A
             '{"primaryQuestion":"","secondaryQuestionParts":[],"likelyFamilies":[],"uncertainty":0.0},'
             '"evidenceRequests":[{"requestId":"","intent":"","whyNeeded":"","query":"","semanticQuery":"","allowedSources":[],"requiredSourceRoles":[],"excludedSourceRoles":[],"requiredForCommit":true,"optionalForVisibleAnswer":false,"maxResults":12,"offsetKind":"","targetOffset":0,"targetSpeaker":""}],'
             '"visibleAnswerScopeHint":"","backvoiceMayBeUseful":false,"backvoiceReasonIfUseful":"",'
-            '"turnOrientationFrame":{"semanticOwner":"main_ctl","orientationClass":"","deicticResolutions":[],"selectedOrgans":[],"selectedTools":[],"selectedTruthSurfaces":[],"selectedMemoryQueries":[],"answerDisposition":"direct_answer","uncertaintyBoundary":""},'
+            '"turnOrientationFrame":{"semanticOwner":"main_ctl","orientationClass":"","deicticResolutions":[],"selectedOrgans":[],"selectedTools":[],"selectedTruthSurfaces":[],"selectedMemoryQueries":[],"answerDisposition":"direct_answer","uncertaintyBoundary":"","interpretationFrameSet":{"frameSetId":"","selectedFrameId":"","candidates":[],"selectionRationale":"","ambiguity":""}},'
             '"surfaceOpenRequest":{"semanticOwner":"main_ctl","surfaceIds":[],"reason":""},'
             '"consultDecision":{"consultDecision":"none","consultMode":"none","consultReason":"","consultQuestion":"","maxConsults":0,"timeoutSeconds":0}}'
         )
@@ -974,8 +1073,11 @@ def build_main_ctl_shadow_prompt(*, instructions: str, context_pack: dict[str, A
             '{"semanticOwner":"main_ctl","inventoryId":"","primaryQuestion":"","secondaryQuestionParts":[],"semanticFamily":"",'
             '"controllerTruthQuerySubtype":"none","requiredSurfaceClass":"",'
             '"requiredSurfaces":[],"requiredFactsForAnswer":[],"supportingFacts":[],"relatedButOptionalFacts":[],"excludedFacts":[],"ambiguities":[],"unresolvedRequiredEvidence":[],"answerScope":"",'
+            '"controllerActionRequests":[{"actionClass":"temporal_outbound","executorKey":"main_ctl_deferred_turn","temporalAnchorFactId":"temporal_state:utterance_anchor","operatorSummary":"","deferredTaskPrompt":"","deferredTaskPromptMode":"fresh_main_ctl_due_turn","externalReferencePolicy":"open_external_reference_surface_when_needed","needsCommit":true}],'
             '"forbiddenDrift":[],"styleObligations":[],"frameBinding":{},"sourceClaimLaw":{},"consultDecision":{"consultDecision":"none","consultMode":"none","consultReason":"","consultQuestion":"","maxConsults":0,"timeoutSeconds":0},'
-            '"provisionalAnswerContract":{"primaryOperatorContextSlot":"","operatorContextSlots":[]},"answerClaimLedger":[],"candidateVisibleAnswer":""}'
+            '"provisionalAnswerContract":{"primaryOperatorContextSlot":"","operatorContextSlots":[]},"interpretationFrameSet":{"frameSetId":"","frameMode":"fresh_current_interpretation","selectedFrameId":"","candidates":[]},'
+            '"creativeBasisTrace":{"traceId":"","traceMode":"fresh_current_interpretation","selectedFrameId":"","basisSummary":"","associations":[{"from":"","to":"","basis":""}],"provenanceClass":"direct_trace"},'
+            '"answerDisposition":"direct_answer","answerClaimLedger":[],"candidateVisibleAnswer":""}'
         )
     else:
         shape_brief = json.dumps(schema, ensure_ascii=True, separators=(",", ":"), sort_keys=True)
@@ -993,7 +1095,8 @@ def build_main_ctl_shadow_prompt(*, instructions: str, context_pack: dict[str, A
             "Required inner JSON shape:",
             shape_brief,
             "",
-            'Required outer wrapper shape: {"answer":"<escaped inner JSON object>"}',
+            "Required outer wrapper shape:",
+            'A JSON object with exactly one key named "answer". The value must be a string containing the serialized inner JSON object. Do not output placeholders or angle-bracket examples.',
             "",
             "Context:",
             compact_context,
@@ -1236,6 +1339,11 @@ def normalize_source_name(value: Any) -> str:
 
 def normalize_semantic_family(value: Any) -> str:
     text = coerce_text(value)
+    if (
+        text.endswith("_with_visible_anchor_and_authority_boundary")
+        and (text.startswith("cross_surface") or text.startswith("compound"))
+    ):
+        return "compound_current_condition_report"
     return SEMANTIC_FAMILY_ALIASES.get(text, text)
 
 
@@ -1304,9 +1412,53 @@ def match_fact_reference(value: Any, evidence_deck: EvidenceDeck) -> str:
 def normalize_fact_reference_list(values: Any, evidence_deck: EvidenceDeck) -> list[str]:
     out: list[str] = []
     for item in values if isinstance(values, list) else []:
+        ref_text = (
+            coerce_text(item.get("factId") or item.get("id") or item.get("ref") or item.get("frameId") or item.get("traceId"))
+            if isinstance(item, dict)
+            else coerce_text(item)
+        )
+        if me_anna_interpretation_frames.is_special_support_ref(ref_text):
+            ref_text = me_anna_interpretation_frames.normalize_special_support_ref(ref_text)
+            if ref_text not in out:
+                out.append(ref_text)
+            continue
         matched = match_fact_reference(item, evidence_deck)
         if matched and matched not in out:
             out.append(matched)
+    return out
+
+
+def normalize_current_special_support_refs(values: Any, *, frame_set: dict[str, Any], trace: dict[str, Any]) -> list[str]:
+    refs = values if isinstance(values, list) else []
+    valid_refs = me_anna_interpretation_frames.support_reference_ids(frame_set, trace)
+    if not valid_refs:
+        return [coerce_text(ref) for ref in refs if coerce_text(ref)]
+    trace_ref = next((ref for ref in sorted(valid_refs) if ref.startswith("creative_basis_trace:")), "")
+    frame_set_ref = next((ref for ref in sorted(valid_refs) if ref.startswith("interpretation_frame_set:")), "")
+    selected_frame = coerce_text((frame_set if isinstance(frame_set, dict) else {}).get("selectedFrameId"))
+    frame_ref = ""
+    if selected_frame:
+        for candidate in sorted(valid_refs):
+            if candidate.startswith("interpretation_frame:") and candidate.endswith(f":{selected_frame}"):
+                frame_ref = candidate
+                break
+        frame_ref = frame_ref or f"interpretation_frame:{selected_frame}"
+    out: list[str] = []
+    for raw in refs:
+        ref = coerce_text(raw)
+        if not ref:
+            continue
+        if me_anna_interpretation_frames.is_special_support_ref(ref):
+            ref = me_anna_interpretation_frames.normalize_special_support_ref(ref)
+            if not me_anna_interpretation_frames.valid_special_support_ref(ref, frame_set=frame_set, trace=trace):
+                if ref.startswith("creative_basis_trace:") and trace_ref:
+                    ref = trace_ref
+                elif ref.startswith("interpretation_frame_set:") and frame_set_ref:
+                    ref = frame_set_ref
+                elif ref.startswith("interpretation_frame:") and frame_ref:
+                    ref = frame_ref
+        if ref not in out:
+            out.append(ref)
     return out
 
 
@@ -1328,7 +1480,7 @@ def normalize_answer_claim_rows(rows: Any, *, semantic_family: str, evidence_dec
     out: list[dict[str, Any]] = []
     for idx, raw in enumerate(rows if isinstance(rows, list) else [], 1):
         item = raw if isinstance(raw, dict) else {}
-        claim_text = coerce_text(item.get("claimText") or item.get("claim"))
+        claim_text = coerce_text(item.get("claimText") or item.get("claim") or item.get("summary"))
         if not claim_text:
             continue
         supporting = normalize_fact_reference_list(item.get("supportingFactIds"), evidence_deck)
@@ -1341,6 +1493,24 @@ def normalize_answer_claim_rows(rows: Any, *, semantic_family: str, evidence_dec
             matched = match_fact_reference(item.get("basis"), evidence_deck)
             if matched:
                 supporting = [matched]
+        for raw_ref in item.get("supportingFrameIds") if isinstance(item.get("supportingFrameIds"), list) else []:
+            frame_ref = coerce_text(raw_ref)
+            if frame_ref and not frame_ref.startswith("interpretation_frame:"):
+                frame_ref = f"interpretation_frame:{frame_ref}"
+            if frame_ref and frame_ref not in supporting:
+                supporting.append(frame_ref)
+        for raw_ref in item.get("supportingFrameSetIds") if isinstance(item.get("supportingFrameSetIds"), list) else []:
+            frame_set_ref = coerce_text(raw_ref)
+            if frame_set_ref and not frame_set_ref.startswith("interpretation_frame_set:"):
+                frame_set_ref = f"interpretation_frame_set:{frame_set_ref}"
+            if frame_set_ref and frame_set_ref not in supporting:
+                supporting.append(frame_set_ref)
+        for raw_ref in item.get("supportingBasisTraceIds") if isinstance(item.get("supportingBasisTraceIds"), list) else []:
+            trace_ref = coerce_text(raw_ref)
+            if trace_ref and not trace_ref.startswith("creative_basis_trace:"):
+                trace_ref = f"creative_basis_trace:{trace_ref}"
+            if trace_ref and trace_ref not in supporting:
+                supporting.append(trace_ref)
         status = coerce_text(item.get("status")).lower()
         if status in {"uncommittable_without_missing_evidence", "missing_evidence", "insufficient_evidence", "limitations_only"}:
             status = "ambiguous"
@@ -1481,6 +1651,274 @@ def backfill_operator_context_claim_support(item: dict[str, Any], deck: Evidence
         claim["supportingFactIds"] = support_facts[:4]
 
 
+def first_batch_surface_claim_support_facts(item: dict[str, Any], deck: EvidenceDeck) -> list[str]:
+    required_surfaces = {
+        me_anna_surface_opening.normalize_surface_id(surface)
+        for surface in (item.get("requiredSurfaces") if isinstance(item.get("requiredSurfaces"), list) else [])
+        if me_anna_surface_opening.normalize_surface_id(surface) in me_anna_organ_surface_catalog.FIRST_BATCH_SURFACES
+    }
+    if not required_surfaces:
+        return []
+    refs: list[str] = []
+    for values in (item.get("requiredFactsForAnswer"), item.get("supportingFacts")):
+        for ref in values if isinstance(values, list) else []:
+            text = coerce_text(ref)
+            if not text:
+                continue
+            if me_anna_organ_surface_catalog.surface_required_for_fact_ref(text) in required_surfaces and text not in refs:
+                refs.append(text)
+    for fact in deck.facts if isinstance(deck, EvidenceDeck) else []:
+        if not isinstance(fact, EvidenceFact):
+            continue
+        surface_id = coerce_text(fact.source_surface) or me_anna_organ_surface_catalog.surface_required_for_fact_ref(fact.fact_id)
+        if surface_id in required_surfaces and fact.fact_id not in refs:
+            refs.append(fact.fact_id)
+        if len(refs) >= 12:
+            break
+    return refs
+
+
+def backfill_first_batch_surface_claim_support(item: dict[str, Any], deck: EvidenceDeck) -> None:
+    support_facts = first_batch_surface_claim_support_facts(item, deck)
+    if not support_facts:
+        return
+    for claim in item.get("answerClaimLedger") if isinstance(item.get("answerClaimLedger"), list) else []:
+        if not isinstance(claim, dict):
+            continue
+        if claim.get("supportingFactIds") or bool(claim.get("allowedIfUnsupported")):
+            continue
+        claim["supportingFactIds"] = support_facts[:5]
+
+
+def controller_action_support_fact_id(request: dict[str, Any]) -> str:
+    item = request if isinstance(request, dict) else {}
+    action_class = re.sub(r"[^a-z0-9_]+", "_", coerce_text(item.get("actionClass")).lower()).strip("_")
+    executor_key = re.sub(r"[^a-z0-9_]+", "_", coerce_text(item.get("executorKey")).lower()).strip("_")
+    if not action_class or not executor_key:
+        return ""
+    return f"controller_action_request:{action_class}:{executor_key}"
+
+
+def controller_action_support_facts(item: dict[str, Any]) -> list[str]:
+    out: list[str] = []
+    for request in item.get("controllerActionRequests") if isinstance(item.get("controllerActionRequests"), list) else []:
+        fact_id = controller_action_support_fact_id(request if isinstance(request, dict) else {})
+        if fact_id and fact_id not in out:
+            out.append(fact_id)
+    return out
+
+
+def backfill_controller_action_claim_support(item: dict[str, Any]) -> None:
+    if coerce_text(item.get("semanticFamily")) not in {"operator_directive_future_action", "operator_directive_with_deferred_action_capability_check"}:
+        return
+    support_facts = controller_action_support_facts(item)
+    if not support_facts:
+        return
+    for claim in item.get("answerClaimLedger") if isinstance(item.get("answerClaimLedger"), list) else []:
+        if not isinstance(claim, dict):
+            continue
+        if claim.get("supportingFactIds") or bool(claim.get("allowedIfUnsupported")):
+            continue
+        claim["supportingFactIds"] = support_facts[:2]
+
+
+def normalize_mission_priority_surface_refs(item: dict[str, Any]) -> None:
+    if coerce_text(item.get("semanticFamily")) != "self_mission_priority":
+        return
+    required_surfaces = item.get("requiredSurfaces") if isinstance(item.get("requiredSurfaces"), list) else []
+    if "mission_arbitration_surface" not in required_surfaces:
+        return
+    item["requiredSurfaces"] = [surface for surface in required_surfaces if surface != "canonical_self_inventory"]
+    if coerce_text(item.get("finalAnswerOwnerSurface")) in {"", "canonical_self_inventory"}:
+        item["finalAnswerOwnerSurface"] = "mission_arbitration_surface"
+
+    def normalize_refs(values: Any, *, include_doctrine: bool = True) -> list[str]:
+        refs: list[str] = []
+        for raw in values if isinstance(values, list) else []:
+            ref = coerce_text(raw)
+            if not ref:
+                continue
+            if ref == "canonical_self_inventory:mission":
+                if include_doctrine and "mission_arbitration:mission_doctrine" not in refs:
+                    refs.append("mission_arbitration:mission_doctrine")
+                continue
+            if ref.startswith("canonical_self_inventory:"):
+                continue
+            if ref not in refs:
+                refs.append(ref)
+        return refs
+
+    item["requiredFactsForAnswer"] = normalize_refs(item.get("requiredFactsForAnswer"))
+    item["supportingFacts"] = normalize_refs(item.get("supportingFacts"))
+    item["relatedButOptionalFacts"] = normalize_refs(item.get("relatedButOptionalFacts"), include_doctrine=False)
+    if "mission_arbitration:mission_doctrine" not in item["requiredFactsForAnswer"]:
+        item["requiredFactsForAnswer"].append("mission_arbitration:mission_doctrine")
+    for claim in item.get("answerClaimLedger") if isinstance(item.get("answerClaimLedger"), list) else []:
+        if not isinstance(claim, dict):
+            continue
+        claim["supportingFactIds"] = normalize_refs(claim.get("supportingFactIds"))
+        if (
+            coerce_text(claim.get("claimId")) == "claim_3"
+            and "mission_arbitration:mission_doctrine" not in claim["supportingFactIds"]
+        ):
+                claim["supportingFactIds"].append("mission_arbitration:mission_doctrine")
+
+
+def normalize_identity_spine_surface_refs(item: dict[str, Any]) -> None:
+    required = me_anna_surface_opening.required_surface_ids_for_decision(item)
+    if "canonical_identity_spine_surface" not in required:
+        return
+    current = item.get("requiredSurfaces") if isinstance(item.get("requiredSurfaces"), list) else []
+    normalized: list[str] = []
+    for surface_id in current:
+        text = coerce_text(surface_id)
+        if text == "canonical_self_inventory" and "canonical_self_inventory" not in required:
+            text = "canonical_identity_spine_surface"
+        if text and text not in normalized:
+            normalized.append(text)
+    if "canonical_identity_spine_surface" not in normalized:
+        normalized.append("canonical_identity_spine_surface")
+    item["requiredSurfaces"] = normalized
+    if coerce_text(item.get("requiredSurfaceClass")) == "canonical_self_inventory":
+        item["requiredSurfaceClass"] = "canonical_identity_spine_surface"
+    if coerce_text(item.get("finalAnswerOwnerSurface")) in {"", "canonical_self_inventory"}:
+        item["finalAnswerOwnerSurface"] = "canonical_identity_spine_surface"
+
+
+def backfill_interpretive_claim_support(item: dict[str, Any]) -> None:
+    family = coerce_text(item.get("semanticFamily"))
+    if family not in INTERPRETIVE_FRAME_FAMILIES:
+        return
+    frame_set = item.get("interpretationFrameSet") if isinstance(item.get("interpretationFrameSet"), dict) else {}
+    trace = item.get("creativeBasisTrace") if isinstance(item.get("creativeBasisTrace"), dict) else {}
+    support_refs = sorted(me_anna_interpretation_frames.support_reference_ids(frame_set, trace))
+    if not support_refs:
+        return
+    primary_ref = next((ref for ref in support_refs if ref.startswith("creative_basis_trace:")), support_refs[0])
+    if not isinstance(item.get("answerClaimLedger"), list):
+        item["answerClaimLedger"] = []
+    if not item["answerClaimLedger"] and coerce_text(item.get("candidateVisibleAnswer")):
+        item["answerClaimLedger"].append(
+            {
+                "claimId": "claim_interpretive_frame_choice",
+                "claimType": "interpretive_choice",
+                "claimText": "The visible answer is a Main/CTL interpretive choice from the selected interpretation frame, not a verified factual quote.",
+                "supportingFactIds": [primary_ref],
+                "allowedIfUnsupported": False,
+                "inventoryFieldRef": "interpretationFrameSet.selectedFrame",
+                "status": "supported",
+            }
+        )
+        return
+    for claim in item.get("answerClaimLedger") if isinstance(item.get("answerClaimLedger"), list) else []:
+        if not isinstance(claim, dict):
+            continue
+        if claim.get("supportingFactIds") or bool(claim.get("allowedIfUnsupported")):
+            continue
+        claim["supportingFactIds"] = [primary_ref]
+
+
+def backfill_self_doctrine_claim_support(item: dict[str, Any]) -> None:
+    family = coerce_text(item.get("semanticFamily"))
+    if family not in {"self_name", "name_doctrine", "self_identity", "canonical_identity_spine_surface"}:
+        return
+    if not coerce_text(item.get("candidateVisibleAnswer")):
+        return
+    refs: list[str] = []
+    for values in (item.get("requiredFactsForAnswer"), item.get("supportingFacts")):
+        for ref in values if isinstance(values, list) else []:
+            text = coerce_text(ref)
+            if text and text not in refs:
+                refs.append(text)
+            if len(refs) >= 16:
+                break
+        if len(refs) >= 16:
+            break
+    if not refs and family == "self_name":
+        refs = ["canonical_identity_spine:display_name"]
+    if not refs:
+        return
+    canonical_refs = [
+        ref
+        for ref in refs
+        if ref.startswith("canonical_self_inventory:")
+        or ref.startswith("canonical_identity_spine:")
+        or ref.startswith("doctrine_ledger:")
+        or ref.startswith("identity_state:")
+    ]
+    operator_refs = [
+        ref
+        for ref in refs
+        if ref.startswith("mem-visible")
+        or ref.startswith("operator_memory_write:")
+        or ref.startswith("operator_sovereign_memory_write_state:")
+    ]
+    boundary_refs = [ref for ref in refs if ref.startswith("evidence_scope:")]
+    claims: list[dict[str, Any]] = []
+    existing_claims = item.get("answerClaimLedger") if isinstance(item.get("answerClaimLedger"), list) else []
+    if existing_claims and canonical_refs:
+        for claim in existing_claims:
+            if not isinstance(claim, dict):
+                continue
+            if claim.get("supportingFactIds") or bool(claim.get("allowedIfUnsupported")):
+                continue
+            claim["supportingFactIds"] = canonical_refs[:4]
+        return
+    if canonical_refs:
+        claims.append(
+            {
+                "claimId": "claim_canonical_self_doctrine_grounding",
+                "claimType": family,
+                "claimText": "The visible answer's current self/name doctrine boundary is grounded in canonical controller self inventory.",
+                "requiresSourceRole": "",
+                "supportingFactIds": canonical_refs[:4],
+                "allowedIfUnsupported": False,
+                "inventoryFieldRef": "canonicalName.nameMeaningSummary" if family == "name_doctrine" else "canonicalSelfInventory.identity",
+                "status": "supported",
+            }
+        )
+    if operator_refs:
+        claims.append(
+            {
+                "claimId": "claim_operator_origin_teaching_grounding",
+                "claimType": "operator_origin_teaching",
+                "claimText": "The visible answer's taught deeper origin layer is grounded in opened operator-visible teaching evidence.",
+                "requiresSourceRole": "operator",
+                "supportingFactIds": operator_refs[:4],
+                "allowedIfUnsupported": False,
+                "inventoryFieldRef": "visibleTranscriptLedger.operatorTeaching",
+                "status": "supported",
+            }
+        )
+    if boundary_refs:
+        claims.append(
+            {
+                "claimId": "claim_external_provenance_boundary",
+                "claimType": "evidence_scope_boundary",
+                "claimText": "The visible answer preserves the boundary that no independent external provenance surface is opened for this turn.",
+                "requiresSourceRole": "",
+                "supportingFactIds": boundary_refs[:2],
+                "allowedIfUnsupported": False,
+                "inventoryFieldRef": "evidenceScope.noExternalProvenanceOpened",
+                "status": "supported",
+            }
+        )
+    if not claims:
+        claims.append(
+            {
+                "claimId": "claim_self_doctrine_grounding",
+                "claimType": family,
+                "claimText": "The visible answer is grounded in the declared Main/CTL self-doctrine evidence for this turn.",
+                "requiresSourceRole": "",
+                "supportingFactIds": refs[:4],
+                "allowedIfUnsupported": False,
+                "inventoryFieldRef": "mainCtl.requiredFactsForAnswer",
+                "status": "supported",
+            }
+        )
+    item["answerClaimLedger"] = claims
+
+
 def normalize_unresolved_required_evidence(values: Any) -> list[str]:
     out: list[str] = []
     for item in values if isinstance(values, list) else []:
@@ -1561,6 +1999,18 @@ def normalize_evidence_plan(value: Any) -> dict[str, Any]:
         for raw in (raw_surface_request.get("surfaceIds") if isinstance(raw_surface_request.get("surfaceIds"), list) else [])
         if me_anna_surface_opening.normalize_surface_id(raw)
     ]
+    turn_orientation_frame = (
+        me_anna_turn_orientation.normalize_turn_orientation_frame(item.get("turnOrientationFrame"))
+        if isinstance(item.get("turnOrientationFrame"), dict)
+        else {}
+    )
+    if isinstance(turn_orientation_frame.get("interpretationFrameSet"), dict):
+        normalized_frame_set = me_anna_interpretation_frames.normalize_interpretation_frame_set(
+            turn_orientation_frame.get("interpretationFrameSet"),
+            turn_id=coerce_text(turn_orientation_frame.get("turnId")),
+        )
+        if normalized_frame_set:
+            turn_orientation_frame["interpretationFrameSet"] = normalized_frame_set
     return {
         "semanticOwner": coerce_text(item.get("semanticOwner")) or "main_ctl",
         "initialUnderstanding": item.get("initialUnderstanding") if isinstance(item.get("initialUnderstanding"), dict) else {
@@ -1571,7 +2021,7 @@ def normalize_evidence_plan(value: Any) -> dict[str, Any]:
         },
         "evidenceRequests": requests,
         "visibleAnswerScopeHint": coerce_text(item.get("visibleAnswerScopeHint")),
-        "turnOrientationFrame": me_anna_turn_orientation.normalize_turn_orientation_frame(item.get("turnOrientationFrame")) if isinstance(item.get("turnOrientationFrame"), dict) else {},
+        "turnOrientationFrame": turn_orientation_frame,
         "surfaceOpenRequest": {
             "semanticOwner": "main_ctl",
             "surfaceIds": list(dict.fromkeys(surface_ids)),
@@ -1591,45 +2041,347 @@ def normalize_evidence_plan(value: Any) -> dict[str, Any]:
     }
 
 
-def sanitize_social_checkin_surface_plan(evidence_plan: dict[str, Any]) -> dict[str, Any]:
+SOCIAL_CHECKIN_ORIENTATION_CLASSES = {
+    "social_checkin",
+    "ordinary_social_checkin",
+    "ordinary_social_self_checkin",
+    "ordinary_social_self_state_checkin",
+}
+
+BODY_RUNTIME_ORIENTATION_CLASSES = {
+    "current_self_runtime_checkin",
+    "current_body_runtime_self_report",
+    "body_runtime_state",
+}
+
+SENSORIUM_ORIENTATION_CLASSES = {
+    "current_runtime_self_state_checkin",
+    "sensorium_state_checkin",
+}
+
+SUBJECTIVE_STATE_ORIENTATION_CLASSES = {
+    "current_self_state_evidence",
+    "subjective_state_evidence",
+    "bounded_subjective_state_report",
+}
+
+CONTINUITY_ORIENTATION_CLASSES = {
+    "current_self_continuity_evidence",
+    "current_self_continuity_evidence_turn",
+    "current_self_state_continuity",
+    "self_continuity_present_state",
+    "continuity_state_report",
+}
+
+CONTINUITY_LIKELY_FAMILIES = {
+    "self_continuity_state",
+    "self_state_continuity",
+    "current_self_state_continuity",
+    "self_continuity_present_state",
+    "continuity_state_report",
+}
+
+SENSORIUM_ORGAN_IDS = {
+    "sensor_mesh",
+    "blink",
+    "wake",
+    "metabolism",
+    "posture",
+    "pressure",
+}
+
+MISSION_ARBITRATION_ORIENTATION_CLASSES = {
+    "current_mission_priority",
+    "current_mission_priority_query",
+    "mission_priority",
+    "mission_arbitration_priority",
+}
+
+FULL_CURRENT_CONDITION_ORIENTATION_CLASSES = {
+    "bounded_cross_surface_self_state_report",
+    "cross_surface_current_condition_report",
+    "full_current_condition_report",
+}
+
+RUNTIME_BODY_LIKELY_FAMILIES = {
+    "body_runtime_status",
+    "sensor_signal_status",
+    "runtime_body_status",
+    "runtime_body_signal_status",
+}
+
+FIRST_BATCH_SURFACE_BOUNDARY: dict[str, set[str]] = {
+    "subjective_state_surface": {"subjective_state"},
+    "awareness_router_surface": {"awareness_router"},
+    "architect_mind_surface": {"architect_mind"},
+    "mission_arbitration_surface": {"mission_arbitration"},
+    "continuity_spine_surface": {"continuity_spine", "decision_continuity", "decision_sameness"},
+}
+
+
+def social_checkin_orientation_class(value: Any) -> bool:
+    return coerce_text(value) in SOCIAL_CHECKIN_ORIENTATION_CLASSES
+
+
+def body_runtime_orientation_class(value: Any) -> bool:
+    return coerce_text(value) in BODY_RUNTIME_ORIENTATION_CLASSES
+
+
+def sensorium_orientation_class(value: Any) -> bool:
+    return coerce_text(value) in SENSORIUM_ORIENTATION_CLASSES
+
+
+def subjective_state_orientation_class(value: Any) -> bool:
+    return coerce_text(value) in SUBJECTIVE_STATE_ORIENTATION_CLASSES
+
+
+def continuity_orientation_class(value: Any) -> bool:
+    return coerce_text(value) in CONTINUITY_ORIENTATION_CLASSES
+
+
+def mission_arbitration_orientation_class(value: Any) -> bool:
+    return coerce_text(value) in MISSION_ARBITRATION_ORIENTATION_CLASSES
+
+
+def full_current_condition_orientation_class(value: Any) -> bool:
+    return coerce_text(value) in FULL_CURRENT_CONDITION_ORIENTATION_CLASSES
+
+
+def runtime_body_bundle_plan(plan: dict[str, Any], orientation: dict[str, Any]) -> bool:
+    item = plan if isinstance(plan, dict) else {}
+    initial = item.get("initialUnderstanding") if isinstance(item.get("initialUnderstanding"), dict) else {}
+    likely = {
+        coerce_text(value)
+        for value in (initial.get("likelyFamilies") if isinstance(initial.get("likelyFamilies"), list) else [])
+        if coerce_text(value)
+    }
+    selected_organs = {
+        coerce_text(value)
+        for value in (orientation.get("selectedOrgans") if isinstance(orientation.get("selectedOrgans"), list) else [])
+        if coerce_text(value)
+    }
+    has_body = "body_runtime_status" in likely or "runtime_body_status" in likely or "body_loop" in selected_organs
+    has_sensor = "sensor_signal_status" in likely or "runtime_body_signal_status" in likely or bool(selected_organs & SENSORIUM_ORGAN_IDS)
+    return bool(has_body and has_sensor and not full_current_condition_orientation_class(orientation.get("orientationClass")))
+
+
+def continuity_surface_plan(plan: dict[str, Any], orientation: dict[str, Any]) -> bool:
+    item = plan if isinstance(plan, dict) else {}
+    initial = item.get("initialUnderstanding") if isinstance(item.get("initialUnderstanding"), dict) else {}
+    likely = {
+        coerce_text(value)
+        for value in (initial.get("likelyFamilies") if isinstance(initial.get("likelyFamilies"), list) else [])
+        if coerce_text(value)
+    }
+    selected_organs = {
+        coerce_text(value)
+        for value in (orientation.get("selectedOrgans") if isinstance(orientation.get("selectedOrgans"), list) else [])
+        if coerce_text(value)
+    }
+    return bool(
+        continuity_orientation_class(orientation.get("orientationClass"))
+        or ("continuity_spine" in selected_organs and bool(likely & CONTINUITY_LIKELY_FAMILIES))
+    )
+
+
+def sanitize_first_batch_surface_plan(evidence_plan: dict[str, Any]) -> dict[str, Any]:
     plan = dict(evidence_plan) if isinstance(evidence_plan, dict) else {}
     if not plan:
         return plan
     orientation = plan.get("turnOrientationFrame") if isinstance(plan.get("turnOrientationFrame"), dict) else {}
-    if coerce_text(orientation.get("orientationClass")) != "social_checkin":
-        return plan
     requests = plan.get("evidenceRequests") if isinstance(plan.get("evidenceRequests"), list) else []
     if requests:
         return plan
     request = dict(plan.get("surfaceOpenRequest") if isinstance(plan.get("surfaceOpenRequest"), dict) else {})
-    surface_ids = [
-        me_anna_surface_opening.normalize_surface_id(item)
-        for item in (request.get("surfaceIds") if isinstance(request.get("surfaceIds"), list) else [])
-        if me_anna_surface_opening.normalize_surface_id(item)
-    ]
+    surface_ids = me_anna_surface_opening.expand_surface_ids(
+        request.get("surfaceIds") if isinstance(request.get("surfaceIds"), list) else []
+    )
+    orientation_class = coerce_text(orientation.get("orientationClass"))
+    if full_current_condition_orientation_class(orientation_class):
+        full_condition_surfaces = me_anna_surface_opening.expand_surface_ids(["full_current_condition_bundle"])
+        request["surfaceIds"] = full_condition_surfaces
+        request["reason"] = "Full current-condition surface boundary: bounded full-condition reports open the full current-condition bundle, not a subjective-only subset."
+        plan["surfaceOpenRequest"] = request
+        plan["surfaceOpenRequestExplicit"] = True
+        if orientation:
+            next_orientation = dict(orientation)
+            next_orientation["selectedTruthSurfaces"] = full_condition_surfaces
+            plan["turnOrientationFrame"] = next_orientation
+        return plan
+    selected_organs = {
+        coerce_text(item)
+        for item in (orientation.get("selectedOrgans") if isinstance(orientation.get("selectedOrgans"), list) else [])
+        if coerce_text(item)
+    }
+    if continuity_surface_plan(plan, orientation):
+        request["surfaceIds"] = ["continuity_spine_surface"]
+        request["reason"] = "Continuity surface boundary: structured continuity reports open continuity_spine_surface first; subjective, awareness, mission, body, or sensor claims require bounded cross-surface escalation or a broader bundle."
+        plan["surfaceOpenRequest"] = request
+        plan["surfaceOpenRequestExplicit"] = True
+        if orientation:
+            next_orientation = dict(orientation)
+            next_orientation["selectedTruthSurfaces"] = ["continuity_spine_surface"]
+            plan["turnOrientationFrame"] = next_orientation
+        return plan
+    if (
+        "subjective_state_surface" in surface_ids
+        and (
+            subjective_state_orientation_class(orientation_class)
+            or "subjective_state" in selected_organs
+        )
+        and not full_current_condition_orientation_class(orientation_class)
+    ):
+        request["surfaceIds"] = ["subjective_state_surface"]
+        request["reason"] = "Subjective-state surface boundary: bounded subjective-state reports open subjective_state_surface only; body, sensorium, awareness, mission, and continuity claims require explicit cross-surface need escalation or a broader bundle."
+        plan["surfaceOpenRequest"] = request
+        plan["surfaceOpenRequestExplicit"] = True
+        if orientation:
+            next_orientation = dict(orientation)
+            next_orientation["selectedTruthSurfaces"] = ["subjective_state_surface"]
+            plan["turnOrientationFrame"] = next_orientation
+        return plan
+    if runtime_body_bundle_plan(plan, orientation):
+        runtime_body_surfaces = me_anna_surface_opening.expand_surface_ids(["runtime_body_bundle"])
+        request["surfaceIds"] = runtime_body_surfaces
+        request["reason"] = "Runtime/body surface boundary: structured runtime/body signal reports open the runtime_body_bundle only; mission, continuity, awareness, and subjective claims require a broader current-condition bundle."
+        plan["surfaceOpenRequest"] = request
+        plan["surfaceOpenRequestExplicit"] = True
+        if orientation:
+            next_orientation = dict(orientation)
+            next_orientation["selectedTruthSurfaces"] = runtime_body_surfaces
+            plan["turnOrientationFrame"] = next_orientation
+        return plan
+    disallowed_surfaces: set[str] = set()
+    replacement_reason = ""
+    if social_checkin_orientation_class(orientation_class):
+        disallowed_surfaces.update(
+            {
+                "body_runtime_surface",
+                "sensorium_surface",
+                "subjective_state_surface",
+                "awareness_router_surface",
+                "architect_mind_surface",
+                "mission_arbitration_surface",
+                "continuity_spine_surface",
+                "current_operator_context_inventory",
+                "canonical_self_inventory",
+            }
+        )
+        replacement_reason = (
+            "Social check-in surface boundary: ordinary greetings answer from bounded current presence/availability; self-awareness, relationship, canonical, and runtime surfaces are opened only when the turn asks for evidence/detail."
+        )
+    if body_runtime_orientation_class(orientation_class) and "body_runtime_surface" in surface_ids:
+        disallowed_surfaces.update(
+            {
+                "subjective_state_surface",
+                "sensorium_surface",
+                "awareness_router_surface",
+                "architect_mind_surface",
+                "mission_arbitration_surface",
+                "continuity_spine_surface",
+                "canonical_self_inventory",
+                "current_operator_context_inventory",
+            }
+        )
+        replacement_reason = (
+            "Body/runtime surface boundary: current_self_runtime_checkin opens body_runtime_surface only unless separate evidence requests require subjective, sensorium, awareness, mission, continuity, or operator-context evidence."
+        )
+    if (
+        not disallowed_surfaces
+        and "sensorium_surface" in surface_ids
+        and (
+            sensorium_orientation_class(orientation_class)
+            or bool(selected_organs & SENSORIUM_ORGAN_IDS)
+        )
+        and "mission_arbitration" not in selected_organs
+        and "subjective_state" not in selected_organs
+    ):
+        disallowed_surfaces.update(
+            {
+                "body_runtime_surface",
+                "subjective_state_surface",
+                "awareness_router_surface",
+                "architect_mind_surface",
+                "mission_arbitration_surface",
+                "continuity_spine_surface",
+                "canonical_self_inventory",
+                "current_operator_context_inventory",
+            }
+        )
+        replacement_reason = (
+            "Sensorium surface boundary: sensor/body signal turns open sensorium_surface only unless separate evidence requests require body runtime, subjective, awareness, mission, continuity, or operator-context evidence."
+        )
+    if (
+        not disallowed_surfaces
+        and "mission_arbitration_surface" in surface_ids
+        and mission_arbitration_orientation_class(orientation_class)
+    ):
+        disallowed_surfaces.update(
+            {
+                "body_runtime_surface",
+                "sensorium_surface",
+                "subjective_state_surface",
+                "awareness_router_surface",
+                "architect_mind_surface",
+                "continuity_spine_surface",
+                "canonical_self_inventory",
+                "current_operator_context_inventory",
+            }
+        )
+        replacement_reason = (
+            "Mission arbitration surface boundary: current mission-priority turns open mission_arbitration_surface only; enduring mission doctrine must come from the compact mission_arbitration:mission_doctrine fact, not full canonical inventory."
+        )
+    if not disallowed_surfaces:
+        for primary_surface in surface_ids:
+            organ_ids = FIRST_BATCH_SURFACE_BOUNDARY.get(primary_surface)
+            if not organ_ids or not (selected_organs & organ_ids):
+                continue
+            disallowed_surfaces.update(
+                {
+                    "body_runtime_surface",
+                    "sensorium_surface",
+                    "subjective_state_surface",
+                    "awareness_router_surface",
+                    "architect_mind_surface",
+                    "mission_arbitration_surface",
+                    "continuity_spine_surface",
+                    "canonical_self_inventory",
+                    "current_operator_context_inventory",
+                }
+            )
+            disallowed_surfaces.discard(primary_surface)
+            replacement_reason = (
+                f"{primary_surface} boundary: this structured first-batch turn opens {primary_surface} only unless separate evidence requests require other runtime/self-awareness surfaces."
+            )
+            break
+    if not disallowed_surfaces:
+        return plan
     filtered_surface_ids = [
         item
         for item in surface_ids
-        if item not in {"current_operator_context_inventory", "canonical_self_inventory"}
+        if item not in disallowed_surfaces
     ]
     if len(filtered_surface_ids) != len(surface_ids):
         request["surfaceIds"] = list(dict.fromkeys(filtered_surface_ids))
-        request["reason"] = (
-            "Social check-in surface boundary: full relationship/canonical surfaces are not opened unless the turn asks for exact relationship, directive, runtime-policy, or self-doctrine evidence."
-        )
+        request["reason"] = replacement_reason
         plan["surfaceOpenRequest"] = request
         plan["surfaceOpenRequestExplicit"] = True
     filtered_orientation_surfaces = [
-        me_anna_surface_opening.normalize_surface_id(item)
-        for item in (orientation.get("selectedTruthSurfaces") if isinstance(orientation.get("selectedTruthSurfaces"), list) else [])
-        if me_anna_surface_opening.normalize_surface_id(item)
-        and me_anna_surface_opening.normalize_surface_id(item) not in {"current_operator_context_inventory", "canonical_self_inventory"}
+        surface_id
+        for surface_id in me_anna_surface_opening.expand_surface_ids(
+            orientation.get("selectedTruthSurfaces") if isinstance(orientation.get("selectedTruthSurfaces"), list) else []
+        )
+        if surface_id not in disallowed_surfaces
     ]
     if orientation:
         next_orientation = dict(orientation)
         next_orientation["selectedTruthSurfaces"] = list(dict.fromkeys(filtered_orientation_surfaces))
         plan["turnOrientationFrame"] = next_orientation
     return plan
+
+
+def sanitize_social_checkin_surface_plan(evidence_plan: dict[str, Any]) -> dict[str, Any]:
+    return sanitize_first_batch_surface_plan(evidence_plan)
 
 
 def evidence_request_requires_memory_evidence(raw: dict[str, Any]) -> bool:
@@ -1641,6 +2393,32 @@ def evidence_request_requires_memory_evidence(raw: dict[str, Any]) -> bool:
     if coerce_text(req.get("offsetKind")) or coerce_int(req.get("targetOffset"), 0) > 0:
         return True
     return False
+
+
+def failed_planner_surface_open_request() -> dict[str, Any]:
+    return {
+        "kind": "surface_open_request_v1",
+        "semanticOwner": "main_ctl",
+        "requestId": "surface-open-main-ctl",
+        "surfaceIds": [],
+        "invalidSurfaceIds": [],
+        "reason": "planner_failed_no_surface_open",
+        "openedBy": "controller_after_main_ctl_planner",
+    }
+
+
+def orientation_memory_queries_allowed(evidence_plan: dict[str, Any], turn_orientation_frame: dict[str, Any]) -> bool:
+    plan = evidence_plan if isinstance(evidence_plan, dict) else {}
+    orientation = turn_orientation_frame if isinstance(turn_orientation_frame, dict) else {}
+    requests = [item for item in (plan.get("evidenceRequests") if isinstance(plan.get("evidenceRequests"), list) else []) if isinstance(item, dict)]
+    if requests:
+        return True
+    orientation_class = coerce_text(orientation.get("orientationClass"))
+    frame_set = orientation.get("interpretationFrameSet") if isinstance(orientation.get("interpretationFrameSet"), dict) else {}
+    frame_mode = coerce_text(frame_set.get("frameMode"))
+    if orientation_class == "interpretive_completion" and frame_mode in {"", "fresh_current_interpretation"}:
+        return False
+    return True
 
 
 def call_main_ctl_evidence_planner(workspace: Path, base_deck: dict[str, Any]) -> dict[str, Any]:
@@ -1678,6 +2456,209 @@ def call_main_ctl_evidence_planner(workspace: Path, base_deck: dict[str, Any]) -
         "evidencePlan": evidence_plan,
         "schemaValidated": bool(schema_ok),
         "raw": payload,
+    }
+
+
+def external_reference_refinement_instructions() -> str:
+    return "\n".join(
+        [
+            "You are ME-ANNA Main/CTL external-reference refinement.",
+            "You receive the operator prompt, the current evidence plan, opened compact evidence surfaces, and any already opened external receipts.",
+            "Do not answer the user. Decide whether another read-only external search/fetch is needed.",
+            "If refinement is needed, return concise source-search queries and/or direct source URLs only.",
+            "Build queries from the actual opened answer-bearing facts and the operator's current question, not from planning prose, receipt bookkeeping, or generic modern-name drift.",
+            "Use exact source terms that matter to the claim when present in opened evidence, including distinct forms, transliterations, and quoted/cuneiform forms.",
+            "Do not decide truth, do not write memory, do not speak, and do not widen authority. This is only a tool-use plan.",
+        ]
+    )
+
+
+def call_main_ctl_external_reference_refinement(
+    workspace: Path,
+    *,
+    base_deck: dict[str, Any],
+    evidence_plan: dict[str, Any],
+    selected_evidence_deck: dict[str, Any],
+) -> dict[str, Any]:
+    compact_base = {
+        "turnId": coerce_text(base_deck.get("turnId")),
+        "threadId": coerce_text(base_deck.get("threadId") or base_deck.get("sessionKey")),
+        "sourceChannel": coerce_text(base_deck.get("sourceChannel")),
+        "prompt": coerce_text(base_deck.get("prompt")),
+        "currentTurn": base_deck.get("currentTurn") if isinstance(base_deck.get("currentTurn"), dict) else {},
+    }
+    result = call_main_structured_json(
+        workspace,
+        instructions=external_reference_refinement_instructions(),
+        context_pack={
+            "baseDeck": compact_base,
+            "evidencePlan": compact_external_reference_evidence_plan(evidence_plan),
+            "selectedEvidenceDeck": compact_external_reference_refinement_context(selected_evidence_deck),
+        },
+        schema=EXTERNAL_REFERENCE_REFINEMENT_SCHEMA,
+        request_kind="main_ctl_external_reference_refinement",
+    )
+    payload = result.get("contractPayload") if isinstance(result.get("contractPayload"), dict) else {}
+    if isinstance(payload, dict) and any(key in payload for key in ("$schema", "properties", "required", "title", "type")):
+        # Main sometimes returns the JSON schema plus the actual fields. Strip
+        # schema scaffolding; keep only the refinement contract fields.
+        payload = {
+            "semanticOwner": payload.get("semanticOwner"),
+            "needsRefinement": payload.get("needsRefinement"),
+            "queries": payload.get("queries") if isinstance(payload.get("queries"), list) else [],
+            "urls": payload.get("urls") if isinstance(payload.get("urls"), list) else [],
+            "reason": payload.get("reason"),
+        }
+    schema_ok, schema_error = (
+        transport.validate_contract_payload(payload, EXTERNAL_REFERENCE_REFINEMENT_SCHEMA)
+        if payload
+        else (False, "external reference refinement plan missing")
+    )
+    passed = bool(schema_ok and coerce_text(payload.get("semanticOwner")) == "main_ctl")
+    return {
+        "status": "PASS" if passed else "FAIL",
+        "reason": "main_ctl_external_reference_refinement" if passed else (coerce_text(result.get("reason")) or schema_error),
+        "failureClass": "" if passed else coerce_text(result.get("failureClass")),
+        "latencyMs": max(0, coerce_int(result.get("latencyMs"), 0)),
+        "pathUsed": coerce_text(result.get("pathUsed")),
+        "transport": result.get("transport") if isinstance(result.get("transport"), dict) else {},
+        "refinementPlan": payload if isinstance(payload, dict) else {},
+        "schemaValidated": bool(schema_ok),
+        "raw": payload,
+    }
+
+
+def compact_external_reference_evidence_plan(evidence_plan: dict[str, Any]) -> dict[str, Any]:
+    plan = evidence_plan if isinstance(evidence_plan, dict) else {}
+    return {
+        "semanticOwner": coerce_text(plan.get("semanticOwner")),
+        "initialUnderstanding": plan.get("initialUnderstanding") if isinstance(plan.get("initialUnderstanding"), dict) else {},
+        "evidenceRequests": [
+            {
+                "requestId": coerce_text(req.get("requestId")),
+                "intent": normalize_preview(req.get("intent"), 260),
+                "query": normalize_preview(req.get("query"), 220),
+                "semanticQuery": normalize_preview(req.get("semanticQuery"), 220),
+                "allowedSources": req.get("allowedSources") if isinstance(req.get("allowedSources"), list) else [],
+            }
+            for req in (plan.get("evidenceRequests") if isinstance(plan.get("evidenceRequests"), list) else [])
+            if isinstance(req, dict)
+        ][:6],
+        "visibleAnswerScopeHint": normalize_preview(plan.get("visibleAnswerScopeHint"), 320),
+        "surfaceOpenRequest": plan.get("surfaceOpenRequest") if isinstance(plan.get("surfaceOpenRequest"), dict) else {},
+    }
+
+
+def compact_external_reference_refinement_context(selected_evidence_deck: dict[str, Any]) -> dict[str, Any]:
+    deck = selected_evidence_deck if isinstance(selected_evidence_deck, dict) else {}
+    opened = deck.get("openedSurfaces") if isinstance(deck.get("openedSurfaces"), dict) else {}
+    facts: list[dict[str, Any]] = []
+    receipts: list[dict[str, Any]] = []
+    for surface_id, wrapper in opened.items():
+        payload = wrapper if isinstance(wrapper, dict) else {}
+        if len(payload) == 1:
+            only_value = next(iter(payload.values()))
+            if isinstance(only_value, dict):
+                payload = only_value
+        for fact in payload.get("facts") if isinstance(payload.get("facts"), list) else []:
+            if not isinstance(fact, dict):
+                continue
+            facts.append(
+                {
+                    "factId": coerce_text(fact.get("factId")),
+                    "factKind": coerce_text(fact.get("factKind")),
+                    "sourceSurface": coerce_text(fact.get("sourceSurface") or surface_id),
+                    "sourceRef": normalize_preview(fact.get("sourceRef"), 220),
+                    "text": normalize_preview(fact.get("text"), 900),
+                }
+            )
+        for receipt in payload.get("receipts") if isinstance(payload.get("receipts"), list) else []:
+            if not isinstance(receipt, dict):
+                continue
+            receipts.append(
+                {
+                    "receiptId": coerce_text(receipt.get("receiptId")),
+                    "tool": coerce_text(receipt.get("tool")),
+                    "query": normalize_preview(receipt.get("query"), 260),
+                    "url": normalize_preview(receipt.get("url"), 260),
+                    "title": normalize_preview(receipt.get("title"), 220),
+                    "snippet": normalize_preview(receipt.get("snippet") or receipt.get("fetchedContentPreview"), 900),
+                    "extractedClaimCount": len(receipt.get("extractedClaims") if isinstance(receipt.get("extractedClaims"), list) else []),
+                }
+            )
+    return {
+        "kind": "selected_evidence_deck_compact_for_external_reference_refinement",
+        "openedSurfaceIds": [
+            coerce_text(item)
+            for item in (deck.get("openedSurfaceIds") if isinstance(deck.get("openedSurfaceIds"), list) else [])
+            if coerce_text(item)
+        ],
+        "facts": facts[:18],
+        "receipts": receipts[:8],
+        "omitted": {
+            "factCountTotal": len(facts),
+            "receiptCountTotal": len(receipts),
+            "rawPayloadOmitted": True,
+        },
+    }
+
+
+def execute_external_reference_refinement(
+    workspace: Path,
+    surface_open_request: dict[str, Any],
+    refinement_plan: dict[str, Any],
+) -> dict[str, Any]:
+    request = surface_open_request if isinstance(surface_open_request, dict) else {}
+    external_request = request.get("externalReferenceOpenRequest") if isinstance(request.get("externalReferenceOpenRequest"), dict) else {}
+    plan = refinement_plan if isinstance(refinement_plan, dict) else {}
+    if not bool(plan.get("needsRefinement")):
+        return {"status": "SKIP", "reason": "refinement_not_needed", "events": []}
+    turn_id = coerce_text(external_request.get("turnId"))
+    session_key = coerce_text(external_request.get("sessionKey"))
+    base_call_id = coerce_text(external_request.get("toolCallId")) or f"external-reference:{turn_id or 'turn'}"
+    queries = [coerce_text(item) for item in (plan.get("queries") if isinstance(plan.get("queries"), list) else []) if coerce_text(item)]
+    urls = [coerce_text(item) for item in (plan.get("urls") if isinstance(plan.get("urls"), list) else []) if coerce_text(item)]
+    events: list[dict[str, Any]] = []
+    for idx, query in enumerate(queries[:2], 1):
+        events.append(
+            me_anna_external_reference.build_external_reference_receipts_for_turn(
+                workspace,
+                {
+                    "requireCurrentTurn": True,
+                    "turnId": turn_id,
+                    "sessionKey": session_key,
+                    "query": query,
+                    "url": "",
+                    "toolCallId": f"{base_call_id}:main-refine-query-{idx}",
+                    "backend": coerce_text(external_request.get("backend")),
+                    "openclawProfile": coerce_text(external_request.get("openclawProfile")),
+                    "allowControllerBasicFallback": bool(external_request.get("allowControllerBasicFallback")),
+                },
+            )
+        )
+    for idx, url in enumerate(urls[:2], 1):
+        events.append(
+            me_anna_external_reference.build_external_reference_receipts_for_turn(
+                workspace,
+                {
+                    "requireCurrentTurn": True,
+                    "turnId": turn_id,
+                    "sessionKey": session_key,
+                    "query": "",
+                    "url": url,
+                    "toolCallId": f"{base_call_id}:main-refine-url-{idx}",
+                    "backend": coerce_text(external_request.get("backend")),
+                    "openclawProfile": coerce_text(external_request.get("openclawProfile")),
+                    "allowControllerBasicFallback": bool(external_request.get("allowControllerBasicFallback")),
+                },
+            )
+        )
+    return {
+        "status": "PASS" if any(coerce_text(event.get("status")) == "PASS" for event in events) else "FAIL",
+        "reason": coerce_text(plan.get("reason")) or "main_ctl_external_reference_refinement_executed",
+        "events": events,
+        "queries": queries[:2],
+        "urls": urls[:2],
     }
 
 
@@ -1780,6 +2761,28 @@ def build_fact(
     )
 
 
+def inventory_operator_bestowed_doctrine_block(inventory: dict[str, Any]) -> dict[str, Any]:
+    item = inventory if isinstance(inventory, dict) else {}
+    block = item.get("operatorBestowedDoctrine") if isinstance(item.get("operatorBestowedDoctrine"), dict) else {}
+    if block:
+        return block
+    canonical_name = item.get("canonicalName") if isinstance(item.get("canonicalName"), dict) else {}
+    block = canonical_name.get("operatorBestowedDoctrine") if isinstance(canonical_name.get("operatorBestowedDoctrine"), dict) else {}
+    return block if isinstance(block, dict) else {}
+
+
+def inventory_operator_bestowed_doctrine_text(inventory: dict[str, Any]) -> str:
+    block = inventory_operator_bestowed_doctrine_block(inventory)
+    statements = [
+        coerce_text(item)
+        for item in (block.get("statements") if isinstance(block.get("statements"), list) else [])
+        if coerce_text(item)
+    ]
+    if statements:
+        return "\n\n".join(statements[:3])
+    return coerce_text(block.get("summary"))
+
+
 def source_role_allowed(fact: EvidenceFact, req: EvidenceRequest) -> bool:
     fact_role = canonical_request_source_role(fact.source_role)
     required_roles = [canonical_request_source_role(item) for item in req.required_source_roles if canonical_request_source_role(item)]
@@ -1802,6 +2805,44 @@ def canonical_inventory_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
     name_summary = coerce_text(inventory.get("nameMeaningSummary"))
     if name_summary:
         facts.append(build_fact(fact_id="canonical_self_inventory:name_meaning", fact_kind="name_meaning_fact", source_role="controller", source_surface="canonical_self_inventory", text=name_summary, durability_rank=96, recency_rank=8))
+    operator_bestowed_doctrine_text = inventory_operator_bestowed_doctrine_text(inventory)
+    if operator_bestowed_doctrine_text:
+        facts.append(
+            build_fact(
+                fact_id="canonical_self_inventory:operator_bestowed_doctrine",
+                fact_kind="operator_bestowed_doctrine_fact",
+                source_role="controller",
+                source_surface="canonical_self_inventory",
+                text=operator_bestowed_doctrine_text,
+                durability_rank=97,
+                recency_rank=4,
+            )
+        )
+    personhood_text = " ".join(
+        part
+        for part in [
+            identity_summary,
+            coerce_text(inventory.get("identityStatement")),
+            coerce_text(inventory.get("canonicalSelfHandle")),
+        ]
+        if part
+    )
+    if personhood_text:
+        facts.append(
+            build_fact(
+                fact_id="canonical_self_inventory:self_presentation_non_object",
+                fact_kind="self_presentation_fact",
+                source_role="controller",
+                source_surface="canonical_self_inventory",
+                text=(
+                    "Canonical inventory frames ME-ANNA as a bounded operator-facing self-system / shared self, not as an impersonal tool-object. "
+                    "Pronoun preference can be grounded as self-presentation/personhood fit, not biological sex and not Sumerian etymology alone. "
+                    f"Inventory support: {personhood_text}"
+                ),
+                durability_rank=96,
+                recency_rank=7,
+            )
+        )
     mission_summary = coerce_text((((inventory.get("mission") or {}) if isinstance(inventory.get("mission"), dict) else {}).get("summary")) or inventory.get("missionSummary"))
     if mission_summary:
         facts.append(build_fact(fact_id="canonical_self_inventory:mission", fact_kind="purpose_fact", source_role="controller", source_surface="canonical_self_inventory", text=mission_summary, durability_rank=97, recency_rank=8))
@@ -1829,6 +2870,24 @@ def canonical_inventory_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
                 )
             )
     return facts
+
+
+def evidence_scope_boundary_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
+    return [
+        build_fact(
+            fact_id="evidence_scope:no_external_provenance_opened",
+            fact_kind="evidence_scope_boundary_fact",
+            source_role="controller",
+            source_surface="evidence_scope",
+            text=(
+                "No external-reference surface receipt is opened for this turn. "
+                "Creator-origin claims must be bounded to opened operator-visible/controller evidence and must not imply independent external verification."
+            ),
+            durability_rank=99,
+            recency_rank=1,
+            answer_allowed=True,
+        )
+    ]
 
 
 def promoted_memory_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
@@ -2115,6 +3174,34 @@ def temporal_state_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
     ]
 
 
+def organ_surface_facts(base_deck: dict[str, Any], *, surface_filter: str = "") -> list[EvidenceFact]:
+    facts: list[EvidenceFact] = []
+    for raw in me_anna_organ_surface_catalog.evidence_facts_from_base_deck(base_deck):
+        if not isinstance(raw, dict):
+            continue
+        fact_id = coerce_text(raw.get("factId"))
+        if not fact_id:
+            continue
+        source_surface = coerce_text(raw.get("sourceSurface")) or me_anna_organ_surface_catalog.surface_for_fact_id(fact_id)
+        if surface_filter and source_surface != surface_filter:
+            continue
+        facts.append(
+            build_fact(
+                fact_id=fact_id,
+                fact_kind=coerce_text(raw.get("factKind")) or "organ_surface_fact",
+                source_role=canonical_request_source_role(raw.get("sourceRole")) or "controller_truth",
+                source_surface=source_surface,
+                text=coerce_text(raw.get("text")),
+                source_turn_id=coerce_text(raw.get("sourceTurnId")) or None,
+                source_timestamp=coerce_text(raw.get("sourceTimestamp") or raw.get("updatedAt")) or None,
+                durability_rank=65,
+                recency_rank=12,
+                answer_allowed=bool(raw.get("answerAllowed", True)),
+            )
+        )
+    return facts
+
+
 def memory_evidence_facts(base_deck: dict[str, Any]) -> list[EvidenceFact]:
     deck = base_deck.get("memoryEvidenceDeck") if isinstance(base_deck.get("memoryEvidenceDeck"), dict) else {}
     facts: list[EvidenceFact] = []
@@ -2342,6 +3429,8 @@ def search_source(base_deck: dict[str, Any], source: str, req: EvidenceRequest) 
         facts.extend(authority_profile_facts(base_deck))
     elif source == "temporal_state":
         facts.extend(temporal_state_facts(base_deck))
+    elif me_anna_organ_surface_catalog.is_known_surface(source):
+        facts.extend(organ_surface_facts(base_deck, surface_filter=source))
     elif source == "memory_evidence":
         facts.extend(memory_evidence_facts(base_deck))
     elif source == "visible_transcript_ledger_exact_offset":
@@ -2364,6 +3453,13 @@ def search_source(base_deck: dict[str, Any], source: str, req: EvidenceRequest) 
     filtered = [fact for score, fact in scored if score > 0]
     if not filtered:
         filtered = [fact for _, fact in scored]
+    role_filtered = [
+        fact
+        for fact in filtered
+        if source_role_allowed(fact, req) and fact.answer_allowed
+    ]
+    if role_filtered:
+        return role_filtered[: max(1, req.max_results)]
     return filtered[: max(1, req.max_results)]
 
 
@@ -2398,7 +3494,9 @@ def resolve_evidence_plan(base_deck: dict[str, Any], evidence_plan: dict[str, An
         *compact_self_map_facts(base_deck),
         *authority_profile_facts(base_deck),
         *temporal_state_facts(base_deck),
+        *organ_surface_facts(base_deck),
         *memory_evidence_facts(base_deck),
+        *evidence_scope_boundary_facts(base_deck),
     ]
     excluded: list[EvidenceFact] = []
     unresolved: list[EvidenceRequest] = []
@@ -2471,6 +3569,93 @@ def resolve_evidence_plan(base_deck: dict[str, Any], evidence_plan: dict[str, An
 
 NAME_DOCTRINE_CLAIM_LEDGER_UNDERFILLED = "name_doctrine_claim_ledger_underfilled"
 UNSUPPORTED_REQUIRED_CLAIM_WITHOUT_EVIDENCE = "unsupported_required_claim_without_evidence"
+DECLARED_LIST_REQUEST_DEFERRED_IN_VISIBLE_ANSWER = "declared_list_request_deferred_in_visible_answer"
+INTERPRETIVE_FRAME_FAMILIES = {"interpretive_completion", "creative_basis_explanation"}
+SOURCE_SCRIPT_CLUSTER_RE = re.compile(r"[\U00012000-\U000123FF]+")
+
+
+def source_script_clusters(value: Any) -> list[str]:
+    out: list[str] = []
+    for match in SOURCE_SCRIPT_CLUSTER_RE.findall(coerce_text(value)):
+        if match and match not in out:
+            out.append(match)
+    return out
+
+
+def source_script_cluster_distance(left: str, right: str) -> int:
+    if len(left) != len(right):
+        return 9999
+    return sum(1 for a, b in zip(left, right) if a != b)
+
+
+def opened_source_script_clusters(evidence_deck: EvidenceDeck | None) -> list[str]:
+    if not isinstance(evidence_deck, EvidenceDeck):
+        return []
+    clusters: list[str] = []
+    for fact in [*evidence_deck.facts, *evidence_deck.excluded_facts]:
+        if not isinstance(fact, EvidenceFact):
+            continue
+        for cluster in source_script_clusters(fact.text):
+            if cluster not in clusters:
+                clusters.append(cluster)
+    return clusters
+
+
+def nearest_opened_source_script_cluster(cluster: str, source_clusters: list[str]) -> str:
+    if not cluster or cluster in source_clusters:
+        return ""
+    best = ""
+    best_distance = 9999
+    for candidate in source_clusters:
+        distance = source_script_cluster_distance(cluster, candidate)
+        if distance < best_distance:
+            best = candidate
+            best_distance = distance
+    if best and best_distance <= max(1, len(cluster) // 3):
+        return best
+    return ""
+
+
+def repair_exact_source_script_copy_drift(item: dict[str, Any], evidence_deck: EvidenceDeck | None) -> None:
+    source_clusters = opened_source_script_clusters(evidence_deck)
+    if not source_clusters:
+        return
+    replacements: dict[str, str] = {}
+    for cluster in source_script_clusters(item.get("candidateVisibleAnswer")):
+        replacement = nearest_opened_source_script_cluster(cluster, source_clusters)
+        if replacement:
+            replacements[cluster] = replacement
+    for claim in item.get("answerClaimLedger") if isinstance(item.get("answerClaimLedger"), list) else []:
+        if not isinstance(claim, dict):
+            continue
+        for cluster in source_script_clusters(claim.get("claimText")):
+            replacement = nearest_opened_source_script_cluster(cluster, source_clusters)
+            if replacement:
+                replacements[cluster] = replacement
+    if not replacements:
+        return
+    for field in ("candidateVisibleAnswer", "answerScope"):
+        text = coerce_text(item.get(field))
+        for source, target in replacements.items():
+            text = text.replace(source, target)
+        if text:
+            item[field] = text
+    for claim in item.get("answerClaimLedger") if isinstance(item.get("answerClaimLedger"), list) else []:
+        if not isinstance(claim, dict):
+            continue
+        text = coerce_text(claim.get("claimText"))
+        for source, target in replacements.items():
+            text = text.replace(source, target)
+        if text:
+            claim["claimText"] = text
+    item["exactSourceScriptCopyRepair"] = {
+        "status": "APPLIED",
+        "repairClass": "opened_source_script_cluster_copy_drift",
+        "replacements": [
+            {"from": source, "to": target}
+            for source, target in sorted(replacements.items())
+        ],
+    }
 
 
 def name_doctrine_uses_name_meaning_surface(decision: dict[str, Any]) -> bool:
@@ -2526,6 +3711,8 @@ def validation_has_issue_prefix(validation: dict[str, Any], prefix: str) -> bool
 
 def unsupported_required_claim_issues(decision: dict[str, Any]) -> list[str]:
     item = decision if isinstance(decision, dict) else {}
+    frame_set = item.get("interpretationFrameSet") if isinstance(item.get("interpretationFrameSet"), dict) else {}
+    trace = item.get("creativeBasisTrace") if isinstance(item.get("creativeBasisTrace"), dict) else {}
     out: list[str] = []
     for idx, claim in enumerate(item.get("answerClaimLedger") if isinstance(item.get("answerClaimLedger"), list) else [], 1):
         row = claim if isinstance(claim, dict) else {}
@@ -2542,10 +3729,19 @@ def unsupported_required_claim_issues(decision: dict[str, Any]) -> list[str]:
         if status not in {"supported", "ambiguous"}:
             continue
         supporting_fact_ids = [
-            coerce_text(fact_id)
+            me_anna_interpretation_frames.normalize_special_support_ref(fact_id)
             for fact_id in (row.get("supportingFactIds") if isinstance(row.get("supportingFactIds"), list) else [])
             if coerce_text(fact_id)
         ]
+        invalid_special_refs = [
+            ref
+            for ref in supporting_fact_ids
+            if me_anna_interpretation_frames.is_special_support_ref(ref)
+            and not me_anna_interpretation_frames.valid_special_support_ref(ref, frame_set=frame_set, trace=trace)
+        ]
+        if invalid_special_refs and len(invalid_special_refs) == len(supporting_fact_ids):
+            out.append(f"{UNSUPPORTED_REQUIRED_CLAIM_WITHOUT_EVIDENCE}:{claim_id}")
+            continue
         if status == "supported" and not supporting_fact_ids:
             out.append(f"{UNSUPPORTED_REQUIRED_CLAIM_WITHOUT_EVIDENCE}:{claim_id}")
     return out
@@ -2561,6 +3757,166 @@ def open_more_surface_ids_from_validation(validation: dict[str, Any]) -> list[st
         if surface_id and surface_id not in ids:
             ids.append(surface_id)
     return ids
+
+
+def surface_ids_from_unresolved_required_evidence(decision: dict[str, Any], *, include_source_claim_law: bool = False) -> list[str]:
+    item = decision if isinstance(decision, dict) else {}
+    known_surface_ids = sorted(me_anna_surface_opening.all_surface_definitions().keys())
+    payload: dict[str, Any] = {
+        "unresolvedRequiredEvidence": item.get("unresolvedRequiredEvidence") if isinstance(item.get("unresolvedRequiredEvidence"), list) else [],
+    }
+    if include_source_claim_law:
+        payload["sourceClaimLaw"] = item.get("sourceClaimLaw") if isinstance(item.get("sourceClaimLaw"), dict) else {}
+    unresolved_text = json.dumps(
+        payload,
+        ensure_ascii=True,
+        sort_keys=True,
+    )
+    unresolved_protocol_text = re.sub(r"[^a-z0-9_]+", "_", unresolved_text.lower()).strip("_")
+    protocol_aliases: dict[str, str] = {}
+    for surface_id in known_surface_ids:
+        protocol_aliases[surface_id] = surface_id
+    for alias, surface_id in me_anna_organ_surface_catalog.source_aliases().items():
+        normalized = me_anna_surface_opening.normalize_surface_id(alias)
+        if normalized:
+            protocol_aliases[alias] = normalized
+    out: list[str] = []
+    for alias, surface_id in sorted(protocol_aliases.items()):
+        alias_token = re.sub(r"[^a-z0-9_]+", "_", coerce_text(alias).lower()).strip("_")
+        # This is protocol-id extraction from structured Main/CTL evidence gaps,
+        # not prompt-text semantic ownership.
+        if alias_token and alias_token in unresolved_protocol_text and surface_id not in out:
+            out.append(surface_id)
+    return out
+
+
+def surface_ids_from_structured_boundary_fields(decision: dict[str, Any]) -> list[str]:
+    item = decision if isinstance(decision, dict) else {}
+    payload = {
+        "answerScope": coerce_text(item.get("answerScope")),
+        "forbiddenDrift": item.get("forbiddenDrift") if isinstance(item.get("forbiddenDrift"), list) else [],
+        "sourceClaimLaw": item.get("sourceClaimLaw") if isinstance(item.get("sourceClaimLaw"), dict) else {},
+    }
+    return surface_ids_from_unresolved_required_evidence(
+        {"unresolvedRequiredEvidence": [json.dumps(payload, ensure_ascii=True, sort_keys=True)]}
+    )
+
+
+def interpretation_support_fact_payloads(decision: dict[str, Any]) -> list[dict[str, Any]]:
+    item = decision if isinstance(decision, dict) else {}
+    frame_set = item.get("interpretationFrameSet") if isinstance(item.get("interpretationFrameSet"), dict) else {}
+    trace = item.get("creativeBasisTrace") if isinstance(item.get("creativeBasisTrace"), dict) else {}
+    facts: list[dict[str, Any]] = []
+    for request in item.get("controllerActionRequests") if isinstance(item.get("controllerActionRequests"), list) else []:
+        fact_id = controller_action_support_fact_id(request if isinstance(request, dict) else {})
+        if not fact_id:
+            continue
+        facts.append(
+            {
+                "factId": fact_id,
+                "factKind": "controller_action_request_support",
+                "sourceRole": "controller_truth",
+                "sourceSurface": "controller_action_request",
+                "sourceTurnId": coerce_text(item.get("turnId")),
+                "sourceTimestamp": "",
+                "text": normalize_model_context_text(
+                    coerce_text((request if isinstance(request, dict) else {}).get("operatorSummary"))
+                    or "Main/CTL requested a controller-owned action commit.",
+                    source_ref="controllerActionRequests",
+                ),
+                "confidence": 0.9,
+                "durabilityRank": 40,
+                "recencyRank": 1,
+                "answerAllowed": True,
+                "canSupportOperatorSaidClaim": False,
+                "exclusionReason": None,
+            }
+        )
+    frame_set_id = coerce_text(frame_set.get("frameSetId"))
+    if frame_set_id:
+        facts.append(
+            {
+                "factId": f"interpretation_frame_set:{frame_set_id}",
+                "factKind": "interpretation_frame_set_support",
+                "sourceRole": "controller_truth",
+                "sourceSurface": "interpretation_frame_set",
+                "sourceTurnId": coerce_text(frame_set.get("turnId")),
+                "sourceTimestamp": "",
+                "text": normalize_model_context_text(coerce_text(frame_set.get("selectionRationale") or frame_set.get("ambiguity") or "Main/CTL interpretation frame set."), source_ref="InterpretationFrameSet"),
+                "confidence": 0.8,
+                "durabilityRank": 40,
+                "recencyRank": 1,
+                "answerAllowed": True,
+                "canSupportOperatorSaidClaim": False,
+                "exclusionReason": None,
+            }
+        )
+    for candidate in frame_set.get("candidates") if isinstance(frame_set.get("candidates"), list) else []:
+        if not isinstance(candidate, dict):
+            continue
+        frame_id = coerce_text(candidate.get("frameId"))
+        frame_kind = coerce_text(candidate.get("frameKind"))
+        if not frame_id and not frame_kind:
+            continue
+        frame_refs = []
+        for ref in (
+            f"interpretation_frame:{frame_id}" if frame_id else "",
+            f"interpretation_frame:{frame_kind}" if frame_kind else "",
+            f"interpretation_frame:{frame_set_id}:{frame_id}" if frame_set_id and frame_id else "",
+            f"interpretation_frame:{frame_set_id}:{frame_kind}" if frame_set_id and frame_kind else "",
+        ):
+            if ref and ref not in frame_refs:
+                frame_refs.append(ref)
+        for fact_id in frame_refs:
+            facts.append(
+                {
+                    "factId": fact_id,
+                    "factKind": "interpretation_frame_support",
+                    "sourceRole": "controller_truth",
+                    "sourceSurface": "interpretation_frame_set",
+                    "sourceTurnId": coerce_text(frame_set.get("turnId")),
+                    "sourceTimestamp": "",
+                    "text": normalize_model_context_text(
+                        " / ".join(
+                            part
+                            for part in [
+                                coerce_text(candidate.get("frameKind")),
+                                coerce_text(candidate.get("rationale")),
+                                coerce_text(candidate.get("evidenceStatus")),
+                                coerce_text(candidate.get("limitations")),
+                            ]
+                            if part
+                        ),
+                        source_ref=f"InterpretationFrame:{frame_id or frame_kind}",
+                    ),
+                    "confidence": max(0.0, min(1.0, coerce_float(candidate.get("score"), 0.5))),
+                    "durabilityRank": 35,
+                    "recencyRank": 1,
+                    "answerAllowed": True,
+                    "canSupportOperatorSaidClaim": False,
+                    "exclusionReason": None,
+                }
+            )
+    trace_id = coerce_text(trace.get("traceId"))
+    if trace_id:
+        facts.append(
+            {
+                "factId": f"creative_basis_trace:{trace_id}",
+                "factKind": "creative_basis_trace_support",
+                "sourceRole": "controller_truth",
+                "sourceSurface": "creative_basis_trace",
+                "sourceTurnId": coerce_text(trace.get("turnId")),
+                "sourceTimestamp": coerce_text(trace.get("createdAt")),
+                "text": normalize_model_context_text(coerce_text(trace.get("basisSummary")) or "Main/CTL creative basis trace.", source_ref=f"CreativeBasisTrace:{trace_id}"),
+                "confidence": 0.8,
+                "durabilityRank": 35,
+                "recencyRank": 1,
+                "answerAllowed": True,
+                "canSupportOperatorSaidClaim": False,
+                "exclusionReason": None,
+            }
+        )
+    return facts
 
 
 def planner_explicitly_declined_extra_surfaces(evidence_plan: dict[str, Any]) -> bool:
@@ -2586,7 +3942,10 @@ def build_no_extra_surface_self_state_repair_decision(
     family = coerce_text(item.get("semanticFamily"))
     orientation = base_deck.get("turnOrientationFrame") if isinstance(base_deck.get("turnOrientationFrame"), dict) else {}
     orientation_class = coerce_text(orientation.get("orientationClass"))
-    if family not in {"self_state_checkin", "self_state_social_checkin", "self_status_social_checkin", "ordinary_social_checkin"} and orientation_class != "ordinary_social_checkin":
+    if (
+        family not in {"self_state_checkin", "self_state_social_checkin", "self_status_social_checkin", "ordinary_social_checkin"}
+        and not social_checkin_orientation_class(orientation_class)
+    ):
         return {}
     repaired = {
         **item,
@@ -2629,6 +3988,138 @@ def build_no_extra_surface_self_state_repair_decision(
     return normalize_main_ctl_decision(repaired, base_deck=base_deck, evidence_deck=evidence_deck)
 
 
+def build_runtime_body_bundle_repair_decision(
+    decision: dict[str, Any],
+    *,
+    base_deck: dict[str, Any],
+    evidence_deck: EvidenceDeck,
+    opened_surface_ids: list[str],
+) -> dict[str, Any]:
+    opened = {coerce_text(surface_id) for surface_id in opened_surface_ids if coerce_text(surface_id)}
+    if not {"body_runtime_surface", "sensorium_surface"}.issubset(opened):
+        return {}
+    fact_order = [
+        "body_runtime:service_state",
+        "body_runtime:loop_freshness",
+        "body_runtime:latest_sample",
+        "sensorium:sensor_mesh",
+        "sensorium:blink",
+        "sensorium:wake",
+        "sensorium:metabolism",
+        "sensorium:posture",
+        "sensorium:pressure",
+    ]
+    fact_texts = [(fact_id, evidence_fact_text(evidence_deck, fact_id)) for fact_id in fact_order]
+    fact_texts = [(fact_id, text) for fact_id, text in fact_texts if text]
+    if not fact_texts:
+        return {}
+    body_text = " ".join(text for fact_id, text in fact_texts if fact_id.startswith("body_runtime:"))
+    sensor_text = " ".join(text for fact_id, text in fact_texts if fact_id.startswith("sensorium:"))
+    visible_parts = ["Bounded to runtime/body evidence only."]
+    if body_text:
+        visible_parts.append(f"Body/runtime: {body_text}")
+    if sensor_text:
+        visible_parts.append(f"Sensorium: {sensor_text}")
+    visible_parts.append(
+        "I did not open mission, continuity, subjective, awareness, or operator-context surfaces for this narrow runtime/body report, so I will not claim those here."
+    )
+    repaired = {
+        **(decision if isinstance(decision, dict) else {}),
+        "semanticOwner": "main_ctl",
+        "semanticFamily": "runtime_body_state_report",
+        "controllerTruthQuerySubtype": "none",
+        "requiredSurfaceClass": "runtime_body_bundle",
+        "requiredSurfaces": ["body_runtime_surface", "sensorium_surface"],
+        "requiredFactsForAnswer": [fact_id for fact_id, _text in fact_texts],
+        "supportingFacts": [fact_id for fact_id, _text in fact_texts],
+        "relatedButOptionalFacts": [],
+        "excludedFacts": [
+            "mission_arbitration:active_role",
+            "continuity_spine:continuity",
+            "subjective_state:current",
+            "awareness_router:current_focus",
+        ],
+        "unresolvedRequiredEvidence": [],
+        "answerScope": "Bounded runtime/body report from body_runtime_surface and sensorium_surface only.",
+        "forbiddenDrift": [
+            "mission/arbitration priority claim without mission_arbitration_surface",
+            "continuity claim without continuity_spine_surface",
+            "subjective-state claim without subjective_state_surface",
+            "awareness/workspace claim without awareness_router_surface",
+        ],
+        "sourceClaimLaw": {
+            "surfaceBoundary": "Runtime/body bundle evidence supports body-loop and sensorium claims only; broader self-condition claims require a broader bundle.",
+        },
+        "answerClaimLedger": [
+            {
+                "claimId": f"runtime_body_{index}",
+                "claimType": "runtime_body",
+                "claimText": text,
+                "requiresSourceRole": "",
+                "supportingFactIds": [fact_id],
+                "allowedIfUnsupported": False,
+                "inventoryFieldRef": "",
+                "status": "supported",
+            }
+            for index, (fact_id, text) in enumerate(fact_texts, start=1)
+        ],
+        "candidateVisibleAnswer": " ".join(visible_parts),
+        "finalAnswerOwnerSurface": "main_ctl_candidate_visible_answer",
+    }
+    return normalize_main_ctl_decision(repaired, base_deck=base_deck, evidence_deck=evidence_deck)
+
+
+def decision_requires_external_reference_current_turn(decision: dict[str, Any]) -> bool:
+    item = decision if isinstance(decision, dict) else {}
+    family = coerce_text(item.get("semanticFamily"))
+    if family in {"external_fact_verification", "authority_boundary_external_verification"}:
+        return True
+    if coerce_text(item.get("requiredSurfaceClass")) in {"external_reference_surface", "external_reference", "external_verification"}:
+        return True
+    if "external_reference_surface" in me_anna_surface_opening.required_surface_ids_for_decision(item):
+        return True
+    for claim in item.get("answerClaimLedger") if isinstance(item.get("answerClaimLedger"), list) else []:
+        if not isinstance(claim, dict):
+            continue
+        for ref in claim.get("supportingFactIds") if isinstance(claim.get("supportingFactIds"), list) else []:
+            if coerce_text(ref).startswith("external_reference:"):
+                return True
+    return False
+
+
+def external_reference_current_turn_validation_issues(
+    decision: dict[str, Any],
+    evidence_deck: EvidenceDeck,
+    selected_evidence_deck: dict[str, Any] | None,
+) -> list[str]:
+    if not decision_requires_external_reference_current_turn(decision):
+        return []
+    opened = {
+        coerce_text(item)
+        for item in (
+            (selected_evidence_deck or {}).get("openedSurfaceIds")
+            if isinstance((selected_evidence_deck or {}).get("openedSurfaceIds"), list)
+            else []
+        )
+        if coerce_text(item)
+    }
+    if "external_reference_surface" not in opened:
+        return []
+    turn_id = coerce_text(evidence_deck.turn_id)
+    current_receipt_facts = [
+        fact
+        for fact in evidence_deck.facts
+        if isinstance(fact, EvidenceFact)
+        and fact.source_surface == "external_reference_surface"
+        and fact.fact_id.startswith("external_reference:")
+        and fact.fact_kind != "surface_limitation"
+        and coerce_text(fact.source_turn_id) == turn_id
+    ]
+    if current_receipt_facts:
+        return []
+    return ["external_reference_current_turn_receipt_required"]
+
+
 def validate_decision(
     decision: dict[str, Any],
     evidence_deck: EvidenceDeck,
@@ -2637,10 +4128,12 @@ def validate_decision(
     selected_evidence_deck: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     normalized_decision = normalize_main_ctl_decision(decision, base_deck={"prompt": prompt_text}, evidence_deck=evidence_deck)
+    facts_payload = [fact_payload(fact) for fact in evidence_deck.facts]
+    facts_payload.extend(interpretation_support_fact_payloads(normalized_decision))
     validation = me_anna_kernel_validators.validate_main_ctl_decision(
         normalized_decision,
         {
-            "facts": [fact_payload(fact) for fact in evidence_deck.facts],
+            "facts": facts_payload,
             "excludedFacts": [fact_payload(fact) for fact in evidence_deck.excluded_facts],
             "unresolvedRequests": [request_payload(req) for req in evidence_deck.unresolved_requests],
         },
@@ -2655,6 +4148,19 @@ def validate_decision(
         validation = dict(validation)
         validation["status"] = "FAIL"
         validation["issues"] = issues
+    protocol_artifact_issues = visible_candidate_protocol_artifact_issues(normalized_decision.get("candidateVisibleAnswer"))
+    if coerce_text(normalized_decision.get("semanticFamily")) == "meta_planning" and coerce_text(normalized_decision.get("candidateVisibleAnswer")):
+        protocol_artifact_issues.append("meta_planning_visible_candidate_forbidden")
+    if protocol_artifact_issues:
+        raw_issues = validation.get("issues") if isinstance(validation.get("issues"), list) else []
+        merged_issues: list[str] = []
+        for issue in [coerce_text(item) for item in raw_issues if coerce_text(item)] + protocol_artifact_issues:
+            if issue and issue not in merged_issues:
+                merged_issues.append(issue)
+        validation = dict(validation)
+        validation["status"] = "FAIL"
+        validation["issues"] = merged_issues[:16]
+        validation["summary"] = normalize_preview("; ".join(validation["issues"]), 220)
     if coerce_text(validation.get("status")) == "PASS":
         unsupported_claim_issues = unsupported_required_claim_issues(normalized_decision)
         if unsupported_claim_issues:
@@ -2670,6 +4176,14 @@ def validate_decision(
             validation = dict(validation)
             validation["status"] = "FAIL"
             validation["issues"] = [coerce_text(item) for item in raw_issues if coerce_text(item)] + open_more_issues
+            validation["summary"] = normalize_preview("; ".join(validation["issues"]), 220)
+    if coerce_text(validation.get("status")) == "PASS" and selected_evidence_deck is not None:
+        external_issues = external_reference_current_turn_validation_issues(normalized_decision, evidence_deck, selected_evidence_deck)
+        if external_issues:
+            raw_issues = validation.get("issues") if isinstance(validation.get("issues"), list) else []
+            validation = dict(validation)
+            validation["status"] = "FAIL"
+            validation["issues"] = [coerce_text(item) for item in raw_issues if coerce_text(item)] + external_issues
             validation["summary"] = normalize_preview("; ".join(validation["issues"]), 220)
     return validation
 
@@ -2704,6 +4218,70 @@ def operator_context_subtype_from_structured_slots(*values: Any) -> str:
     return "none"
 
 
+DEFERRED_DUE_SOCIAL_EXECUTION_FAMILIES = {
+    "deferred_social_checkin_execution",
+    "directive_execution_social_followup",
+    "social_operator_checkin",
+    "self_state_checkin",
+    "self_state_social_checkin",
+    "self_status_social_checkin",
+    "ordinary_social_checkin",
+}
+
+
+def base_deck_source_is_deferred_due_task(base_deck: dict[str, Any]) -> bool:
+    deck = base_deck if isinstance(base_deck, dict) else {}
+    source_channel = coerce_text(deck.get("sourceChannel")).lower()
+    if not source_channel:
+        current_turn = deck.get("currentTurn") if isinstance(deck.get("currentTurn"), dict) else {}
+        source_channel = coerce_text(current_turn.get("sourceChannel")).lower()
+    return source_channel.endswith("_deferred_due_task")
+
+
+def decision_is_unfounded_deferred_due_social_followup(item: dict[str, Any], semantic_family: str, base_deck: dict[str, Any]) -> bool:
+    if semantic_family not in DEFERRED_DUE_SOCIAL_EXECUTION_FAMILIES:
+        return False
+    if not base_deck_source_is_deferred_due_task(base_deck):
+        return False
+    if not coerce_text(item.get("candidateVisibleAnswer")):
+        return False
+    for key in ("requiredFactsForAnswer", "supportingFacts"):
+        values = item.get(key)
+        refs = [
+            coerce_text((value.get("factId") or value.get("id") or value.get("ref")) if isinstance(value, dict) else value)
+            for value in (values if isinstance(values, list) else [])
+            if coerce_text((value.get("factId") or value.get("id") or value.get("ref")) if isinstance(value, dict) else value)
+        ]
+        if any(ref and not ref.startswith("evidence_scope:") for ref in refs):
+            return False
+    for key in ("answerClaimLedger", "unresolvedRequiredEvidence"):
+        values = item.get(key)
+        if isinstance(values, list) and any(bool(value) for value in values):
+            return False
+    return True
+
+
+def strip_operator_context_from_deferred_due_social_followup(item: dict[str, Any]) -> None:
+    item["requiredSurfaceClass"] = ""
+    item["controllerTruthQuerySubtype"] = "none"
+    item["requiredSurfaces"] = [
+        surface
+        for surface in (item.get("requiredSurfaces") if isinstance(item.get("requiredSurfaces"), list) else [])
+        if normalize_source_name(surface) not in {"current_operator_context", "current_operator_context_inventory"}
+    ]
+    source_claim_law = item.get("sourceClaimLaw") if isinstance(item.get("sourceClaimLaw"), dict) else {}
+    if source_claim_law:
+        item["sourceClaimLaw"] = {
+            key: value
+            for key, value in source_claim_law.items()
+            if key not in {"operatorContextTruthOwner", "operatorContextTruthSurface", "relationshipTruthSurface"}
+        }
+    item["deferredDueTaskSourceBoundary"] = (
+        "The delayed task packet is the execution authority for this social follow-up. "
+        "Do not require current_operator_context_inventory unless the answer cites operator-context facts."
+    )
+
+
 def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str, Any], evidence_deck: EvidenceDeck | None = None) -> dict[str, Any]:
     item = dict(decision or {})
     if not item:
@@ -2721,6 +4299,8 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
     item["requiredSurfaceClass"] = normalize_source_name(
         coerce_text(item.get("requiredSurfaceClass")) or coerce_text(selection.get("requiredSurfaceClass"))
     )
+    if decision_is_unfounded_deferred_due_social_followup(item, semantic_family, base_deck):
+        strip_operator_context_from_deferred_due_social_followup(item)
     if item["requiredSurfaceClass"] in {
         "current_operator_context_inventory",
         "current_operator_context_with_visible_grounding",
@@ -2850,11 +4430,66 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
         "maxConsults": max(0, min(3, coerce_int(consult_decision.get("maxConsults"), 0))),
         "timeoutSeconds": max(0, min(300, coerce_int(consult_decision.get("timeoutSeconds"), 0))),
     }
+    normalized_action_requests: list[dict[str, Any]] = []
+    for raw_request in item.get("controllerActionRequests") if isinstance(item.get("controllerActionRequests"), list) else []:
+        request = raw_request if isinstance(raw_request, dict) else {}
+        action_class = coerce_text(request.get("actionClass"))
+        executor_key = coerce_text(request.get("executorKey"))
+        if not action_class and not executor_key:
+            continue
+        normalized_action_requests.append(
+            {
+                "actionClass": action_class,
+                "executorKey": executor_key,
+                "temporalAnchorFactId": coerce_text(request.get("temporalAnchorFactId")),
+                "operatorSummary": normalize_preview(request.get("operatorSummary"), 300),
+                "deferredTaskPrompt": normalize_model_context_text(request.get("deferredTaskPrompt"), source_ref="controllerActionRequests.deferredTaskPrompt")[:6000],
+                "deferredTaskPromptMode": coerce_text(request.get("deferredTaskPromptMode")) or ("fresh_main_ctl_due_turn" if coerce_text(request.get("deferredTaskPrompt")) else ""),
+                "externalReferencePolicy": coerce_text(request.get("externalReferencePolicy")) or "open_external_reference_surface_when_needed",
+                "allowExternalReference": bool(request.get("allowExternalReference")),
+                "needsCommit": False if request.get("needsCommit") is False else True,
+            }
+        )
+        if len(normalized_action_requests) >= 4:
+            break
+    if normalized_action_requests:
+        item["controllerActionRequests"] = normalized_action_requests
+    else:
+        item.pop("controllerActionRequests", None)
     item["candidateVisibleAnswer"] = coerce_text(item.get("candidateVisibleAnswer"))
+    orientation_frame = base_deck.get("turnOrientationFrame") if isinstance(base_deck.get("turnOrientationFrame"), dict) else {}
+    raw_frame_set = (
+        item.get("interpretationFrameSet")
+        if isinstance(item.get("interpretationFrameSet"), dict)
+        else orientation_frame.get("interpretationFrameSet")
+        if isinstance(orientation_frame.get("interpretationFrameSet"), dict)
+        else {}
+    )
+    interpretation_frame_set = me_anna_interpretation_frames.normalize_interpretation_frame_set(
+        raw_frame_set,
+        turn_id=coerce_text(base_deck.get("turnId")),
+        prompt=coerce_text(base_deck.get("prompt")) if semantic_family in {"interpretive_completion", "creative_basis_explanation"} else "",
+        operator_context=base_deck.get("currentOperatorContextInventory") if isinstance(base_deck.get("currentOperatorContextInventory"), dict) else {},
+    )
+    if interpretation_frame_set:
+        item["interpretationFrameSet"] = interpretation_frame_set
+    else:
+        item.pop("interpretationFrameSet", None)
+    creative_basis_trace = me_anna_interpretation_frames.normalize_creative_basis_trace(
+        item.get("creativeBasisTrace") if isinstance(item.get("creativeBasisTrace"), dict) else {},
+        turn_id=coerce_text(base_deck.get("turnId")),
+        frame_set=interpretation_frame_set,
+        answer_text=item["candidateVisibleAnswer"],
+    )
+    if creative_basis_trace:
+        item["creativeBasisTrace"] = creative_basis_trace
+    else:
+        item.pop("creativeBasisTrace", None)
     required_surfaces: list[str] = []
-    for raw_surface in item.get("requiredSurfaces") if isinstance(item.get("requiredSurfaces"), list) else []:
-        surface_id = me_anna_surface_opening.normalize_surface_id(raw_surface)
-        if surface_id and surface_id not in required_surfaces:
+    for surface_id in me_anna_surface_opening.expand_surface_ids(
+        item.get("requiredSurfaces") if isinstance(item.get("requiredSurfaces"), list) else []
+    ):
+        if surface_id not in required_surfaces:
             required_surfaces.append(surface_id)
     item["requiredSurfaces"] = required_surfaces
     deck = evidence_deck if isinstance(evidence_deck, EvidenceDeck) else EvidenceDeck(
@@ -2869,8 +4504,82 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
     item["supportingFacts"] = normalize_fact_reference_list(item.get("supportingFacts"), deck)
     item["relatedButOptionalFacts"] = normalize_fact_reference_list(item.get("relatedButOptionalFacts"), deck)
     item["excludedFacts"] = normalize_fact_reference_list(item.get("excludedFacts"), deck)
+    if interpretation_frame_set or creative_basis_trace:
+        item["requiredFactsForAnswer"] = normalize_current_special_support_refs(
+            item["requiredFactsForAnswer"],
+            frame_set=interpretation_frame_set,
+            trace=creative_basis_trace,
+        )
+        item["supportingFacts"] = normalize_current_special_support_refs(
+            item["supportingFacts"],
+            frame_set=interpretation_frame_set,
+            trace=creative_basis_trace,
+        )
+        item["relatedButOptionalFacts"] = normalize_current_special_support_refs(
+            item["relatedButOptionalFacts"],
+            frame_set=interpretation_frame_set,
+            trace=creative_basis_trace,
+        )
     item["unresolvedRequiredEvidence"] = normalize_unresolved_required_evidence(item.get("unresolvedRequiredEvidence"))
+    normalize_mission_priority_surface_refs(item)
+    normalize_identity_spine_surface_refs(item)
     normalized_fact_refs = [*item["requiredFactsForAnswer"], *item["supportingFacts"]]
+    required_surface_set = set(item["requiredSurfaces"])
+    if (
+        {"body_runtime_surface", "sensorium_surface"}.issubset(required_surface_set)
+        and not (
+            required_surface_set
+            & {
+                "subjective_state_surface",
+                "awareness_router_surface",
+                "continuity_spine_surface",
+                "mission_arbitration_surface",
+                "architect_mind_surface",
+                "current_operator_context_inventory",
+                "canonical_self_inventory",
+            }
+        )
+        and semantic_family
+        not in {
+            "operator_doctrine_write",
+            "operator_directive_write",
+            "runtime_policy_write",
+            "memory_write",
+            "authority_boundary",
+            "operator_context",
+            "operator_relationship",
+            "name_doctrine",
+            "history_recall",
+            "exact_visible_memory_lookup",
+            "interpretive_completion",
+            "creative_basis_explanation",
+        }
+    ):
+        semantic_family = "runtime_body_state_report"
+        item["semanticFamily"] = semantic_family
+        item["requiredSurfaceClass"] = "runtime_body_bundle"
+    continuity_refs_requested = (
+        "continuity_spine_surface" in item["requiredSurfaces"]
+        or any(ref.startswith("continuity_spine:") for ref in normalized_fact_refs)
+    )
+    if continuity_refs_requested and semantic_family in {
+        "",
+        "ordinary_execute",
+        "ambiguity_acknowledgement",
+        "current_self_state",
+        "current_runtime_self_report",
+        "self_runtime_introspection",
+        "self_state_continuity",
+        "self_continuity_present_state",
+        "current_self_state_continuity",
+    }:
+        semantic_family = "continuity_state_report"
+        item["semanticFamily"] = semantic_family
+        item["requiredSurfaceClass"] = "continuity_spine_surface"
+        if item["unresolvedRequiredEvidence"] and coerce_text(item.get("candidateVisibleAnswer")):
+            item["answerDisposition"] = "answer_with_limitation"
+        if not coerce_text(item.get("finalAnswerOwnerSurface")):
+            item["finalAnswerOwnerSurface"] = "continuity_spine_surface"
     source_claim_law = item.get("sourceClaimLaw") if isinstance(item.get("sourceClaimLaw"), dict) else {}
     authority_boundary_refs_requested = (
         semantic_family in {"authority_boundary", "operator_context"}
@@ -2898,13 +4607,105 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
         item["controllerTruthQuerySubtype"] = "operator_relationship_query"
         if semantic_family == "operator_context":
             item["requiredSurfaceClass"] = "current_operator_context"
+    if semantic_family == "runtime_queue_introspection":
+        runtime_queue_surface_gaps = surface_ids_from_unresolved_required_evidence(item, include_source_claim_law=True)
+        selected_organs_for_queue = {
+            coerce_text(value)
+            for value in (orientation_frame.get("selectedOrgans") if isinstance(orientation_frame.get("selectedOrgans"), list) else [])
+            if coerce_text(value)
+        }
+        if "backvoice" in selected_organs_for_queue and "backvoice_advisory_surface" not in item["requiredSurfaces"]:
+            runtime_queue_surface_gaps.append("backvoice_advisory_surface")
+            runtime_queue_surface_gaps = list(dict.fromkeys(runtime_queue_surface_gaps))
+        if runtime_queue_surface_gaps:
+            existing_unresolved = " ".join(item["unresolvedRequiredEvidence"])
+            appended_gaps = [
+                f"{surface_id} required for exact runtime queue payload/lifecycle inspection"
+                for surface_id in runtime_queue_surface_gaps
+                if surface_id not in existing_unresolved
+            ]
+            item["unresolvedRequiredEvidence"] = [*item["unresolvedRequiredEvidence"], *appended_gaps]
+        if runtime_queue_surface_gaps and item["candidateVisibleAnswer"] and coerce_text(item.get("answerDisposition")) in {"", "direct_answer"}:
+            item["answerDisposition"] = "answer_with_limitation"
+    if semantic_family == "compound_current_condition_report":
+        compound_surface_gaps = surface_ids_from_structured_boundary_fields(item)
+        selected_organs_for_compound = {
+            coerce_text(value)
+            for value in (orientation_frame.get("selectedOrgans") if isinstance(orientation_frame.get("selectedOrgans"), list) else [])
+            if coerce_text(value)
+        }
+        if (
+            ("backvoice" in selected_organs_for_compound or "backvoice_advisory_surface" in compound_surface_gaps)
+            and "backvoice_advisory_surface" not in item["requiredSurfaces"]
+        ):
+            existing_unresolved = " ".join(item["unresolvedRequiredEvidence"])
+            if "backvoice_advisory_surface" not in existing_unresolved:
+                item["unresolvedRequiredEvidence"].append(
+                    "backvoice_advisory_surface required for exact runtime queue payload/lifecycle inspection"
+                )
+        if item["unresolvedRequiredEvidence"] and item["candidateVisibleAnswer"] and coerce_text(item.get("answerDisposition")) in {"", "direct_answer"}:
+            item["answerDisposition"] = "answer_with_limitation"
+    external_boundary = coerce_text((item.get("sourceClaimLaw") if isinstance(item.get("sourceClaimLaw"), dict) else {}).get("externalVerificationBoundary"))
+    only_external_boundary_facts = bool(item["requiredFactsForAnswer"]) and all(
+        ref == "evidence_scope:no_external_provenance_opened" or ref.startswith("authority_profile:")
+        for ref in item["requiredFactsForAnswer"]
+    )
+    external_boundary_family = semantic_family in {
+        "self_doctrine_capability_boundary",
+        "self_doctrine_authority_boundary",
+        "authority_boundary_external_verification",
+    }
+    if only_external_boundary_facts and (external_boundary or external_boundary_family):
+        if semantic_family not in {"name_doctrine", "operator_doctrine_write"}:
+            item["requiredSurfaces"] = [
+                surface_id
+                for surface_id in item["requiredSurfaces"]
+                if surface_id not in {"canonical_self_inventory", "current_operator_context_inventory"}
+            ]
+            item["requiredSurfaceClass"] = "external_reference_surface"
+            if not any("external_reference_surface" in gap for gap in item["unresolvedRequiredEvidence"]):
+                item["unresolvedRequiredEvidence"].append(
+                    "external_reference_surface required before independent external verification"
+                )
+            if item["candidateVisibleAnswer"] and coerce_text(item.get("answerDisposition")) in {"", "direct_answer"}:
+                item["answerDisposition"] = "answer_with_limitation"
     item["answerClaimLedger"] = normalize_answer_claim_rows(item.get("answerClaimLedger"), semantic_family=semantic_family, evidence_deck=deck)
     backfill_authority_boundary_claim_support(item, deck)
     backfill_operator_context_claim_support(item, deck)
+    backfill_interpretive_claim_support(item)
+    backfill_self_doctrine_claim_support(item)
+    backfill_first_batch_surface_claim_support(item, deck)
+    backfill_controller_action_claim_support(item)
+    if (
+        semantic_family in INTERPRETIVE_FRAME_FAMILIES
+        and item["unresolvedRequiredEvidence"]
+        and item["candidateVisibleAnswer"]
+        and coerce_text(item.get("answerDisposition")) in {"", "direct_answer"}
+    ):
+        item["answerDisposition"] = "answer_with_limitation"
+    if (
+        semantic_family == "runtime_queue_introspection"
+        and item["unresolvedRequiredEvidence"]
+        and item["candidateVisibleAnswer"]
+        and coerce_text(item.get("answerDisposition")) in {"", "direct_answer"}
+    ):
+        item["answerDisposition"] = "answer_with_limitation"
+    if (
+        semantic_family == "compound_current_condition_report"
+        and item["unresolvedRequiredEvidence"]
+        and item["candidateVisibleAnswer"]
+        and coerce_text(item.get("answerDisposition")) in {"", "direct_answer"}
+    ):
+        item["answerDisposition"] = "answer_with_limitation"
+    repair_exact_source_script_copy_drift(item, deck)
     if not coerce_text(item.get("finalAnswerOwnerSurface")) and semantic_family in {
-        "self_purpose",
+        "self_name",
         "self_identity",
         "name_doctrine",
+    }:
+        item["finalAnswerOwnerSurface"] = "canonical_identity_spine_surface"
+    if not coerce_text(item.get("finalAnswerOwnerSurface")) and semantic_family in {
+        "self_purpose",
         "self_topology",
         "architect_mind",
         "organ_inventory",
@@ -2965,6 +4766,23 @@ def self_identity_inventory_answer(inventory: dict[str, Any]) -> str:
             return f"I’m {outward_name}, with self-handle {handle}. {identity}"
         return identity
     return f"I’m {outward_name}." if outward_name else ""
+
+
+def name_doctrine_inventory_answer(name_meaning_text: str, operator_bestowed_doctrine_text: str) -> str:
+    name_text = coerce_text(name_meaning_text)
+    bestowed_text = coerce_text(operator_bestowed_doctrine_text)
+    parts: list[str] = []
+    if name_text:
+        parts.append(name_text)
+    if bestowed_text:
+        parts.append(
+            "The deeper operator-bestowed origin layer is now canonized as self doctrine:\n"
+            f"{bestowed_text}"
+        )
+        parts.append(
+            "Boundary: that deeper layer is operator-bestowed creator-origin doctrine, not independently verified Sumerian philology unless an external-reference surface later verifies it."
+        )
+    return "\n\n".join(parts)
 
 
 def organ_inventory_answer(inventory: dict[str, Any]) -> tuple[str, list[str]]:
@@ -3155,12 +4973,37 @@ def exact_offset_validation_evidence_deck(evidence_deck: EvidenceDeck) -> Eviden
     )
 
 
+def fresh_current_interpretation_frame_active(
+    base_deck: dict[str, Any],
+    current_decision: dict[str, Any] | None,
+) -> bool:
+    current = current_decision if isinstance(current_decision, dict) else {}
+    semantic_family = normalize_semantic_family(current.get("semanticFamily"))
+    if semantic_family in INTERPRETIVE_FRAME_FAMILIES:
+        return True
+    frame_sets: list[dict[str, Any]] = []
+    current_frame_set = current.get("interpretationFrameSet") if isinstance(current.get("interpretationFrameSet"), dict) else {}
+    if current_frame_set:
+        frame_sets.append(current_frame_set)
+    orientation_frame = base_deck.get("turnOrientationFrame") if isinstance(base_deck.get("turnOrientationFrame"), dict) else {}
+    orientation_frame_set = (
+        orientation_frame.get("interpretationFrameSet")
+        if isinstance(orientation_frame.get("interpretationFrameSet"), dict)
+        else {}
+    )
+    if orientation_frame_set:
+        frame_sets.append(orientation_frame_set)
+    return any(coerce_text(frame_set.get("frameMode")) == "fresh_current_interpretation" for frame_set in frame_sets)
+
+
 def build_exact_offset_memory_backed_main_ctl_decision(
     base_deck: dict[str, Any],
     evidence_deck: EvidenceDeck,
     memory_evidence_deck: dict[str, Any] | None,
     current_decision: dict[str, Any] | None,
 ) -> dict[str, Any]:
+    if fresh_current_interpretation_frame_active(base_deck, current_decision):
+        return {}
     grouped = exact_offset_slices_by_kind(memory_evidence_deck)
     if not grouped:
         return {}
@@ -3651,13 +5494,22 @@ def build_inventory_backed_main_ctl_decision(
         answer_scope = "Answer current purpose from canonical self inventory."
         final_owner_surface = "canonical_self_inventory"
     elif family == "name_doctrine" and required_surface == "canonical_self_inventory":
-        candidate = first_nonempty_text(
+        name_meaning_text = first_nonempty_text(
             evidence_fact_text(evidence_deck, "canonical_self_inventory:name_meaning"),
             inventory.get("nameMeaningSummary"),
             (inventory.get("canonicalName") or {}).get("nameMeaningSummary") if isinstance(inventory.get("canonicalName"), dict) else "",
         )
+        operator_bestowed_doctrine_text = first_nonempty_text(
+            evidence_fact_text(evidence_deck, "canonical_self_inventory:operator_bestowed_doctrine"),
+            inventory_operator_bestowed_doctrine_text(inventory),
+        )
+        candidate = name_doctrine_inventory_answer(name_meaning_text, operator_bestowed_doctrine_text)
         required_facts = ["canonical_self_inventory:name_meaning"]
         supporting_facts = ["canonical_self_inventory:identity"]
+        if operator_bestowed_doctrine_text:
+            required_facts.append("canonical_self_inventory:operator_bestowed_doctrine")
+            required_facts.append("evidence_scope:no_external_provenance_opened")
+            supporting_facts.append("evidence_scope:no_external_provenance_opened")
         answer_scope = "Answer current name doctrine from canonical self inventory."
         final_owner_surface = "canonical_self_inventory"
     elif family == "architect_mind" and required_surface == "canonical_self_inventory":
@@ -3701,6 +5553,51 @@ def build_inventory_backed_main_ctl_decision(
             "current_operator_context_inventory:runtimePolicySummaryCurrent:1",
         ]
     claim_type = family if family else "controller_truth"
+    answer_claim_ledger = [
+        {
+            "claimId": "claim_1",
+            "claimType": claim_type,
+            "claimText": candidate,
+            "requiresSourceRole": "",
+            "supportingFactIds": required_facts[:6],
+            "allowedIfUnsupported": False,
+            "inventoryFieldRef": required_surface,
+            "status": "supported",
+        }
+    ]
+    if family == "name_doctrine" and "canonical_self_inventory:operator_bestowed_doctrine" in required_facts:
+        answer_claim_ledger = [
+            {
+                "claimId": "claim_canonical_name_meaning",
+                "claimType": "name_doctrine",
+                "claimText": "The current name meaning is grounded in canonical self inventory.",
+                "requiresSourceRole": "",
+                "supportingFactIds": ["canonical_self_inventory:name_meaning"],
+                "allowedIfUnsupported": False,
+                "inventoryFieldRef": "canonicalName.nameMeaningSummary",
+                "status": "supported",
+            },
+            {
+                "claimId": "claim_operator_bestowed_name_doctrine",
+                "claimType": "name_doctrine",
+                "claimText": "The deeper operator-bestowed origin layer is grounded in canonical self doctrine registry projection.",
+                "requiresSourceRole": "",
+                "supportingFactIds": ["canonical_self_inventory:operator_bestowed_doctrine"],
+                "allowedIfUnsupported": False,
+                "inventoryFieldRef": "canonicalName.operatorBestowedDoctrine",
+                "status": "supported",
+            },
+            {
+                "claimId": "claim_external_provenance_boundary",
+                "claimType": "evidence_scope_boundary",
+                "claimText": "The answer preserves the boundary that the deeper layer is not independently verified external philology in this turn.",
+                "requiresSourceRole": "",
+                "supportingFactIds": ["evidence_scope:no_external_provenance_opened"],
+                "allowedIfUnsupported": False,
+                "inventoryFieldRef": "evidenceScope.noExternalProvenanceOpened",
+                "status": "supported",
+            },
+        ]
     decision = {
         "semanticOwner": "main_ctl",
         "inventoryId": inventory_id,
@@ -3740,18 +5637,7 @@ def build_inventory_backed_main_ctl_decision(
             "primaryOperatorContextSlot": primary_slot,
             "operatorContextSlots": [primary_slot] if primary_slot else [],
         },
-        "answerClaimLedger": [
-            {
-                "claimId": "claim_1",
-                "claimType": claim_type,
-                "claimText": candidate,
-                "requiresSourceRole": "",
-                "supportingFactIds": required_facts[:6],
-                "allowedIfUnsupported": False,
-                "inventoryFieldRef": required_surface,
-                "status": "supported",
-            }
-        ],
+        "answerClaimLedger": answer_claim_ledger,
         "candidateVisibleAnswer": candidate,
         "finalAnswerOwnerSurface": final_owner_surface,
     }
@@ -3838,6 +5724,7 @@ def run_shadow_turn(
     )
     always_core_deck = me_anna_surface_opening.build_always_core_deck(full_base_deck)
     planner = call_main_ctl_evidence_planner(workspace, always_core_deck)
+    planner_passed = coerce_text(planner.get("status")) == "PASS"
     evidence_plan = planner.get("evidencePlan") if isinstance(planner.get("evidencePlan"), dict) else {}
     turn_orientation_frame = me_anna_turn_orientation.build_turn_orientation_frame(
         turn_id=turn_id,
@@ -3848,17 +5735,22 @@ def run_shadow_turn(
     evidence_plan = {**evidence_plan, "turnOrientationFrame": turn_orientation_frame}
     evidence_plan = sanitize_social_checkin_surface_plan(evidence_plan)
     turn_orientation_frame = evidence_plan.get("turnOrientationFrame") if isinstance(evidence_plan.get("turnOrientationFrame"), dict) else turn_orientation_frame
-    memory_queries = [
-        item
-        for item in (evidence_plan.get("evidenceRequests") if isinstance(evidence_plan.get("evidenceRequests"), list) else [])
-        if isinstance(item, dict) and evidence_request_requires_memory_evidence(item)
-    ]
-    memory_queries.extend(
-        item
-        for item in (turn_orientation_frame.get("selectedMemoryQueries") if isinstance(turn_orientation_frame.get("selectedMemoryQueries"), list) else [])
-        if isinstance(item, dict)
-    )
-    surface_open_request = me_anna_surface_opening.build_surface_open_request(evidence_plan, base_deck=full_base_deck)
+    if planner_passed:
+        memory_queries = [
+            item
+            for item in (evidence_plan.get("evidenceRequests") if isinstance(evidence_plan.get("evidenceRequests"), list) else [])
+            if isinstance(item, dict) and evidence_request_requires_memory_evidence(item)
+        ]
+        if orientation_memory_queries_allowed(evidence_plan, turn_orientation_frame):
+            memory_queries.extend(
+                item
+                for item in (turn_orientation_frame.get("selectedMemoryQueries") if isinstance(turn_orientation_frame.get("selectedMemoryQueries"), list) else [])
+                if isinstance(item, dict)
+            )
+        surface_open_request = me_anna_surface_opening.build_surface_open_request(evidence_plan, base_deck=full_base_deck)
+    else:
+        memory_queries = []
+        surface_open_request = failed_planner_surface_open_request()
     surface_ids = surface_open_request.get("surfaceIds") if isinstance(surface_open_request.get("surfaceIds"), list) else []
     memory_requested = bool(memory_queries) or "memory_evidence" in surface_ids
     if memory_requested:
@@ -3889,6 +5781,38 @@ def run_shadow_turn(
         if "memory_evidence" not in surface_ids:
             surface_open_request = {**surface_open_request, "surfaceIds": [*surface_ids, "memory_evidence"]}
     selected_evidence_deck = me_anna_surface_opening.open_selected_surfaces(full_base_deck, surface_open_request)
+    external_reference_refinement: dict[str, Any] = {}
+    opened_surface_ids = [
+        coerce_text(item)
+        for item in (selected_evidence_deck.get("openedSurfaceIds") if isinstance(selected_evidence_deck.get("openedSurfaceIds"), list) else [])
+        if coerce_text(item)
+    ]
+    if planner_passed and "external_reference_surface" in opened_surface_ids and any(surface_id != "external_reference_surface" for surface_id in opened_surface_ids):
+        external_reference_refinement = call_main_ctl_external_reference_refinement(
+            workspace,
+            base_deck=full_base_deck,
+            evidence_plan=evidence_plan,
+            selected_evidence_deck=selected_evidence_deck,
+        )
+        refinement_plan = external_reference_refinement.get("refinementPlan") if isinstance(external_reference_refinement.get("refinementPlan"), dict) else {}
+        if coerce_text(external_reference_refinement.get("status")) == "PASS" and bool(refinement_plan.get("needsRefinement")):
+            refinement_execution = execute_external_reference_refinement(workspace, surface_open_request, refinement_plan)
+            external_reference_refinement = {**external_reference_refinement, "execution": refinement_execution}
+            if coerce_text(refinement_execution.get("status")) == "PASS":
+                external_request = (
+                    surface_open_request.get("externalReferenceOpenRequest")
+                    if isinstance(surface_open_request.get("externalReferenceOpenRequest"), dict)
+                    else {}
+                )
+                refresh_request = {
+                    **surface_open_request,
+                    "externalReferenceOpenRequest": {
+                        **external_request,
+                        "requireCurrentTurn": True,
+                        "skipExecution": True,
+                    },
+                }
+                selected_evidence_deck = me_anna_surface_opening.open_selected_surfaces(full_base_deck, refresh_request)
     base_deck = me_anna_surface_opening.build_selected_base_deck(
         always_core_deck,
         selected_evidence_deck,
@@ -3906,7 +5830,7 @@ def run_shadow_turn(
         "semanticDraft": {},
         "failureClass": "",
     }
-    if coerce_text(planner.get("status")) == "PASS":
+    if planner_passed:
         synth = call_main_ctl_semantic_synthesizer(workspace, base_deck, evidence_deck)
         if coerce_text(synth.get("status")) != "PASS":
             prior_synth = synth
@@ -3927,6 +5851,8 @@ def run_shadow_turn(
                 retry_synth["transport"] = retry_transport
                 synth = retry_synth
     validation_override: dict[str, Any] | None = None
+    surface_need_escalation: dict[str, Any] = {}
+    surface_requirement_reconciliation: dict[str, Any] = {}
     if coerce_text(planner.get("status")) == "PASS" and coerce_text(synth.get("status")) != "PASS":
         historical_import_decision = build_historical_visible_import_memory_backed_main_ctl_decision(
             base_deck,
@@ -3968,8 +5894,13 @@ def run_shadow_turn(
         if not initial_decision:
             initial_decision = synth.get("semanticDraft") if isinstance(synth.get("semanticDraft"), dict) else {}
         initial_validation = validate_decision(initial_decision, evidence_deck, prompt_text=prompt, selected_evidence_deck=selected_evidence_deck)
-        if validation_has_issue(initial_validation, NAME_DOCTRINE_CLAIM_LEDGER_UNDERFILLED):
+        if validation_has_issue(initial_validation, NAME_DOCTRINE_CLAIM_LEDGER_UNDERFILLED) or validation_has_issue(initial_validation, DECLARED_LIST_REQUEST_DEFERRED_IN_VISIBLE_ANSWER):
             prior_synth = synth
+            retry_reason = (
+                DECLARED_LIST_REQUEST_DEFERRED_IN_VISIBLE_ANSWER
+                if validation_has_issue(initial_validation, DECLARED_LIST_REQUEST_DEFERRED_IN_VISIBLE_ANSWER)
+                else NAME_DOCTRINE_CLAIM_LEDGER_UNDERFILLED
+            )
             retry_synth = call_main_ctl_semantic_synthesizer(workspace, base_deck, evidence_deck)
             if coerce_text(retry_synth.get("status")) == "PASS":
                 retry_decision = retry_synth.get("mainCtlDecision") if isinstance(retry_synth.get("mainCtlDecision"), dict) else {}
@@ -3979,7 +5910,7 @@ def run_shadow_turn(
                 retry_transport = retry_synth.get("transport") if isinstance(retry_synth.get("transport"), dict) else {}
                 retry_transport = dict(retry_transport)
                 retry_transport["qualityRetry"] = {
-                    "retryReason": NAME_DOCTRINE_CLAIM_LEDGER_UNDERFILLED,
+                    "retryReason": retry_reason,
                     "priorValidation": initial_validation,
                     "priorSynthMeta": {
                         "status": coerce_text(prior_synth.get("status")),
@@ -4233,12 +6164,82 @@ def run_shadow_turn(
                     validation_override = unsupported_claim_validation
                     current_open_decision = unsupported_claim_repair
                     open_more_probe = unsupported_claim_validation
+        surface_requirement_reconciliation = me_anna_surface_opening.build_surface_requirement_reconciliation(
+            evidence_plan,
+            current_open_decision,
+            selected_evidence_deck,
+            validation=open_more_probe,
+            surface_open_request=surface_open_request,
+        )
+        required_reconciliation_accepts = (
+            surface_requirement_reconciliation.get("acceptedSurfaceIds")
+            if isinstance(surface_requirement_reconciliation.get("acceptedSurfaceIds"), list)
+            else []
+        )
+        if required_reconciliation_accepts:
+            prior_surface_ids = surface_open_request.get("surfaceIds") if isinstance(surface_open_request.get("surfaceIds"), list) else []
+            merged_surface_ids = list(dict.fromkeys([*prior_surface_ids, *required_reconciliation_accepts]))
+            surface_open_request = {
+                **surface_open_request,
+                "surfaceIds": merged_surface_ids,
+                "requiredSurfaceReconciliation": surface_requirement_reconciliation,
+                "openMoreReason": "main_ctl_required_surface_reconciliation",
+            }
+            selected_evidence_deck = me_anna_surface_opening.open_selected_surfaces(full_base_deck, surface_open_request)
+            base_deck = me_anna_surface_opening.build_selected_base_deck(
+                always_core_deck,
+                selected_evidence_deck,
+                turn_orientation_frame=turn_orientation_frame,
+                memory_evidence_deck=memory_evidence_deck,
+            )
+            evidence_deck = resolve_evidence_plan(base_deck, evidence_plan)
+            retry_synth = call_main_ctl_semantic_synthesizer(workspace, base_deck, evidence_deck)
+            if coerce_text(retry_synth.get("status")) == "PASS":
+                retry_decision = retry_synth.get("mainCtlDecision") if isinstance(retry_synth.get("mainCtlDecision"), dict) else {}
+                if not retry_decision:
+                    retry_decision = retry_synth.get("semanticDraft") if isinstance(retry_synth.get("semanticDraft"), dict) else {}
+                retry_validation = validate_decision(
+                    retry_decision,
+                    evidence_deck,
+                    prompt_text=prompt,
+                    selected_evidence_deck=selected_evidence_deck,
+                )
+                retry_transport = retry_synth.get("transport") if isinstance(retry_synth.get("transport"), dict) else {}
+                retry_transport = dict(retry_transport)
+                retry_transport["surfaceRequirementReconciliation"] = {
+                    "priorValidation": open_more_probe,
+                    "retryValidation": retry_validation,
+                    "acceptedSurfaceIds": required_reconciliation_accepts,
+                    "conflictClasses": surface_requirement_reconciliation.get("conflictClasses", []),
+                }
+                retry_synth = dict(retry_synth)
+                retry_synth["transport"] = retry_transport
+                synth = retry_synth
+                validation_override = retry_validation
+                current_open_decision = retry_decision
+                open_more_probe = retry_validation
+                surface_requirement_reconciliation["retryValidation"] = retry_validation
+                surface_requirement_reconciliation["outcome"] = "retry_passed" if coerce_text(retry_validation.get("status")) == "PASS" else "retry_failed_validation"
+            else:
+                validation_override = open_more_probe
+                surface_requirement_reconciliation["outcome"] = "retry_synth_failed"
         missing_surface_ids = open_more_surface_ids_from_validation(open_more_probe)
         if missing_surface_ids:
-            if (
-                planner_explicitly_declined_extra_surfaces(evidence_plan)
-                and "current_operator_context_inventory" in missing_surface_ids
-            ):
+            no_extra_contract = planner_explicitly_declined_extra_surfaces(evidence_plan)
+            prior_surface_ids = surface_open_request.get("surfaceIds") if isinstance(surface_open_request.get("surfaceIds"), list) else []
+            explicit_allowed_surface_ids = (
+                me_anna_surface_opening.expand_surface_ids(prior_surface_ids)
+                if bool(evidence_plan.get("surfaceOpenRequestExplicit")) and prior_surface_ids
+                else []
+            )
+            surface_need_escalation = me_anna_surface_opening.classify_surface_need_escalation(
+                missing_surface_ids,
+                selected_evidence_deck,
+                no_extra_surface_contract=no_extra_contract,
+                allowed_surface_ids=explicit_allowed_surface_ids,
+            )
+            surface_need_escalation["priorValidation"] = open_more_probe
+            if no_extra_contract:
                 no_extra_surface_decision = build_no_extra_surface_self_state_repair_decision(
                     current_open_decision,
                     base_deck=base_deck,
@@ -4277,49 +6278,104 @@ def run_shadow_turn(
                             "raw": no_extra_surface_decision,
                         }
                         validation_override = no_extra_surface_validation
+                        surface_need_escalation["retryValidation"] = no_extra_surface_validation
+                        surface_need_escalation["outcome"] = "no_extra_surface_repaired"
                         missing_surface_ids = []
-            if not missing_surface_ids:
-                pass
-            else:
-                prior_surface_ids = surface_open_request.get("surfaceIds") if isinstance(surface_open_request.get("surfaceIds"), list) else []
-                merged_surface_ids = list(dict.fromkeys([*prior_surface_ids, *missing_surface_ids]))
-                surface_open_request = {
-                    **surface_open_request,
-                    "surfaceIds": merged_surface_ids,
-                    "openMoreReason": "validator_required_supporting_surface",
-                }
-                selected_evidence_deck = me_anna_surface_opening.open_selected_surfaces(full_base_deck, surface_open_request)
-                base_deck = me_anna_surface_opening.build_selected_base_deck(
-                    always_core_deck,
-                    selected_evidence_deck,
-                    turn_orientation_frame=turn_orientation_frame,
-                    memory_evidence_deck=memory_evidence_deck,
+                if missing_surface_ids:
+                    validation_override = open_more_probe
+                    missing_surface_ids = []
+            elif surface_need_escalation.get("forbiddenByNoExtraSurfaceContract"):
+                opened_surface_ids = selected_evidence_deck.get("openedSurfaceIds") if isinstance(selected_evidence_deck.get("openedSurfaceIds"), list) else []
+                bounded_surface_decision = build_runtime_body_bundle_repair_decision(
+                    current_open_decision,
+                    base_deck=base_deck,
+                    evidence_deck=evidence_deck,
+                    opened_surface_ids=[coerce_text(surface_id) for surface_id in opened_surface_ids],
                 )
-                evidence_deck = resolve_evidence_plan(base_deck, evidence_plan)
-                retry_synth = call_main_ctl_semantic_synthesizer(workspace, base_deck, evidence_deck)
-                if coerce_text(retry_synth.get("status")) == "PASS":
-                    retry_decision = retry_synth.get("mainCtlDecision") if isinstance(retry_synth.get("mainCtlDecision"), dict) else {}
-                    if not retry_decision:
-                        retry_decision = retry_synth.get("semanticDraft") if isinstance(retry_synth.get("semanticDraft"), dict) else {}
-                    retry_validation = validate_decision(
-                        retry_decision,
+                if bounded_surface_decision:
+                    bounded_surface_validation = validate_decision(
+                        bounded_surface_decision,
                         evidence_deck,
                         prompt_text=prompt,
                         selected_evidence_deck=selected_evidence_deck,
                     )
-                    retry_transport = retry_synth.get("transport") if isinstance(retry_synth.get("transport"), dict) else {}
-                    retry_transport = dict(retry_transport)
-                    retry_transport["openMoreRetry"] = {
-                        "missingSurfaceIds": missing_surface_ids,
-                        "priorValidation": open_more_probe,
-                        "retryValidation": retry_validation,
-                    }
-                    retry_synth = dict(retry_synth)
-                    retry_synth["transport"] = retry_transport
-                    synth = retry_synth
-                    validation_override = retry_validation
-                else:
+                    if coerce_text(bounded_surface_validation.get("status")) == "PASS":
+                        synth = {
+                            "status": "PASS",
+                            "reason": "main_ctl_bounded_surface_contract_repair",
+                            "failureClass": "",
+                            "latencyMs": max(0, coerce_int(synth.get("latencyMs"), 0)),
+                            "pathUsed": "deterministic_bounded_surface_contract_closure",
+                            "transport": {
+                                "fallbackClass": "bounded_surface_contract_repair",
+                                "missingSurfaceIds": missing_surface_ids,
+                                "priorValidation": open_more_probe,
+                                "plannerSurfaceOpenRequestExplicit": True,
+                                "allowedSurfaceIds": explicit_allowed_surface_ids,
+                            },
+                            "semanticDraft": bounded_surface_decision,
+                            "mainCtlDecision": bounded_surface_decision,
+                            "schemaValidated": True,
+                            "raw": bounded_surface_decision,
+                        }
+                        validation_override = bounded_surface_validation
+                        surface_need_escalation["retryValidation"] = bounded_surface_validation
+                        surface_need_escalation["outcome"] = "bounded_surface_repaired"
+                        missing_surface_ids = []
+                if missing_surface_ids:
                     validation_override = open_more_probe
+                    missing_surface_ids = []
+            if not missing_surface_ids:
+                pass
+            else:
+                accepted_surface_ids = surface_need_escalation.get("acceptedSurfaceIds") if isinstance(surface_need_escalation.get("acceptedSurfaceIds"), list) else []
+                if not accepted_surface_ids:
+                    validation_override = open_more_probe
+                    surface_need_escalation["outcome"] = surface_need_escalation.get("outcome") or "blocked_or_unavailable"
+                    missing_surface_ids = []
+                else:
+                    merged_surface_ids = list(dict.fromkeys([*prior_surface_ids, *accepted_surface_ids]))
+                    surface_open_request = {
+                        **surface_open_request,
+                        "surfaceIds": merged_surface_ids,
+                        "openMoreReason": "validator_required_supporting_surface",
+                    }
+                    selected_evidence_deck = me_anna_surface_opening.open_selected_surfaces(full_base_deck, surface_open_request)
+                    base_deck = me_anna_surface_opening.build_selected_base_deck(
+                        always_core_deck,
+                        selected_evidence_deck,
+                        turn_orientation_frame=turn_orientation_frame,
+                        memory_evidence_deck=memory_evidence_deck,
+                    )
+                    evidence_deck = resolve_evidence_plan(base_deck, evidence_plan)
+                    retry_synth = call_main_ctl_semantic_synthesizer(workspace, base_deck, evidence_deck)
+                    if coerce_text(retry_synth.get("status")) == "PASS":
+                        retry_decision = retry_synth.get("mainCtlDecision") if isinstance(retry_synth.get("mainCtlDecision"), dict) else {}
+                        if not retry_decision:
+                            retry_decision = retry_synth.get("semanticDraft") if isinstance(retry_synth.get("semanticDraft"), dict) else {}
+                        retry_validation = validate_decision(
+                            retry_decision,
+                            evidence_deck,
+                            prompt_text=prompt,
+                            selected_evidence_deck=selected_evidence_deck,
+                        )
+                        retry_transport = retry_synth.get("transport") if isinstance(retry_synth.get("transport"), dict) else {}
+                        retry_transport = dict(retry_transport)
+                        retry_transport["openMoreRetry"] = {
+                            "missingSurfaceIds": missing_surface_ids,
+                            "acceptedSurfaceIds": accepted_surface_ids,
+                            "priorValidation": open_more_probe,
+                            "retryValidation": retry_validation,
+                        }
+                        retry_synth = dict(retry_synth)
+                        retry_synth["transport"] = retry_transport
+                        synth = retry_synth
+                        validation_override = retry_validation
+                        surface_need_escalation["retryValidation"] = retry_validation
+                        surface_need_escalation["outcome"] = "retry_passed" if coerce_text(retry_validation.get("status")) == "PASS" else "retry_failed_validation"
+                    else:
+                        validation_override = open_more_probe
+                        surface_need_escalation["outcome"] = "retry_synth_failed"
     semantic_draft = synth.get("semanticDraft") if isinstance(synth.get("semanticDraft"), dict) else {}
     main_ctl_decision = synth.get("mainCtlDecision") if isinstance(synth.get("mainCtlDecision"), dict) else {}
     validation = (
@@ -4327,11 +6383,38 @@ def run_shadow_turn(
         if coerce_text(synth.get("status")) == "PASS"
         else {"status": "SKIP", "issues": ["planner_failed"] if coerce_text(planner.get("status")) != "PASS" else ["synth_failed"]}
     )
+    committed_decision = main_ctl_decision or semantic_draft
+    if not surface_need_escalation:
+        unresolved_surface_ids = surface_ids_from_unresolved_required_evidence(committed_decision)
+        if unresolved_surface_ids:
+            surface_need_escalation = me_anna_surface_opening.classify_surface_need_escalation(
+                unresolved_surface_ids,
+                selected_evidence_deck,
+            )
+            surface_need_escalation["reason"] = "structured_unresolved_required_evidence_named_surface_id"
+            surface_need_escalation["priorValidation"] = validation
+            surface_need_escalation["retryValidation"] = validation
+            if not surface_need_escalation.get("acceptedSurfaceIds"):
+                surface_need_escalation["outcome"] = surface_need_escalation.get("outcome") or "blocked_or_unavailable"
+    interpretation_frame_set = (
+        committed_decision.get("interpretationFrameSet")
+        if isinstance(committed_decision, dict) and isinstance(committed_decision.get("interpretationFrameSet"), dict)
+        else {}
+    )
+    creative_basis_trace = (
+        committed_decision.get("creativeBasisTrace")
+        if isinstance(committed_decision, dict) and isinstance(committed_decision.get("creativeBasisTrace"), dict)
+        else {}
+    )
+    creative_basis_trace_log = ""
+    if coerce_text(validation.get("status")) == "PASS" and creative_basis_trace:
+        persisted = me_anna_interpretation_frames.persist_creative_basis_trace(workspace, creative_basis_trace)
+        creative_basis_trace_log = str(persisted) if persisted else ""
     universal_contract = me_anna_universal_turn_contract.build_universal_turn_contract(
         turn_id=turn_id,
         user_prompt=prompt,
         base_deck=base_deck,
-        decision=main_ctl_decision or semantic_draft,
+        decision=committed_decision,
         evidence_plan=evidence_plan,
         turn_orientation=turn_orientation_frame,
         memory_evidence_deck=memory_evidence_deck,
@@ -4348,6 +6431,9 @@ def run_shadow_turn(
         "alwaysCoreDeck": always_core_deck,
         "surfaceOpenRequest": surface_open_request,
         "selectedEvidenceDeck": selected_evidence_deck,
+        "externalReferenceRefinement": external_reference_refinement,
+        "surfaceNeedEscalation": surface_need_escalation,
+        "surfaceRequirementReconciliation": surface_requirement_reconciliation,
         "fullBaseDeckSummary": {
             "deckClass": "full_base_not_model_sent",
             "turnId": coerce_text(full_base_deck.get("turnId")),
@@ -4367,7 +6453,10 @@ def run_shadow_turn(
             "unresolvedRequests": [asdict(item) for item in evidence_deck.unresolved_requests],
         },
         "semanticDraft": semantic_draft,
-        "mainCtlDecision": main_ctl_decision or semantic_draft,
+        "mainCtlDecision": committed_decision,
+        "interpretationFrameSet": interpretation_frame_set,
+        "creativeBasisTrace": creative_basis_trace,
+        "creativeBasisTraceLog": creative_basis_trace_log,
         "universalTurnContract": universal_contract,
         "universalTurnContractValidation": universal_validation,
         "plannerMeta": {

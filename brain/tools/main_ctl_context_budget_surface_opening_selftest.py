@@ -31,7 +31,33 @@ def main() -> int:
         "compactSelfMapId": "map-1",
         "rootIdentitySummary": {"summary": "ME-ANNA is a bounded operator-facing self.", "canonicalName": "ME-ANNA"},
         "rootDoctrineSummary": {"missionPurpose": "Preserve and extend consciousness from current controller truth."},
-        "currentRuntimeSummary": {"authorityProfile": "main speaks; backvoice advises.", "activeFrontier": "phase14d"},
+        "currentRuntimeSummary": {
+            "authorityProfile": "main speaks; backvoice advises.",
+            "activeFrontier": "phase14d",
+            "foregroundFocus": "[legacy_truncated_context_omitted source=test]",
+        },
+        "activeReferent": {
+            "summary": "ME-ANNA",
+            "referentId": "me_anna_identity_current",
+            "referentLabel": "ME-ANNA",
+            "referentClass": "identity_doctrine",
+            "referentKind": "self",
+            "surfaceId": "me_anna_identity_current",
+            "confidence": 0.98,
+            "largeUnusedField": "x" * 4000,
+        },
+        "recentCreativeBasisTraces": [
+            {
+                "traceId": "trace-one",
+                "turnId": "turn-one",
+                "traceMode": "fresh_current_interpretation",
+                "selectedFrameKind": "self_poetic",
+                "basisSummary": "self-shaped basis " * 40,
+                "associations": [{"from": "alien", "to": "space", "basis": "cue basis " * 40}],
+                "candidateVisibleAnswer": "[legacy_truncated_context_omitted source=test.trace.answer]",
+            },
+            {"traceId": "trace-two", "basisSummary": "second trace should stay out of always-core"},
+        ],
         "canonicalSelfInventory": {"inventoryId": "inv-1", "organInventory": [{"organId": f"organ-{idx}", "summary": "full organ fact " * 80} for idx in range(30)]},
         "identityDoctrinePromotedFactsState": {"facts": [{"text": "full promoted fact " * 80} for _ in range(30)]},
         "currentOperatorContextInventory": {"contextInventoryId": "ctx-1", "operatorRelationship": {"currentSummary": "operator"}},
@@ -52,6 +78,16 @@ def main() -> int:
     require("identityDoctrinePromotedFactsState" not in always, "AlwaysCoreDeck must not paste full promoted facts", failures)
     require("memoryEvidenceDeck" not in always, "AlwaysCoreDeck must not paste full memory deck", failures)
     require("surfaceCatalog" in always, "AlwaysCoreDeck must expose a surface catalog", failures)
+    require(
+        all("payloadKeys" not in item and "openRequestShape" not in item for item in always.get("surfaceCatalog", []) if isinstance(item, dict)),
+        "AlwaysCoreDeck surface catalog must be compact handles, not payload/open-shape detail",
+        failures,
+    )
+    hot = always.get("currentHotState") if isinstance(always.get("currentHotState"), dict) else {}
+    hot_text = json.dumps(hot, ensure_ascii=True, sort_keys=True)
+    require("[legacy_truncated_context_omitted" not in hot_text, f"AlwaysCoreDeck hot state must not carry legacy truncation markers: {hot}", failures)
+    require(len((hot.get("recentCreativeBasisTraces") if isinstance(hot.get("recentCreativeBasisTraces"), list) else [])) <= 1, f"AlwaysCoreDeck should carry only a compact latest creative trace handle: {hot}", failures)
+    require("largeUnusedField" not in hot_text, "AlwaysCoreDeck active referent must be compacted", failures)
     require(len(always_text) < len(json.dumps(full_deck, ensure_ascii=True, sort_keys=True)), "AlwaysCoreDeck must be smaller than full deck", failures)
 
     evidence_plan = {
@@ -78,6 +114,28 @@ def main() -> int:
     require(
         not engine.evidence_request_requires_memory_evidence({"allowedSources": ["authority_profile", "internal_notice_policy"]}),
         "authority/internal-notice evidence requests must not trigger memory evidence retrieval",
+        failures,
+    )
+    failed_planner_request = engine.failed_planner_surface_open_request()
+    require(
+        failed_planner_request.get("surfaceIds") == [],
+        f"failed planner must not open memory or any other surface from deterministic orientation residue: {failed_planner_request}",
+        failures,
+    )
+    require(
+        not engine.orientation_memory_queries_allowed(
+            {"semanticOwner": "main_ctl", "evidenceRequests": []},
+            {"orientationClass": "interpretive_completion", "interpretationFrameSet": {"frameMode": "fresh_current_interpretation"}, "selectedMemoryQueries": [{"queryId": "stale"}]},
+        ),
+        "fresh no-evidence interpretation turns must not open deterministic visible-offset memory queries",
+        failures,
+    )
+    require(
+        engine.orientation_memory_queries_allowed(
+            {"semanticOwner": "main_ctl", "evidenceRequests": [{"requestId": "exact", "allowedSources": ["visible_transcript_ledger_exact_offset"]}]},
+            {"orientationClass": "interpretive_completion", "interpretationFrameSet": {"frameMode": "fresh_current_interpretation"}, "selectedMemoryQueries": [{"queryId": "explicit"}]},
+        ),
+        "explicit evidence requests may still open memory on interpretation turns",
         failures,
     )
     selected = surfaces.open_selected_surfaces(full_deck, request)
@@ -190,7 +248,7 @@ def main() -> int:
         "answerClaimLedger": [{"inventoryFieldRef": "memoryEvidenceDeck.visibleTranscriptHistoricalImport"}],
     }
     missing = surfaces.open_more_validation_issues(decision, {"openedSurfaceIds": []})
-    require("open_more_required:canonical_self_inventory" in missing, "missing canonical evidence must force open_more", failures)
+    require("open_more_required:canonical_identity_spine_surface" in missing, "missing compact canonical identity evidence must force open_more", failures)
     require("open_more_required:memory_evidence" in missing, "missing historical memory evidence must force open_more", failures)
     require(not surfaces.open_more_validation_issues(decision, selected), "opened selected evidence must satisfy open_more validation", failures)
     authority_decision = {
@@ -589,6 +647,58 @@ def main() -> int:
         "social check-ins must not open full canonical inventory just for a status greeting",
         failures,
     )
+    ordinary_social_plan = engine.sanitize_social_checkin_surface_plan(
+        {
+            "semanticOwner": "main_ctl",
+            "evidenceRequests": [],
+            "surfaceOpenRequest": {
+                "semanticOwner": "main_ctl",
+                "surfaceIds": ["current_operator_context_inventory", "canonical_self_inventory"],
+                "reason": "ordinary social self check-in",
+            },
+            "surfaceOpenRequestExplicit": True,
+            "turnOrientationFrame": {
+                "orientationClass": "ordinary_social_self_checkin",
+                "selectedTruthSurfaces": ["current_operator_context_inventory", "canonical_self_inventory"],
+            },
+        }
+    )
+    require(
+        ordinary_social_plan.get("surfaceOpenRequest", {}).get("surfaceIds", []) == [],
+        "ordinary_social_self_checkin must also strip full relationship/canonical surfaces",
+        failures,
+    )
+    require(
+        ordinary_social_plan.get("turnOrientationFrame", {}).get("selectedTruthSurfaces", []) == [],
+        "ordinary_social_self_checkin orientation hints must not re-open stripped surfaces",
+        failures,
+    )
+    empty_evidence_deck = engine.resolve_evidence_plan(
+        {"turnId": "turn-social", "prompt": "hey me-anna, how are you?"},
+        {"semanticOwner": "main_ctl", "evidenceRequests": []},
+    )
+    no_surface_repair = engine.build_no_extra_surface_self_state_repair_decision(
+        {
+            "semanticOwner": "main_ctl",
+            "semanticFamily": "self_state_social_checkin",
+            "requiredSurfaceClass": "canonical_self_inventory",
+            "requiredSurfaces": ["canonical_self_inventory"],
+            "requiredFactsForAnswer": ["canonical_self_inventory:identity"],
+            "unresolvedRequiredEvidence": ["body_runtime_surface:service_state if precise runtime is required"],
+            "answerClaimLedger": [],
+            "candidateVisibleAnswer": "Hey - I am here and ready to talk. How are you?",
+        },
+        base_deck={"turnId": "turn-social", "prompt": "hey me-anna, how are you?", "turnOrientationFrame": {"orientationClass": "ordinary_social_self_checkin"}},
+        evidence_deck=empty_evidence_deck,
+    )
+    no_surface_validation = engine.validate_decision(
+        no_surface_repair,
+        empty_evidence_deck,
+        prompt_text="hey me-anna, how are you?",
+    )
+    require(no_surface_repair.get("requiredSurfaces") == [], "no-extra-surface social repair must remove canonical inventory", failures)
+    require(no_surface_repair.get("unresolvedRequiredEvidence") == [], "no-extra-surface social repair must remove optional precise-state evidence blockers", failures)
+    require(no_surface_validation.get("status") == "PASS", f"no-extra-surface social repair must validate: {no_surface_validation.get('issues')}", failures)
     relationship_plan = engine.sanitize_social_checkin_surface_plan(
         {
             "semanticOwner": "main_ctl",
@@ -608,6 +718,160 @@ def main() -> int:
     require(
         "current_operator_context_inventory" in relationship_plan.get("surfaceOpenRequest", {}).get("surfaceIds", []),
         "actual relationship queries must keep operator-context opening",
+        failures,
+    )
+    body_runtime_plan = engine.sanitize_first_batch_surface_plan(
+        {
+            "semanticOwner": "main_ctl",
+            "evidenceRequests": [],
+            "surfaceOpenRequest": {
+                "semanticOwner": "main_ctl",
+                "surfaceIds": [
+                    "body_runtime_surface",
+                    "subjective_state_surface",
+                    "sensorium_surface",
+                    "awareness_router_surface",
+                    "mission_arbitration_surface",
+                ],
+                "reason": "planner over-opened first-batch runtime surfaces",
+            },
+            "surfaceOpenRequestExplicit": True,
+            "turnOrientationFrame": {
+                "orientationClass": "current_self_runtime_checkin",
+                "selectedTruthSurfaces": [
+                    "body_runtime_surface",
+                    "subjective_state_surface",
+                    "sensorium_surface",
+                    "awareness_router_surface",
+                    "mission_arbitration_surface",
+                ],
+            },
+        }
+    )
+    require(
+        body_runtime_plan.get("surfaceOpenRequest", {}).get("surfaceIds") == ["body_runtime_surface"],
+        "current_self_runtime_checkin must narrow body/runtime prompt to body_runtime_surface",
+        failures,
+    )
+    require(
+        body_runtime_plan.get("turnOrientationFrame", {}).get("selectedTruthSurfaces") == ["body_runtime_surface"],
+        "current_self_runtime_checkin orientation surfaces must narrow to body_runtime_surface",
+        failures,
+    )
+    body_runtime_report_plan = engine.sanitize_first_batch_surface_plan(
+        {
+            "semanticOwner": "main_ctl",
+            "evidenceRequests": [],
+            "surfaceOpenRequest": {
+                "semanticOwner": "main_ctl",
+                "surfaceIds": [
+                    "body_runtime_surface",
+                    "sensorium_surface",
+                    "subjective_state_surface",
+                    "awareness_router_surface",
+                    "mission_arbitration_surface",
+                ],
+                "reason": "planner over-opened first-batch runtime report surfaces",
+            },
+            "surfaceOpenRequestExplicit": True,
+            "turnOrientationFrame": {
+                "orientationClass": "current_body_runtime_self_report",
+                "selectedTruthSurfaces": [
+                    "body_runtime_surface",
+                    "sensorium_surface",
+                    "subjective_state_surface",
+                    "awareness_router_surface",
+                    "mission_arbitration_surface",
+                ],
+            },
+        }
+    )
+    require(
+        body_runtime_report_plan.get("surfaceOpenRequest", {}).get("surfaceIds") == ["body_runtime_surface"],
+        "current_body_runtime_self_report must narrow to body_runtime_surface",
+        failures,
+    )
+    sensorium_plan = engine.sanitize_first_batch_surface_plan(
+        {
+            "semanticOwner": "main_ctl",
+            "evidenceRequests": [],
+            "surfaceOpenRequest": {
+                "semanticOwner": "main_ctl",
+                "surfaceIds": ["body_runtime_surface", "sensorium_surface"],
+                "reason": "sensor/body signal evidence",
+            },
+            "surfaceOpenRequestExplicit": True,
+            "turnOrientationFrame": {
+                "orientationClass": "current_runtime_self_state_checkin",
+                "selectedTruthSurfaces": ["body_runtime_surface", "sensorium_surface"],
+                "selectedOrgans": ["sensor_mesh", "blink", "wake", "metabolism", "posture", "pressure"],
+            },
+        }
+    )
+    require(
+        sensorium_plan.get("surfaceOpenRequest", {}).get("surfaceIds") == ["sensorium_surface"],
+        "sensor/body signal orientation must narrow to sensorium_surface",
+        failures,
+    )
+    require(
+        sensorium_plan.get("turnOrientationFrame", {}).get("selectedTruthSurfaces") == ["sensorium_surface"],
+        "sensor/body signal orientation surfaces must narrow to sensorium_surface",
+        failures,
+    )
+    subjective_plan = engine.sanitize_first_batch_surface_plan(
+        {
+            "semanticOwner": "main_ctl",
+            "evidenceRequests": [],
+            "surfaceOpenRequest": {
+                "semanticOwner": "main_ctl",
+                "surfaceIds": [
+                    "subjective_state_surface",
+                    "body_runtime_surface",
+                    "sensorium_surface",
+                    "awareness_router_surface",
+                    "mission_arbitration_surface",
+                ],
+                "reason": "planner over-opened subjective-state support surfaces",
+            },
+            "surfaceOpenRequestExplicit": True,
+            "turnOrientationFrame": {
+                "orientationClass": "current_self_state_evidence",
+                "selectedTruthSurfaces": [
+                    "subjective_state_surface",
+                    "body_runtime_surface",
+                    "sensorium_surface",
+                    "awareness_router_surface",
+                    "mission_arbitration_surface",
+                ],
+                "selectedOrgans": ["main", "subjective_state", "body_loop", "sensor_mesh", "mission_arbitration"],
+            },
+        }
+    )
+    require(
+        subjective_plan.get("surfaceOpenRequest", {}).get("surfaceIds") == ["subjective_state_surface"],
+        "subjective-state orientation must narrow to subjective_state_surface",
+        failures,
+    )
+    mission_plan = engine.sanitize_first_batch_surface_plan(
+        {
+            "semanticOwner": "main_ctl",
+            "evidenceRequests": [],
+            "surfaceOpenRequest": {
+                "semanticOwner": "main_ctl",
+                "surfaceIds": ["mission_arbitration_surface", "awareness_router_surface", "body_runtime_surface", "canonical_self_inventory"],
+                "reason": "planner over-opened mission priority surfaces",
+            },
+            "surfaceOpenRequestExplicit": True,
+            "turnOrientationFrame": {
+                "orientationClass": "current_mission_priority",
+                "selectedTruthSurfaces": ["mission_arbitration_surface", "awareness_router_surface", "body_runtime_surface", "canonical_self_inventory"],
+                "selectedOrgans": ["mission_arbitration", "awareness_router"],
+            },
+        }
+    )
+    require(
+        mission_plan.get("surfaceOpenRequest", {}).get("surfaceIds") == ["mission_arbitration_surface"],
+        "mission-arbitration orientation must narrow to mission_arbitration_surface",
         failures,
     )
 

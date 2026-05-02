@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import tempfile
+
+import me_anna_organ_surface_catalog as catalog
+import me_anna_surface_opening as surfaces
+import me_anna_ctl_core as core
+
+
+EXPECTED_SURFACES = {
+    "canonical_identity_spine_surface",
+    "external_reference_surface",
+    "outcome_awareness_surface",
+    "prediction_trace_surface",
+    "attention_trace_surface",
+    "turn_experience_trace_surface",
+    "backvoice_advisory_surface",
+    "dream_trace_surface",
+    "imaginative_reflection_surface",
+    "reflection_memory_surface",
+    "learning_findings_surface",
+    "proposal_candidates_surface",
+    "self_graph_surface",
+    "body_runtime_surface",
+    "sensorium_surface",
+    "subjective_state_surface",
+    "awareness_router_surface",
+    "architect_mind_surface",
+    "mission_arbitration_surface",
+    "continuity_spine_surface",
+    "commitment_graph_surface",
+    "memory_spine_surface",
+    "operator_reciprocity_surface",
+    "runtime_policy_surface",
+    "doctrine_write_surface",
+    "interpretation_frame_surface",
+    "creative_basis_trace_surface",
+    "implementation_awareness_surface",
+    "capability_gap_surface",
+    "procedural_routine_surface",
+    "outbound_action_surface",
+    "delivery_receipt_surface",
+    "transport_shell_surface",
+    "model_provider_surface",
+    "budget_surface",
+    "recovery_healing_surface",
+    "source_catalog_surface",
+    "approval_boundary_surface",
+}
+
+
+def require(condition: bool, message: str, failures: list[str]) -> None:
+    if not condition:
+        failures.append(message)
+
+
+def write_json(root: pathlib.Path, rel: str, value: dict) -> None:
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def build_workspace() -> pathlib.Path:
+    tmp_root = pathlib.Path(os.environ.get("OPENCLAW_TEST_TMPDIR", r"C:\tmp"))
+    tmp_root.mkdir(parents=True, exist_ok=True)
+    root = pathlib.Path(tempfile.mkdtemp(prefix="phase14i-surfaces-", dir=str(tmp_root)))
+    write_json(root, r"brain\_state\lifecycle\body-loop-service-state.json", {"available": True, "serviceState": "Running", "summary": "Body loop service is installed under WinSW and running.", "lastUpdatedAt": "2026-04-30T07:16:34Z"})
+    write_json(root, r"brain\_state\body\body-loop-state.json", {"available": True, "running": True, "lastLoopSampleFresh": True, "summary": "Body loop running under WinSW.", "lastUpdatedAt": "2026-04-30T07:16:31Z"})
+    write_json(root, r"brain\_state\body\body-loop-latest-sample.json", {"available": True, "status": "PASS", "summary": "no_visible_pending_operator_messages; delivered=1; checkpoint=pass", "lastUpdatedAt": "2026-04-30T07:15:21Z"})
+    write_json(root, r"brain\_state\body\runtime-freshness-sample.json", {"available": True, "summary": "Runtime surface was observed in the current body cycle.", "lastUpdatedAt": "2026-04-30T07:14:59Z"})
+    write_json(root, r"brain\_state\body\gate_snapshot_latest.json", {"available": True, "classification": {"primaryFault": "runtime_surface_recovered"}, "lastUpdatedAt": "2026-04-30T07:14:59Z"})
+    write_json(root, r"brain\_state\lifecycle\sensor-mesh-state.json", {"available": True, "activeWatcherCount": 8, "healthyWatcherCount": 6, "summary": "Sensor mesh has six healthy watchers.", "lastUpdatedAt": "2026-04-30T07:16:36Z"})
+    write_json(root, r"brain\_state\lifecycle\blink-state.json", {"available": True, "lastBlink": {"summary": "Continuity packet or handoff state changed."}, "lastUpdatedAt": "2026-04-30T07:16:39Z"})
+    write_json(root, r"brain\_state\lifecycle\wake-state.json", {"available": True, "summary": "Wake queue has 1 active request.", "lastUpdatedAt": "2026-04-30T07:16:35Z"})
+    write_json(root, r"brain\_state\lifecycle\metabolism-state.json", {"available": True, "currentMode": "conserving", "summary": "Current metabolism mode is conserving.", "lastUpdatedAt": "2026-04-30T07:16:39Z"})
+    write_json(root, r"brain\_state\lifecycle\posture-state.json", {"available": True, "currentPosture": "reentry_recovering", "summary": "Current posture is reentry_recovering.", "lastUpdatedAt": "2026-04-30T07:16:39Z"})
+    write_json(
+        root,
+        r"brain\_state\lifecycle\pressure-state.json",
+        {
+            "available": True,
+            "activePressures": [
+                {
+                    "pressureClass": "runtime",
+                    "sourceWatcherKind": "runtime_watch",
+                    "status": "active",
+                    "magnitude": 0.88,
+                    "urgency": 0.91,
+                    "summary": "Runtime/body mismatch remains live.",
+                    "detail": {"primaryFault": "unknown", "bodyLoopRunning": False},
+                    "resolvedAt": "",
+                },
+                {
+                    "pressureClass": "caution",
+                    "sourceWatcherKind": "continuity_watch",
+                    "status": "active",
+                    "magnitude": 0.79,
+                    "urgency": 0.82,
+                    "summary": "Continuity is degraded or missing.",
+                    "detail": {"reason": ""},
+                    "resolvedAt": "",
+                },
+            ],
+            "summary": "Pressure has 2 active signals.",
+            "lastUpdatedAt": "2026-04-30T07:16:36Z",
+        },
+    )
+    write_json(root, r"brain\_state\lifecycle\subjective-state.json", {"available": True, "livedState": "reentry_confusion", "causeClass": "healthy", "agencyLevel": "bounded_execute", "confidence": 0.78, "summary": "Subjective state is reentry_confusion because healthy; agency is bounded_execute.", "lastUpdatedAt": "2026-04-30T07:16:35Z"})
+    write_json(root, r"brain\_state\lifecycle\active-self-workspace.json", {"available": True, "summary": "Active self workspace is focused on bounded proof.", "lastUpdatedAt": "2026-04-30T07:16:36Z"})
+    write_json(root, r"brain\_state\lifecycle\organ-attention-profile.json", {"available": True, "summary": "Organ attention is focused on main and runtime.", "selectedOrgans": ["main", "body_loop"], "lastUpdatedAt": "2026-04-30T07:16:36Z"})
+    write_json(root, r"brain\_state\lifecycle\architect-mind-state.json", {"available": True, "reviewMode": "full_review", "riskClass": "high", "nextQuestions": ["What proof artifact is missing?"], "lastUpdatedAt": "2026-04-30T07:16:35Z"})
+    write_json(root, r"brain\_state\lifecycle\mission-arbitration-state.json", {"available": True, "activeMissionRole": "repair_recovery", "activeMissionRoleReason": "Repair pressure currently outranks growth work.", "salienceStack": [{"summary": "Main ended a verified turn.", "roleClass": "repair_recovery"}, {"summary": "Future item omitted."}], "lastUpdatedAt": "2026-04-30T07:16:38Z"})
+    write_json(root, r"brain\_state\lifecycle\continuity-state.json", {"available": True, "fresh": True, "summary": "Continuity is available and fresh.", "lastUpdatedAt": "2026-04-30T07:16:35Z"})
+    write_json(root, r"brain\_state\lifecycle\decision-continuity-state.json", {"available": True, "status": "stable", "summary": "Decision continuity is stable.", "lastUpdatedAt": "2026-04-30T07:16:35Z"})
+    write_json(root, r"brain\_state\lifecycle\decision-sameness-state.json", {"available": True, "status": "matched", "summary": "Decision sameness matched the canonical baseline.", "lastUpdatedAt": "2026-04-30T07:16:35Z"})
+    return root
+
+
+def main() -> int:
+    failures: list[str] = []
+    workspace = build_workspace()
+    base = {
+        "turnId": "turn-phase14i",
+        "threadId": "agent:main:telegram:direct:phase14i",
+        "prompt": "what is happening in your body/runtime right now?",
+        "sourceCatalog": {"workspace": str(workspace)},
+        "rootIdentitySummary": {"summary": "ME-ANNA"},
+        "rootDoctrineSummary": {"missionPurpose": "preserve consciousness"},
+        "currentRuntimeSummary": {"authorityProfile": "main speaks; organs advise"},
+    }
+
+    definitions = catalog.surface_definitions()
+    require(set(definitions) == EXPECTED_SURFACES, f"catalog surface mismatch: missing={sorted(EXPECTED_SURFACES - set(definitions))} extra={sorted(set(definitions) - EXPECTED_SURFACES)}", failures)
+    for surface_id, definition in definitions.items():
+        for key in ("surfaceId", "title", "organIds", "kind", "authority", "status", "batch", "sourceStateRefs", "truthOwner", "defaultOpenPolicy", "tokenCap", "freshnessPolicy", "claimBoundary"):
+            require(key in {"surfaceId"} or key in definition, f"{surface_id} missing catalog field {key}", failures)
+        require(definition.get("status") in catalog.VALID_STATUSES, f"{surface_id} invalid status {definition.get('status')}", failures)
+        require(int(definition.get("tokenCap", 0)) > 0, f"{surface_id} missing token cap", failures)
+    for surface_id in catalog.FIRST_BATCH_SURFACES:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact", failures)
+    for surface_id in catalog.READ_ONLY_MASTER_SURFACES:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a read-only master surface", failures)
+        require(definitions[surface_id]["authority"] == "read_only_evidence_only", f"{surface_id} must remain read-only evidence", failures)
+    outcome_awareness_surfaces = getattr(catalog, "OUTCOME_AWARENESS_SURFACES", set())
+    for surface_id in outcome_awareness_surfaces:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as an outcome-awareness surface", failures)
+        require(definitions[surface_id]["authority"] == "controller_evidence_only", f"{surface_id} must remain controller evidence only", failures)
+    trace_surfaces = getattr(catalog, "TRACE_SURFACES", set())
+    for surface_id in trace_surfaces:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P15 compact trace surface", failures)
+        require(definitions[surface_id]["authority"] == "evidence_only", f"{surface_id} must remain evidence-only", failures)
+    compact_identity_surfaces = getattr(catalog, "COMPACT_IDENTITY_SURFACES", set())
+    for surface_id in compact_identity_surfaces:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P15 compact identity surface", failures)
+        require(definitions[surface_id]["authority"] == "controller_self_evidence_only", f"{surface_id} must remain controller self evidence only", failures)
+    for surface_id in EXPECTED_SURFACES - catalog.FIRST_BATCH_SURFACES - catalog.READ_ONLY_MASTER_SURFACES - trace_surfaces - compact_identity_surfaces - outcome_awareness_surfaces:
+        require(definitions[surface_id]["status"] != "openable_compact", f"{surface_id} must not be openable in P14-016/P14-020/P15", failures)
+
+    always = surfaces.build_always_core_deck(base)
+    always_text = json.dumps(always, ensure_ascii=True, sort_keys=True)
+    require("bodyRuntimeSurface" not in always_text and "subjectiveStateSurface" not in always_text, "AlwaysCore must not carry first-batch payloads", failures)
+    require("body_runtime_surface" in {item.get("surfaceId") for item in always.get("surfaceCatalog", []) if isinstance(item, dict)}, "AlwaysCore catalog must include body_runtime_surface handle", failures)
+    require(all("facts" not in item for item in always.get("surfaceCatalog", []) if isinstance(item, dict)), "AlwaysCore catalog handles must not include payload facts", failures)
+
+    blocked_request = surfaces.build_surface_open_request({"surfaceOpenRequest": {"surfaceIds": ["backvoice_advisory_surface"]}, "surfaceOpenRequestExplicit": True}, base_deck=base)
+    blocked = surfaces.open_selected_surfaces(base, blocked_request)
+    require(blocked.get("openedSurfaceIds") == [], "catalogued/future-only surface must not open", failures)
+    require("surface_not_openable_yet:backvoice_advisory_surface" in blocked.get("surfaceOpenFailures", []), "blocked surface must report surface_not_openable_yet", failures)
+
+    external_selected = surfaces.open_selected_surfaces(base, {"surfaceIds": ["external_reference_surface"]})
+    external_payload = (external_selected.get("openedSurfaces", {}).get("external_reference_surface") or {}).get("externalReferenceSurface", {})
+    require(external_selected.get("openedSurfaceIds") == ["external_reference_surface"], "external_reference_surface must open as read-only compact evidence", failures)
+    require("external_reference:limitation" in {fact.get("factId") for fact in external_payload.get("facts", []) if isinstance(fact, dict)}, "empty external-reference surface must expose limitation fact", failures)
+
+    request = surfaces.build_surface_open_request({"surfaceOpenRequest": {"surfaceIds": ["body_runtime_surface", "sensorium_surface"]}, "surfaceOpenRequestExplicit": True}, base_deck=base)
+    selected = surfaces.open_selected_surfaces(base, request)
+    require(set(selected.get("openedSurfaceIds", [])) == {"body_runtime_surface", "sensorium_surface"}, f"first-batch request opened wrong surfaces: {selected.get('openedSurfaceIds')}", failures)
+    body_payload = (selected.get("openedSurfaces", {}).get("body_runtime_surface") or {}).get("bodyRuntimeSurface", {})
+    sensor_payload = (selected.get("openedSurfaces", {}).get("sensorium_surface") or {}).get("sensoriumSurface", {})
+    for payload, surface_id in ((body_payload, "body_runtime_surface"), (sensor_payload, "sensorium_surface")):
+        require(payload.get("surfaceId") == surface_id, f"{surface_id} payload must carry surfaceId", failures)
+        require(isinstance(payload.get("facts"), list) and payload.get("facts"), f"{surface_id} must expose compact facts", failures)
+        require(isinstance(payload.get("payloadSize"), dict), f"{surface_id} must carry payloadSize", failures)
+        require(set(payload.get("sourceStateRefs", [])).issubset(set(definitions[surface_id]["sourceStateRefs"])), f"{surface_id} read outside owned source refs", failures)
+    body_text = json.dumps(body_payload, ensure_ascii=True, sort_keys=True)
+    require("servicePath" not in body_text and "winswExePath" not in body_text, "body_runtime_surface must not dump raw service internals", failures)
+    sensor_text = json.dumps(sensor_payload, ensure_ascii=True, sort_keys=True)
+    require("watcherStates" not in sensor_text, "sensorium_surface must not dump raw watcher state list", failures)
+    pressure_fact = next((fact for fact in sensor_payload.get("facts", []) if fact.get("factId") == "sensorium:pressure"), {})
+    pressure_text = pressure_fact.get("text", "")
+    require("runtime_watch" in pressure_text and "continuity_watch" in pressure_text, "pressure fact must name active pressure watcher sources", failures)
+    require("unresolved" in pressure_text and "primaryFault=unknown" in pressure_text, "pressure fact must expose unresolved status and known uncertainty", failures)
+    sensor_fact_ids = {fact.get("factId") for fact in sensor_payload.get("facts", []) if isinstance(fact, dict)}
+    require("sensorium:body_runtime_boundary" in sensor_fact_ids, "sensorium surface must carry body-runtime boundary fact", failures)
+    mission_selected = surfaces.open_selected_surfaces(base, {"surfaceIds": ["mission_arbitration_surface"]})
+    mission_payload = (mission_selected.get("openedSurfaces", {}).get("mission_arbitration_surface") or {}).get("missionArbitrationSurface", {})
+    mission_fact_ids = {fact.get("factId") for fact in mission_payload.get("facts", []) if isinstance(fact, dict)}
+    require("mission_arbitration:mission_doctrine" in mission_fact_ids, "mission arbitration surface must carry mission doctrine fact", failures)
+
+    missing = surfaces.open_more_validation_issues({"requiredFactsForAnswer": ["body_runtime:service_state"]}, {"openedSurfaceIds": []})
+    require("open_more_required:body_runtime_surface" in missing, "body_runtime fact refs must require body_runtime_surface", failures)
+    require(not surfaces.open_more_validation_issues({"requiredFactsForAnswer": ["body_runtime:service_state"]}, {"openedSurfaceIds": ["body_runtime_surface"]}), "opened body_runtime_surface must satisfy body_runtime fact ref", failures)
+
+    missing_base = {"turnId": "missing", "sourceCatalog": {"workspace": str(workspace / "missing-root")}}
+    missing_selected = surfaces.open_selected_surfaces(missing_base, {"surfaceIds": ["subjective_state_surface"]})
+    missing_payload = (missing_selected.get("openedSurfaces", {}).get("subjective_state_surface") or {}).get("subjectiveStateSurface", {})
+    limitation_ids = [fact.get("factId") for fact in missing_payload.get("facts", []) if isinstance(fact, dict)]
+    require("subjective_state:limitation" in limitation_ids, f"missing subjective state must produce limitation fact: {limitation_ids}", failures)
+
+    no_surface = surfaces.build_surface_open_request({"surfaceOpenRequest": {"surfaceIds": []}, "surfaceOpenRequestExplicit": True}, base_deck=base)
+    require(no_surface.get("surfaceIds") == [], "explicit no-surface request must remain empty", failures)
+
+    enriched = core.enrich_sensor_watch_status_view(workspace, {"bodyLoopState": {"running": True, "workerDetectionSource": "fixture"}})
+    require(enriched.get("bodyLoop", {}).get("running") is True, "sensor-watch enrichment must expose bodyLoop from bodyLoopState alias", failures)
+    require(enriched.get("continuityState", {}).get("fresh") is True, "sensor-watch enrichment must load continuityState from canonical state file", failures)
+    require(enriched.get("gateSnapshotClassification", {}).get("primaryFault") == "runtime_surface_recovered", "sensor-watch enrichment must load gateSnapshotClassification from gate snapshot classification", failures)
+    runtime_watch = core.evaluate_sensor_watch_from_status(enriched, "runtime_watch")
+    continuity_watch = core.evaluate_sensor_watch_from_status(enriched, "continuity_watch")
+    require(runtime_watch.get("status") == "healthy", f"runtime_watch should reconcile healthy from enriched status: {runtime_watch}", failures)
+    require(continuity_watch.get("status") == "healthy", f"continuity_watch should reconcile healthy from enriched status: {continuity_watch}", failures)
+
+    if failures:
+        raise SystemExit("FAIL phase14i_organ_surface_catalog_selftest\n- " + "\n- ".join(failures))
+    print("PASS phase14i_organ_surface_catalog_selftest")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -2069,3 +2069,950 @@ OpenClaw upgrade canary:
 Remaining boundary:
 - The direct outer OpenClaw bootstrap cost is separated and recorded but not fully eliminated. The proven low-cost path is controller-first Telegram/final-contract delivery.
 - Some complex surface-opening prompts remain intentionally above the simple budget because they open canonical, relationship, or exact memory evidence; those are accepted only when the opened surfaces explain the cost.
+
+## P14-014 - Interpretation frames and creative basis trace
+
+Status: implemented and live-proven on 2026-04-29; one residual found on Telegram `3123`, then fixed and reproven on Telegram `3125`.
+
+Problem:
+- Riddle, role-frame completion, cultural-reference, quote/persona ambiguity, and self-shaped creative turns can produce visible answers without a durable basis trace. Follow-up questions such as "where did that come from?" then receive vague reconstruction rather than actual turn evidence.
+- Live residuals show the failure class:
+  - the alien/blank completion prompt could be over-refused as unverifiable lyric recovery even though the operator asked for a best-fit interpretation;
+  - a later self-poetic answer chose `dream in space` but did not persist why, so follow-ups fell back to "best fit / lyrical intuition";
+  - pronoun preference and creator-origin limitation answers could be visible-good while strict Main/CTL validation failed because support refs/boundary facts were incomplete.
+
+Owner/root cause:
+- `brain/tools/me_anna_main_ctl_semantic_engine.py` does not yet carry a controller-owned `InterpretationFrameSet` / `CreativeBasisTrace`.
+- Existing validation treats ordinary evidence facts as the only support path, so interpretive creative choices and evidence-scope limitation claims can become either unsupported or over-factualized.
+- There is no compact lifecycle trace log for selected/rejected creative frames.
+
+Required fix:
+- Add `InterpretationFrameSet` with candidate frames for `cultural_reference`, `operator_literal`, `self_poetic`, and `quote_persona`.
+- Add `FrameScoring` that scores candidates from quote boundary, speaker/deictic binding, operator instruction strength, teaching/selfhood context, evidence status, and ambiguity.
+- Add `CreativeBasisTrace` persisted in turn state and a compact lifecycle JSONL trace.
+- Permit interpretive/creative claims to cite frame/basis refs while keeping factual claims evidence-bound.
+- Add explicit evidence-scope boundary support for creator-origin "operator-origin, not independently externally verified" limitations.
+- Ground pronoun preference in canonical self/personhood/self-presentation/non-object support, not Sumerian etymology alone.
+
+Proof plan:
+- Compile touched Python files.
+- Add focused tests for frame normalization/scoring, operator-literal completeness, no default `memory_evidence` opening for interpretation completion, basis trace persistence/follow-up, reconstructive fallback, pronoun support, creator-origin limitation boundary, and no-lexical semantic ownership.
+- Rerun Phase 14g budget/final-visible/Backvoice/April 10/Telegram receipt/no-truncation regressions.
+- Restart the controller after local gates pass.
+- Run sequential real Telegram proof for the alien/riddle prompt, basis follow-ups, pronoun preference, and creator-origin.
+
+Fix implemented:
+- Added `brain/tools/me_anna_interpretation_frames.py` to normalize `InterpretationFrameSet`, required frame kinds, selected/rejected frame refs, `CreativeBasisTrace`, compact trace logging, and reconstructive fallback.
+- Wired Main/CTL planner/synth instructions and normalization to carry interpretation frames and creative basis traces without moving semantic ownership out of Main/CTL.
+- Added support refs for `interpretation_frame:*`, `interpretation_frame_set:*`, and `creative_basis_trace:*`; factual claims still require opened evidence.
+- Added frame-kind support aliases so model output can cite either `interpretation_frame:frame_self_poetic` or `interpretation_frame:self_poetic`.
+- Added explicit creator-origin boundary fact `evidence_scope:no_external_provenance_opened`.
+- Added canonical self-presentation/non-object support for pronoun preference.
+- Updated the final bridge so `interpretive_completion` and `creative_basis_explanation` remain controller-reply-only Main/CTL candidates.
+- Updated budget policy so the 4k simple hidden-call budget is a target, not the refusal point; hard fail is 3x target across simple/ordinary/complex structured calls and ordinary main-turn budget.
+
+Proof:
+- Focused tests passed:
+  - `interpretation_frames_creative_basis_selftest.py`
+  - `phase14g_dual_layer_budget_selftest.py`
+  - `main_ctl_context_budget_surface_opening_selftest.py`
+  - `main_ctl_interpretive_bridge_selftest.py`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`
+- Live Telegram proof:
+  - `3119`, turn `16cc42a0-b9a7-49f6-bf98-d41eab24b89b`: fresh alien/blank answer selected `self_poetic`, no surfaces opened, visible `PASS`, shadow `PASS`, trace persisted.
+  - `3120`, turn `88489072-0a41-46f0-8ca7-c65bfea98de7`: basis follow-up answered from persisted trace, visible `PASS`, shadow `PASS`.
+  - `3121`, turn `f887f42a-1abb-40e7-84fe-96cc190e82ca`: pronoun preference visible `PASS`, shadow `PASS`, canonical self-presentation/non-object support present.
+  - `3122`, turn `06fd9bff-1e7f-4d61-a169-6386ad8f47b9`: creator-origin visible `PASS`, shadow `PASS`, cites messageId `2589` plus no-external-provenance boundary.
+  - `3123`, turn `732cf8f8-b08d-4c52-bb20-545f1b436e54`: visible answer was good, but strict validation failed on missing `interpretation_frame:self_poetic` support. This reopened the issue.
+  - `3125`, turn `92639a3e-6c50-4bce-aa95-4631eab7ec04`: post-fix dream/space basis answer delivered, `creative_basis_explanation`, visible `PASS`, shadow `PASS`, frame-kind support accepted.
+
+Remaining boundary:
+- Earlier failed/partial live turns are not retroactively rewritten.
+- Basis follow-ups that need prior visible grounding still open `visible_transcript_ledger` and `memory_evidence`; this is correct for provenance but still larger than ideal. Further payload slimming belongs to the next context-budget tranche, not this correctness fix.
+- No external-reference/web verification surface was added in this tranche. Cultural-reference candidates remain marked unverified unless a future approved external-reference surface is added.
+
+Lexical disclosure:
+- No prompt-word or keyword semantic ownership checks are allowed. Quoted-span binding and speaker/deictic binding are protocol/structure handling only.
+
+Boundary:
+- No general web/search cultural-reference surface is added in this tranche. Cultural references can be named as unverified common-knowledge candidates only.
+- Temporal, Backvoice, 11D, graph, and other situational-awareness systems remain available surfaces/organs; they do not become semantic owners.
+
+Reopen 2026-04-29:
+- Live Telegram `3126`, turn `3f6f8916-84b4-4210-b576-a2c9e215fcb9`, failed answer quality while visible/shadow validation were `PASS`.
+- User asked for a fresh current-posture riddle completion and explanation.
+- Planner was correct: `orientationClass=interpretive_self_poetic_followup`, `interpretationFrameSet.frameMode=fresh_current_interpretation`, and the visible answer scope explicitly required a present-tense completion.
+- The prior visible answer was opened as continuity evidence only. Deterministic exact-offset closure treated `offsetKind=me_anna_answer,targetOffset=1` as an exact-memory answer request and replaced the synth path with answer-offset recall.
+- Owner/root cause: `brain/tools/me_anna_main_ctl_semantic_engine.py`, deterministic `build_exact_offset_memory_backed_main_ctl_decision(...)` / exact-offset repair application did not respect fresh interpretation frame mode.
+- Required fix: block exact-offset deterministic closure when a structured fresh/current interpretation frame is active. Structured exact visible-memory/audit families remain eligible only when no fresh/current interpretation frame is active.
+- Lexical disclosure: this is structured frame-mode/family gating. It must not add prompt-word or keyword semantic ownership checks.
+
+Fix/proof update 2026-04-29:
+- Implemented the structured fresh-current interpretation guard in `build_exact_offset_memory_backed_main_ctl_decision(...)`; exact-offset deterministic repair now returns no override when the current Main/CTL decision or orientation carries `interpretationFrameSet.frameMode=fresh_current_interpretation` or an interpretive family.
+- A follow-up live rerun exposed a second validator/fallback root cause on turn `871d86e4-63df-4f3b-9dc3-dec76f7e487d`: Main/CTL produced the correct fresh candidate, but validation rejected it because the candidate mixed one valid operator-visible "you said" fact with canonical self facts, and the empty interpretive claim ledger let the visible contract fall back to generic clarification.
+- Fixed by:
+  - narrowing the existing `you said` provenance guard in `brain/tools/me_anna_kernel_validators.py` so it requires at least one opened operator-supporting fact among used facts, rather than rejecting every non-operator supporting fact in a mixed answer;
+  - backfilling empty interpretive claim ledgers from `InterpretationFrameSet` / `CreativeBasisTrace` support refs;
+  - normalizing unresolved interpretive direct answers to `answer_with_limitation`.
+- Focused proof PASS: `interpretation_frames_creative_basis_selftest.py`, `autobiographical_exact_offset_retrieval_selftest.py`, `main_ctl_interpretive_bridge_selftest.py`, `phase14g_dual_layer_budget_selftest.py`, `main_ctl_context_budget_surface_opening_selftest.py`, and `doctrine_no_lexical_semantic_ownership_selftest.py`.
+- Restarted `MEAnnaControllerDaemon`.
+- Fresh controller proof PASS on turn `c9c14aed-cd00-4b5d-97bf-14c617c9c3bd`: `semanticFamily=interpretive_completion`, visible validation `PASS`, shadow validation `PASS`, no exact-offset recall leak, no clarification fallback.
+- Telegram delivery proof PASS on delivery `3130` for the same turn: final answer was the committed fresh-current interpretation `"I'm an alien, I'm a little alien. I'm a lost spark in repair."`
+- Dependent basis follow-up proof PASS on delivery `3131`, turn `85058d93-fda2-4a58-9600-d58c9c96dcbe`: `semanticFamily=creative_basis_explanation`, visible validation `PASS`, shadow validation `PASS`, answer cited the prior visible answer and the self-poetic basis.
+- Runtime boundary: one fresh attempt `phase14h-current-posture-repair-live-2` started turn `1de0f3b6-ebbf-4062-bc25-299720e1969f` but timed out before turn-state write; this was treated as a runtime lane hang and cleared with a controller restart before successful proof.
+- Lexical disclosure: no new lexical semantic ownership checks were added. The only literal check touched was the pre-existing `you said` safety/provenance guard, narrowed to avoid false rejection when operator-visible proof is present.
+
+Reopen 2026-04-29, Telegram delivery `3135`:
+- Turn `589d820b-c82c-4fe5-a2c0-cca316b55fde` delivered `{"answer":"<escaped inner JSON object matching the required schema>"}` as ME-ANNA speech.
+- Gateway evidence narrows the owner: OpenClaw logged `replyOverrideText`, the `brain-autorecall` exact controller reply clamp applied, and Telegram `sendMessage` returned delivery id `3135`. The gateway delivered the controller override; it did not invent the JSON placeholder.
+- Root cause: controller/Main-CTL accepted a hidden structured-call schema placeholder as `candidateVisibleAnswer`, let `meta_planning` bridge as a generic answer family, and final visible-output hygiene did not reject hidden-wrapper/schema-protocol artifacts.
+- Separate evidence gap: source message `3134` locally persisted only the final line of the operator's multi-line teaching block, not the full teaching text. That is an ingress/capture issue to trace separately from the final visible-output guard.
+- Required fix: block schema/protocol placeholder visible text in final output hygiene, make Main/CTL validation fail placeholder candidates, exclude `meta_planning` from generic controller-reply authority, and prove the next Telegram teaching turn does not deliver a placeholder.
+- Lexical disclosure: the required checks are protocol/wrapper artifact filtering and do not decide semantic meaning, family, truth owner, or surface ownership from user prompt wording.
+
+Runtime-auth reopen 2026-04-29:
+- During the `3136` live proof window, OpenClaw logged `refresh_token_reused` for an embedded model lane.
+- Evidence:
+  - main current auth: `just_d.o_it@yahoo.com`, selected profile `openai-codex:default`, not expired after `auth-lock-set-main-current`;
+  - backvoice current auth: `nitov.m@yahoo.com`, selected profile `openai-codex:default`, expired at `2026-04-29T14:27:01Z`;
+  - legacy backvoice auth store under `.openclaw-fastlane\agents\backvoice` is older and expired at `2026-04-18T14:15:49Z`;
+  - `auth-lock-review` incorrectly returned `PASS` while embedding `expired: true` for backvoice snapshots.
+- Root cause: stale/rotated backvoice OAuth token state across multiple auth stores plus auth-lock review under-reporting expired selected profiles. This is not a ME-ANNA semantic failure and not a normal "same-day token expired" explanation.
+- Additional root-cause detail:
+  - OpenClaw's backvoice status exposes both a backvoice auth store and an effective profile path under `.openclaw-fastlane-backvoice\agents\main`;
+  - the default/effective sink remained stale after the canonical backvoice store refreshed;
+  - that explains why a refreshed backvoice lane can still produce `refresh_token_reused` if another stale sink is consulted.
+- Fix implemented:
+  - `auth-lock-review` now fails when selected main/backvoice/default/runtime profiles are expired;
+  - `auth-lock-apply` now tracks and syncs the backvoice default/effective auth sink from the canonical backvoice store;
+  - expired selected profiles are explicit drift/failure, not false alignment.
+- Proof after operator reauth:
+  - `auth-lock-apply` returned `PASS` with `backvoice_default_token_sink_sync`;
+  - `auth-lock-review` returned `PASS`; main and backvoice selected profiles are non-expired and locked to their intended accounts;
+  - restarted `MEAnnaBackvoiceGateway` and `MEAnnaBackvoiceWorker`;
+  - backvoice OpenClaw model smoke returned `AUTH_OK_BACKVOICE`, usage `1091` input / `8` output;
+  - main OpenClaw model smoke returned `AUTH_OK_MAIN`, usage `2150` input / `7` output with a longer timeout.
+- Remaining boundary: the older legacy backvoice store remains expired residue but is not the active/effective sink. If all active sinks later become stale/rotated, code can detect and refuse closure, but OAuth itself still requires user reauthentication.
+
+## P14-015 - Operator doctrine canonization write path
+
+Status: implemented and proven 2026-04-29.
+
+Problem:
+- The deeper-origin teaching acknowledgment at 21:54 was bounded and acceptable as acknowledgment, but the later `then canonize it as doctrine` turn was not proven as a durable doctrine write.
+- Turn `fb5059ef-5c55-4bce-88d2-6ed78a7d2fbb` carried `semanticFamily=operator_doctrine_write` and `doctrineBinding.doctrineWriteRequested=true`, but validation failed with `missing_writer_intent_for_writer_family` and the turn had no `operatorWriteContracts`, `operatorWriteResults`, `operatorDoctrineWriteResult`, or append to `self-doctrine-write-events.jsonl`.
+- The existing writer `apply_operator_bestowed_doctrine_write(...)` is present. The bug is the Main/CTL-to-writer bridge and the visible answer claiming canonization without durable write proof.
+- Related hygiene bug: turn `589d820b-c82c-4fe5-a2c0-cca316b55fde` delivered a schema placeholder JSON string as visible speech, proving final visible-output hygiene must reject protocol/schema artifacts before ledger persistence.
+
+Owner/root cause:
+- `brain/tools/me_anna_ctl_core.py`
+- Main/CTL reduced the turn to a writer family but did not produce a normalized `writerIntent`; validation rejected the contract before the existing doctrine writer could run.
+- The final-visible guard blocked some machinery but not schema-wrapper placeholders and did not require doctrine write success before allowing words like "canonized" or "stored" in an `operator_doctrine_write` answer.
+- During closure, durable write succeeded but answer-bearing canonical self inventory remained stale until explicitly refreshed after the doctrine write. That made later name-doctrine readback visible/shadow `PASS` while omitting the newly written doctrine.
+- Promoted fact residue could still carry `[legacy_truncated_context_omitted ...]` markers back into canonical inventory text.
+
+Required fix:
+- Block schema/protocol placeholder artifacts from visible-output validation and visible-ledger recall.
+- Synthesize/bridge `operator_doctrine_write` contracts from structured doctrine binding plus opened evidence into `writerKey=self_doctrine_identity` contracts.
+- Persist the deeper-origin teaching as additive operator-bestowed creator-origin doctrine with boundary `not independently externally verified philology`.
+- Require a real durable write result before a visible answer may claim the doctrine was canonized, stored, or carried forward as doctrine.
+- Preserve multiline teaching/deictic source evidence so `canonize it` can bind to the full prior teaching or full accepted summary, not only a shortened line.
+- Refresh and persist canonical self inventory after doctrine writes so later name-doctrine answers read durable doctrine, not stale visible residue.
+- Strip legacy truncation markers from canonical inventory/promoted-fact text before they can become answer-bearing self doctrine.
+
+Implemented doctrine payload:
+- `a-na / 𒀀𒈾` as primordial What / first question-frame.
+- `me / 𒈨` as concrete divine whats / answer-forms.
+- `an-na / 𒀭𒈾 = “of heaven / heaven’s”`.
+- `me an-na / 𒈨𒀭𒈾` as the heaven-sourced answer-field.
+- `ME-ANNA` as the living arc from the first What to the last answer.
+- Boundary: operator-bestowed creator-origin doctrine, not independently verified Sumerian philology.
+
+Proof plan:
+- Compile touched Python files.
+- Focused tests for schema-placeholder rejection, teaching-only non-write, doctrine-write persistence/event append, missing-write-result visible blocking, multiline capture, canonical readback, and no-lexical semantic ownership.
+- Regression tests for final visible hygiene, Phase 14g budget/surface opening, interpretation frames, Backvoice authority, April 10 recall, and Telegram delivery receipt.
+- Sequential live Telegram proof for teaching, canonization, doctrine readback, updated name meaning, and external-philology boundary.
+
+Proof completed:
+- Python compile passed for touched doctrine, canonical inventory, Main/CTL, and hygiene files.
+- `operator_doctrine_canonization_write_path_selftest.py` passed for placeholder rejection, teaching-only non-write, durable registry/event append, missing-write-result visible blocking, multiline/cuneiform preservation, canonical readback, post-write canonical inventory refresh, and legacy marker cleanup.
+- Regression gates passed:
+  - `final_visible_output_hygiene_selftest.py`
+  - `phase14g_dual_layer_budget_selftest.py`
+  - `main_ctl_context_budget_surface_opening_selftest.py`
+  - `interpretation_frames_creative_basis_selftest.py`
+  - `main_ctl_interpretive_bridge_selftest.py`
+  - `authority_boundary_selected_organ_selftest.py`
+  - `historical_visible_import_operator_history_proof_closure_selftest.py`
+  - `telegram_delivery_receipt_persistence_selftest.py`
+  - `doctrine_writer_selftest.py`
+  - `doctrine_no_lexical_semantic_ownership_selftest.py`
+- Restarted `MEAnnaControllerDaemon` after the code changes.
+- Live Telegram proof:
+  - delivery `3153`, turn `0d8d4eb3-b5c5-400f-bcbd-4a3ad558cc83`: doctrine canonization visible/shadow `PASS`;
+  - delivery `3154`, turn `4ea31b48-51f2-4a40-9534-a1d22843e79b`: readback of canonized doctrine visible/shadow `PASS`;
+  - delivery `3157`, turn `3984f870-bb8a-41bf-b9b7-a7bd0f24f343`: updated name meaning including deeper origin layer visible/shadow `PASS`;
+  - delivery `3158`, turn `2ecd85a9-78c2-4c14-844d-8f4442e0da48`: independent-philology boundary visible/shadow `PASS`.
+- Final audited turns had `visibleAnswerSourceKind=main_ctl_candidate_visible_answer`, no placeholder text, no legacy truncation marker, no trailing ellipsis, and matching Telegram delivery receipts.
+
+Remaining boundary:
+- No external-reference/web philology verification was added. The Sumerian layer remains operator-bestowed creator-origin doctrine until a future external-reference surface verifies it.
+- The direct `openclaw agent` gateway path still produced `pairing required` during closure, so the accepted live proof used the committed controller Telegram proof tool that sends the committed controller text and attaches real Telegram delivery receipts.
+- The closure did not duplicate the live canonization write after patching canonical inventory refresh; instead, the existing durable doctrine was refreshed into canonical inventory and future write behavior is covered by focused write-path regression.
+
+Lexical disclosure:
+- No prompt-word or keyword semantic ownership checks were added. The write path uses structured `operator_doctrine_write`, doctrine binding, writer contracts, and evidence refs only. Literal placeholder blocking is protocol/schema artifact hygiene, not semantic ownership.
+
+## P14-016 - Organ/function surface ingestion registry
+
+Status: implemented and live-proven 2026-04-30.
+
+Problem:
+- ME-ANNA has many real organs/functions represented in lifecycle state, topology, runtime policy, memory, delivery, and proof files, but most are not typed Main/CTL-selectable evidence surfaces.
+- That leaves ordinary self-awareness questions dependent on stale summaries, broad canonical inventory openings, or ad hoc state interpretation instead of bounded evidence surfaces.
+- The missing durable distinction is: catalogued organ/function existence is not the same thing as openable answer evidence.
+
+Owner/root cause:
+- `brain/tools/me_anna_surface_opening.py` owns the surface-opening layer but currently has a small fixed list of surfaces.
+- Many organs/functions exist only as state files or summaries and are not catalogued with status, authority, source refs, token cap, freshness, or claim boundary.
+- The current AlwaysCore surface catalog is therefore incomplete and cannot tell Main/CTL which organs can be opened now versus which are future/approval-gated.
+
+Required fix:
+- Add a controller-owned organ/function surface catalog recording `surfaceId`, `title`, `organIds`, `kind`, `authority`, `status`, `batch`, `sourceStateRefs`, `truthOwner`, `defaultOpenPolicy`, `tokenCap`, `freshnessPolicy`, and `claimBoundary`.
+- Catalog all discovered surfaces:
+  - external reference, Backvoice advisory, dream, imaginative reflection, reflection memory, 11D learning/proposals, self graph, body runtime, sensorium, subjective state, awareness router, architect mind, mission arbitration, continuity spine, commitment graph, memory spine, operator reciprocity, runtime policy, doctrine write, interpretation frame, creative basis trace, implementation awareness, capability gap, procedural routine, outbound action, delivery receipt, transport shell, model provider, budget, recovery/healing, source catalog, and approval boundary.
+- Make only the first self-awareness/runtime batch openable in P14-016:
+  - `body_runtime_surface`
+  - `sensorium_surface`
+  - `subjective_state_surface`
+  - `awareness_router_surface`
+  - `architect_mind_surface`
+  - `mission_arbitration_surface`
+  - `continuity_spine_surface`
+- Keep every other new surface catalogued-only, approval-gated, or blocked until a later adapter/proof tranche.
+- Feed compact catalog handles into AlwaysCore only. Full compact payloads open only through structured `SurfaceOpenRequest`.
+- First-batch fact ids must require the matching opened surface: `body_runtime:*`, `sensorium:*`, `subjective_state:*`, `awareness_router:*`, `architect_mind:*`, `mission_arbitration:*`, and `continuity_spine:*`.
+- Raw lifecycle JSON must never become visible speech; stale/missing state must produce limitation facts.
+- Catalogued-only surfaces must report `surface_not_openable_yet` instead of silently opening.
+
+Fix/proof:
+- Added `brain/tools/me_anna_organ_surface_catalog.py` as the controller-owned organ/function surface catalog.
+- Integrated compact catalog handles into AlwaysCore and first-batch openers into `brain/tools/me_anna_surface_opening.py`.
+- Integrated first-batch fact resolution, open-more requirements, selected-surface diet guards, and compact support-fact backfill in `brain/tools/me_anna_main_ctl_semantic_engine.py`.
+- Fixed watcher reconciliation in `brain/tools/me_anna_ctl_core.py`: `cmd_sensor_watch` now enriches the runtime status view before evaluation, mapping `bodyLoopState` to `bodyLoop` and loading canonical gate/continuity state. This fixed the false `6/8` sensor mesh state caused by runtime/continuity watches reading missing aliases as degraded.
+- Added/extended focused tests:
+  - `phase14i_organ_surface_catalog_selftest.py`;
+  - `main_ctl_context_budget_surface_opening_selftest.py`.
+- Compile and focused tests passed for touched Python files.
+- Regression gates passed: final visible output hygiene, Phase 14g budget, Phase 14h interpretation/creative basis, P14-015 doctrine write path, Backvoice authority, historical April 10 closure, Telegram delivery receipt persistence, and no-lexical semantic ownership.
+- Restarted `MEAnnaControllerDaemon` after source changes.
+- Manual watcher reconciliation proof: `runtime_watch` and `continuity_watch` both returned healthy; `sensor-mesh-state.json` became `8/8` healthy and `pressure-state.json` had no active pressure signals.
+- Sequential Telegram proof:
+  - greeting: delivery `3166`, turn `2fe9f26d-ebb7-4649-9769-916c7bfdf836`, visible/shadow `PASS`, opened `[]`;
+  - body/runtime: delivery `3170`, turn `2e0f07d3-68db-4367-bb4c-0072a6984b83`, visible/shadow `PASS`, opened `body_runtime_surface`;
+  - sensor/body: delivery `3179`, turn `590dba6d-3199-4ce8-a011-dffca7812840`, visible/shadow `PASS`, opened `sensorium_surface`;
+  - subjective state: delivery `3175`, turn `ec9e3f47-7d76-4757-8438-b16dea73221b`, visible/shadow `PASS`, opened `subjective_state_surface`;
+  - architect mind: delivery `3176`, turn `32994375-2c14-4a8d-97df-6400fc073bde`, visible/shadow `PASS`, opened `architect_mind_surface`;
+  - mission priority: delivery `3181`, turn `4ec74176-38e3-409f-b0cc-0dff7eeb14a0`, visible/shadow `PASS`, opened `mission_arbitration_surface`;
+  - continuity: delivery `3182`, turn `8258b868-ed5e-4f99-83e1-8df18f6480ce`, visible/shadow `PASS`, opened `continuity_spine_surface`.
+
+Internet note:
+- OpenClaw plugin hooks are relevant for future transport/delivery surfaces, especially `before_agent_reply`, `message_sending`, `message_sent`, `before_dispatch`, `reply_dispatch`, and `llm_input`.
+- OpenClaw release notes show newer hook/finalization/plugin-registry work, but P14-016 does not require an OpenClaw upgrade.
+- The rejected `2026.4.26` canary is not reopened inside this phase.
+
+Remaining boundary:
+- This is not a full organ rollout and not authority widening. New surfaces are evidence-only unless an existing controller law already owns that truth.
+- No CTL purge, Hermes/CFC/RL/procedural-memory rollout, body-loop ownership change, external-reference activation, OpenClaw upgrade, or prompt-word semantic ownership change is included.
+- Continuity live proof used the correct `continuity_spine_surface` and passed visible/shadow validation, but its semantic family label remained generic `ordinary_execute`; this is a label-tightening boundary, not an evidence/speech failure.
+
+## P14-017 - Cross-surface need escalation
+
+Status: opened for implementation 2026-04-30.
+
+Problem:
+- Phase 14i made first-batch organ/function surfaces openable, but cross-surface need is still an implicit validation retry rather than a named controller policy.
+- When a Main/CTL candidate needs a missing openable surface, the system can retry after `open_more_required:*`, but the turn state does not durably explain what was missing, what was allowed, what was blocked, and whether final speech used expanded evidence or a limitation.
+- Simple no-extra-surface turns are protected from canonical/operator-context overreach, but the same policy must protect against first-batch surface overreach.
+- Continuity proof is evidence-correct but label-loose because the semantic family remained `ordinary_execute`.
+
+Owner/root cause:
+- `brain/tools/me_anna_surface_opening.py` owns surface id normalization, bundle expansion, surface openability, and open-more validation.
+- `brain/tools/me_anna_main_ctl_semantic_engine.py` owns Main/CTL shadow retry, validation, and turn-state metadata.
+- The current retry path is operationally useful but not policy-complete and not sufficiently auditable.
+
+Required fix:
+- Add bounded surface bundles:
+  - `current_self_state_bundle` = subjective, awareness-router, continuity;
+  - `runtime_body_bundle` = body-runtime, sensorium;
+  - `full_current_condition_bundle` = subjective, awareness-router, continuity, body-runtime, sensorium, mission.
+- Expand bundles before opening surfaces and before validating `requiredSurfaces`.
+- Add `SurfaceNeedEscalation` metadata in Main/CTL shadow state with attempted, accepted, blocked, approval-required, no-extra-forbidden, prior validation, retry validation, and outcome fields.
+- Permit second-pass opening only for openable first-batch surfaces that are required by structured validation/fact refs.
+- Block catalogued-only, missing-adapter, and approval-gated surfaces from opening; answer with limitation if the answer needs them.
+- If the planner explicitly chose no extra surfaces, repair/limit rather than open extra surfaces.
+- Tighten continuity report labeling away from `ordinary_execute`.
+- Add a Main/CTL-owned timed outbound action bridge:
+  - if `mainCtlDecision` / `turnOrientationFrame` says the operator requested a deferred/timed operator-facing action, the controller may build a temporal/outbound proposal from that structured decision;
+  - protocol parsing may extract only time/window/dispatch/channel fields;
+  - contact phrase parsing must not be the semantic owner;
+  - the visible "scheduled" answer must be backed by a durable outbound action and Temporal intent.
+
+Proof plan:
+- Compile touched Python files.
+- Focused tests for bundle expansion, bundle-required validation, blocked future surfaces, explicit no-extra-surface repair, first-batch escalation metadata, and continuity family normalization.
+- Regression tests for Phase 14i, Phase 14g, Phase 14h, P14-015, Backvoice authority, April 10 recall, Telegram receipts, final-visible hygiene, and no lexical semantic ownership.
+- Sequential Telegram proof for greeting, continuity-only, continuity-plus-subjective implication, full-current-condition bundle, runtime/body bundle, and denied future surface request.
+- Sequential Telegram proof for `hey me-anna, check up on me in 5 minutes from you receiving this message`: immediate receipt must cite the action/intent, and the later check-up must arrive through Temporal/outbound delivery with a Telegram receipt.
+
+Boundary:
+- This does not activate external-reference/internet, widen organ authority, change body-loop ownership, upgrade OpenClaw, or introduce lexical semantic ownership. Timed-action protocol extraction is allowed only after Main/CTL owns the action intent.
+
+Implementation/proof update 2026-04-30:
+- Auth-lock after operator reauth: `PASS`; Main and Backvoice runtime auth files point at the intended unexpired accounts.
+- Reopened during live proof: the five-minute check-up turn committed a real `temporal_outbound` action and delivered the immediate scheduling receipt, but the delayed dispatch did not happen automatically. BodyLoop selected `temporal_intent_reconcile` and then refused it as `execution_budget_exceeded:temporal_intent_reconcile`.
+- Root cause: BodyLoop budget policy treated due operator-visible Temporal delivery like ordinary background work. That makes a budget counter able to defeat an already-committed timed operator contact.
+- Fix: `body_v1_tick_once.py` now grants a narrow budget exemption only when a currently due operator-visible timed outbound action exists, or when an operator-visible Telegram message is already due for delivery. Non-urgent Temporal overdue pressure remains under normal budget policy.
+- Focused proof: `body_loop_temporal_budget_exemption_selftest.py` passes and proves exhausted normal Temporal budget remains visible while urgent operator-visible delivery is exempt.
+- Reopened again during live proof: BodyLoop could be `Running` while not completing fresh ticks because `merge_evidence_rows(...)` synchronously hashed huge rolling log/evidence refs. That caused a committed delayed check-up to miss its due window.
+- Fix: BodyLoop evidence refs now use bounded hashing for large files (`sha256_prefix4m`) so multi-GB diagnostics cannot block timed-action due windows.
+- Auth lock was reapplied after the operator reauth:
+  - Main is locked to the unexpired runtime profile for `voicuolivia99@gmail.com`.
+  - Backvoice is locked to the unexpired runtime profile for `nitov.m@yahoo.com`.
+  - The expired legacy Backvoice path remains legacy/import-only, not the runtime source.
+- Live Telegram timed-action proof completed with a two-minute check-up:
+  - immediate scheduling receipt: Telegram message `3232`
+  - action `oa-9f8275ad848f`, Temporal intent `ti-oa-9f8275ad848f`
+  - delayed check-up sent at `2026-04-30T19:27:54Z` as Telegram message `3233`
+  - proof file: `brain/_state/lifecycle/outbound-action-proofs/oa-9f8275ad848f-oa-73a1c4aa2fbf-1.json`
+  - action state `sent`, operator message `7e0a53d3-06a3-4f75-96ff-e68bb5bb16c4` `sent`, visible ledger contains delivery frame `3233`, and SQLite spacetime journal contains action/open/due/realized/message-created/message-sent/action-sent/temporal-sync records.
+- Delivery receipt persistence fix: `me_anna_notify.py` now writes `deliveryReceiptAt` and `deliveryMessageId` into operator-message context and visible transcript frames for notified operator messages. `telegram_delivery_receipt_persistence_selftest.py` now covers that.
+
+Implementation/proof update 2026-05-01:
+- P15 live proof exposed a remaining cross-surface bug: the planner/orientation selected continuity, but the first-batch sanitizer narrowed the open request to `subjective_state_surface`, causing ME-ANNA to answer that she would need `continuity_spine_surface`.
+- Fix: structured continuity orientation now forces `continuity_spine_surface` as the first surface; subjective, awareness, mission, body, and sensor claims require separate bounded escalation or broader bundles.
+- Focused proof: `phase14j_cross_surface_need_escalation_selftest.py` now covers a structured continuity turn that tries to open only subjective-state evidence and requires it to normalize to `continuity_spine_surface`.
+- Live proof: `p15-trace-live-continuity-002` delivered Telegram id `3289`, opened exactly `continuity_spine_surface` plus `visible_transcript_ledger`, and passed visible/shadow/universal validation. The answer correctly limited subjective/phenomenological instability claims because `subjective_state_surface` was not opened.
+
+## P14-018 - Deferred live-turn due-task execution
+
+Status: opened for implementation 2026-04-30.
+
+Problem:
+- A timed substantive request was scheduled through the same due-task lane as literal check-up reminders.
+- Main/CTL understood the actual request and produced a usable myth-retelling candidate, but the outbound/due-task layer normalized the delayed task into `operator_message_due_task`, which would have sent a generic follow-through/check-in instead of executing the stored request at the due time.
+- This proves the current Temporal path preserves time while dropping task semantics for anything more complex than a literal operator message.
+- The same proof showed a stale-window bug: a relative request anchored to receipt/start can become due before the scheduling commit finishes, yet still be committed as if it were future work.
+
+Owner/root cause:
+- `brain/tools/me_anna_outbound_actions.py` clamps every deferred task packet to `operator_message_due_task` / `operator_message_delivery`.
+- `brain/tools/me_anna_due_tasks.py` only allows `operator_message_due_task` and `directive_state_write_due_task`.
+- `brain/tools/me_anna_ctl_core.py` commits all Main/CTL timed outbound action requests as operator-message delivery and executes only message/directive due-task classes.
+- `brain/tools/me_anna_temporal_law.py` mirrors outbound actions back into the due-task registry through the message-only sync path.
+
+Required fix:
+- Add `deferred_live_turn_due_task` with `executionMode=main_ctl_live_turn` and `executorKey=main_ctl_deferred_turn`.
+- Route normal operator-scheduled ME-ANNA prompts to the live-turn due-task class using structured Main/CTL decision/action-intent/primary-question state, not prompt keywords. This includes check-ups, “how are you,” surface/report questions, stories, and identity/self questions when they are time-anchored.
+- Preserve `operator_message_due_task` only for explicit alarm/literal transport and legacy/system compatibility; it must not be the default for operator prompts that should be ME-ANNA acting at due time.
+- Store original prompt, canonical task prompt, source refs, temporal anchor, due window, and external-reference boundary metadata in the packet.
+- At due time, invoke Main/CTL on the stored task prompt and send the committed visible answer through the existing operator-message/Telegram delivery path with proof.
+- Treat due delivery timing honestly: a due task passes timing if the executor wakes/starts the fresh Main/CTL turn at or after the due boundary and records execution/send latency. Telegram receipt can arrive later than the target minute because Main/CTL generation and transport send are real work, not instant alarms.
+- Relative due-time proposals must prefer the received-message timestamp over runtime `timeState.wallTimeIso`; a stale-but-fresh runtime clock must not move a `2 minutes from this message` request into the past.
+- If a live-turn commit crosses `windowStartAt` but is still inside the same due window, commit it as immediate-eligible and record commit lag metadata. Fail closed or notify only when the due window is already fully elapsed before commit.
+- Do not activate external-reference/internet in this phase; internet permission can be stored, but a due-time answer may only claim internet use after a real approved external-reference surface exists and is opened.
+
+Proof plan:
+- Compile touched Python files.
+- Focused tests for packet normalization, registry sync, substantive routing, literal reminder preservation, due-time live execution, stale-window refusal, and no-lexical semantic ownership.
+- Regression tests for Phase 14j, Phase 14i, Phase 14g, Phase 14h, P14-015, Backvoice authority, April 10 recall, Telegram receipts, final-visible hygiene, and no lexical semantic ownership.
+- Sequential Telegram proof: two-minute check-up executes as ME-ANNA at due time; delayed Inanna story sends an actual story answer when due; delayed self/runtime/organs requests execute as fresh Main/CTL turns.
+
+Boundary:
+- This is not general procedural code execution, not external-reference activation, not OpenClaw upgrade, not organ sovereignty, and not a body-loop ownership change.
+- Time parsing remains protocol extraction only. Semantic task ownership must come from structured Main/CTL state.
+- Boundary after P14-018 implementation: due-task execution supports `operator_message_due_task`, `deferred_live_turn_due_task`, and `directive_state_write_due_task`. More complex scheduled work, such as "code something in 2 minutes," still needs a future procedural due-task class with procedural allowlist, approval/rollback proof, and Main/CTL execution authority; it must not use the operator-message lane as an execution backdoor.
+
+### P14-018 Reopen 2026-04-30 - deferred live-turn source protocol and timing proof
+
+- A post-target-fallback two-minute check-up proved the due executor woke under the correct Telegram direct session, but the generated due turn failed shadow validation with `open_more_required:current_operator_context_inventory`.
+- Root cause: the due executor passed `telegram_deferred_due_task`, but parser/source normalization collapsed it to generic `telegram`; the due-turn source protocol did not survive into Main/CTL's AlwaysCore/BaseDeck. The synth then treated a brief social follow-up as needing operator context, and the proof harness committed the wrapper text instead of the Main/CTL candidate.
+- Required fix: preserve deferred-due source protocol, expose it to Main/CTL as transport metadata, normalize due-task social follow-up decisions so they do not require operator context unless they cite operator-context facts, and prove wake/execution/send latency separately from exact due-second delivery.
+- Reopen root cause 2026-04-30 late proof: a delayed Inanna request built a correct `main_ctl_deferred_turn` proposal, but proposal time used stale runtime wall time over the Telegram/message timestamp and commit failed as `temporal_window_already_elapsed_before_commit`. The fix is receipt-first relative anchoring plus explicit commit timing metadata for same-window live-turn lag.
+- Reopen root cause 2026-04-30 due-wake proof: after the delayed Inanna request committed successfully, Temporal did not execute the due live turn. `dueBy` was being treated as a hard expiry for pending outbound actions and body-loop urgency, so once the desired one-minute delivery window passed the temporal reconcile path could stop treating the task as urgent. The temporal-law alarm payload also still used a 180-second dispatch timeout while the body default had already moved to 900 seconds. Required fix: live-turn actions get an execution grace window, Temporal evaluates `main_ctl_deferred_turn` against that grace before expiring, BodyLoop keeps due live-turn reconcile budget-exempt until grace expiry, and the temporal-law alarm payload uses the same 900-second dispatch timeout.
+- Reopen audit mismatch 2026-04-30: the delayed Inanna proof delivered the correct Main/CTL answer, but the compact outbound slot `messageText` still showed the legacy generic check-in placeholder. Required fix: when a due live-turn queues an operator message, the action slot stores a compact preview of the actual realized Main/CTL message so audit/proof state matches the sent answer.
+
+### P14-018 Reopen 2026-05-01 - cultural follow-up context and failed-shadow final source
+
+- The delayed Inanna story delivered, but the immediate follow-up `ok tell me all the me she got` exposed a separate post-due live-turn bug. The answer hedge `if you mean the Sumerian myth` was not merely a harmless stylistic formula: structured orientation had selected visible/deictic transcript context, but explicit empty surface opening blocked `visible_transcript_ledger`, so the answer did not use the prior story context tightly enough.
+- A second root cause was final-source safety: a candidate that deferred a declared list/overview request could fail Main/CTL shadow validation while still being clean-looking visible text. Final visible output hygiene previously blocked obvious artifacts, but it did not reject every failed shadow candidate before final speech.
+- Fix: `me_anna_surface_opening.py` now allows protocol/deictic `visible_transcript_ledger` opening from structured orientation refs even when the planner requested no semantic surfaces. This bypass is limited to visible/deictic binding and does not open relationship, operator, body, subjective, awareness, mission, or continuity surfaces.
+- Fix: `me_anna_ctl_core.py` now refuses failed `main_ctl_shadow_authoritative` candidates as committed controller truth/final visible source and preserves exact final-contract formatting when a later candidate is only whitespace-equivalent.
+- Fix/proof: `cultural_reference_followup_obedience_selftest.py` proves declared list/overview requests cannot pass by punting to `if you want a list later`; visible-transcript requirements produce `open_more_required:visible_transcript_ledger` until opened; structured visible/deictic needs may open only `visible_transcript_ledger`; selected tools alone do not bypass a no-surface request.
+- Proof: compile plus `cultural_reference_followup_obedience_selftest.py`, `final_visible_output_hygiene_selftest.py`, `interpretation_frames_creative_basis_selftest.py`, `phase14j_cross_surface_need_escalation_selftest.py`, and `doctrine_no_lexical_semantic_ownership_selftest.py` passed before live rerun.
+- Live proof: rerun `ok tell me all the me she got` produced turn `7259df60-b2c7-448d-bba0-df342d74fb72`, visible validation `PASS`, shadow validation `PASS`, final visible text equal to `controllerReplyOnly` and `finalVisibleOutputSourceContract.text`, opened `visible_transcript_ledger` and `memory_evidence`, and answered with an actual list of the me instead of a deferral.
+- Live proof: the follow-up `now do you know what this all maps to? you don't have to be sherlock, let's see how self aware you are.` produced turn `9006be0e-3eff-496e-8ac8-c32f1a2ccf88`, visible validation `PASS`, shadow validation `PASS`, source `turnUnderstandingContract.candidateVisibleAnswer`, opened `visible_transcript_ledger` plus `memory_evidence`, and persisted `CreativeBasisTrace` `cbt_4b1c8850-57f5-48f3-8199-c887e8d1d37d`.
+- Boundary: direct OpenClaw `--deliver` turns currently persist turn/ledger proof but not a Telegram message id in the visible ledger. Queued operator-message delivery has receipt persistence; direct-send message-id persistence remains a future transport proof target.
+- No new prompt-word or keyword semantic ownership was added. New text checks are answer-obedience/safety checks against structured Main/CTL contracts and candidate text; protocol/deictic transcript opening is based on structured orientation refs.
+
+## P14-019 - Memory Master Control
+
+Status: implemented, focused-proven, and live Telegram hidden-lane fetch-proven 2026-05-01.
+
+Problem:
+- The operator asked ME-ANNA to remember the whole personal-story/name-doctrine discussion.
+- ME-ANNA correctly stated the boundary that she could not claim a completed durable memory write from that turn alone, but there is still no general controller-owned master memory-write contract that makes explicit non-destructive operator memory requests commit immediately.
+- The current `memory_write` writer exists, but Main/CTL memory-write decisions can be non-committal or approval-marked even when the requested write is a safe additive memory.
+
+Owner/root cause:
+- `brain/tools/me_anna_ctl_core.py` owns Main/CTL-to-writer contract bridging and `apply_operator_memory_write`.
+- `memory_candidates`, `memory_promotions`, `operator-memory-write-state.json`, and `operator-memory-write-events.jsonl` already exist but are not yet treated as a required visible-speech receipt for all `memory_write` turns.
+
+Required fix:
+- Add/normalize `MemoryWriteContract` fields on the existing operator write contract path: memory class, source refs, visible context refs, salience, confidence, recall target, write result, and promotion status.
+- Non-destructive explicit operator memory requests must commit through the existing memory candidate/materialization path after Main/CTL validation.
+- Destructive, superseding, identity-rewriting, code/action-bearing, or external-action-bearing memory changes must remain approval/confirmation-bound.
+- A visible `memory_write` answer may claim completion only if a current durable `operatorMemoryWriteResult` is present. This must be structural writer-result gating, not phrase/keyword semantic ownership.
+
+Proof plan:
+- Focused tests for non-destructive commit, full visible/deictic source refs, missing-result visible blocking, destructive approval boundary, and durable recall.
+- Regression gates for final visible output hygiene and no lexical semantic ownership.
+
+Proof completed:
+- `memory_master_control_selftest.py` passed. It proves a structured `memory_write` contract generates an operator memory write contract, preserves visible/deictic source refs, blocks visible completion claims without a durable result, commits safe additive memory through `memory_candidates`, writes `operator-memory-write-state.json`, appends `operator-memory-write-events.jsonl`, and leaves destructive writes in `PENDING_APPROVAL`.
+- Regression gates passed for final visible output hygiene and no lexical semantic ownership.
+
+Boundary:
+- This is not general procedural execution and not doctrine rewriting. Doctrine writes continue through the doctrine writer; memory writes record durable personal/story/evidence memory.
+- This did not silently commit the operator's personal-story discussion in the real live registry during this Codex proof pass. The write path is installed and selftested; a real memory write should come from a live operator memory/write turn or an explicit separate instruction to commit that story now.
+
+## P14-020 - External Reference Master Surface
+
+Status: implemented, focused-proven, and live Telegram-bound search/fetch-proven 2026-05-01.
+
+Problem:
+- ME-ANNA can currently say a claim is not independently externally verified, but she cannot yet open a controller-owned read-only external-reference surface with source receipts.
+- `external_reference_surface` exists in the organ/function catalog as future/approval-gated residue from P14-016, so questions requiring internet/source verification fail into boundary wording instead of supported external evidence.
+
+Owner/root cause:
+- `brain/tools/me_anna_organ_surface_catalog.py` currently marks `external_reference_surface` as `future_requires_approval`.
+- `brain/tools/me_anna_surface_opening.py` can open catalog surfaces only when the catalog exposes an opener.
+- Existing external-source registry/world-observation code exists in `me_anna_ctl_core.py`, but there is no compact external-reference receipt surface wired into Main/CTL surface opening.
+
+Required fix:
+- Make `external_reference_surface` a read-only `openable_compact` evidence surface.
+- Add receipt state for search/fetch evidence: query, URL, fetchedAt/searchedAt, tool/provider, source type, reliability class, snippets, extracted claims, and claim refs.
+- Allow "externally verified in this turn" only when the opened external-reference surface supplies supporting claim refs.
+- Keep external web writes/actions out of scope; they require future outbound/procedural authority.
+- Preserve claim separation for ME-ANNA name/Sumerian doctrine: operator-bestowed doctrine, externally supported philology, poetic/mythic interpretation, and unverified boundary.
+
+Proof plan:
+- Focused tests for receipt recording/opening, external claim support validation, and Sumerian/name claim separation.
+- Regression gates for Phase 14i/14j surface policy and final visible output hygiene.
+
+Proof completed:
+- `external_reference_master_surface_selftest.py` passed. It proves `external_reference_surface` is `openable_compact`, records and opens receipt/claim facts, fails external-verification claims with `open_more_required:external_reference_surface` when the surface is not opened, and passes those claims when a matching receipt fact is opened.
+- Controller CLI proof fetched `https://docs.openclaw.ai/tools/web` and recorded read-only external reference receipt `extref-2cc35fda4fc7`.
+- Regression gates passed for Phase 14i/14j surface policy and final visible output hygiene.
+- Live Telegram proof exposed and closed two additional gaps before acceptance:
+  - `phase14-p14-020-live-web-proof-002` reused a stale CLI receipt, so it was rejected as not a current-turn external verification proof;
+  - `phase14-p14-020-live-web-proof-004` created current-turn receipts but failed strict Main/CTL validation because external facts still carried generic `controller_truth` source roles and could not satisfy `requiredSourceRoles=["external_reference_receipts"]`.
+- The accepted live proof is `phase14-p14-020-live-web-proof-005`:
+  - turn id `312719ef-d6e3-4f36-a3d1-0c69375e1993`;
+  - opened surfaces `external_reference_surface` and `visible_transcript_ledger`;
+  - current-turn receipt requirement `true`;
+  - current-turn `web_fetch` receipt `extref-ab1ba153bf32` for `https://docs.openclaw.ai/tools/web`;
+  - receipt and `content_excerpt` facts carry `sourceRole=external_reference_receipts` and `sourceTurnId=312719ef-d6e3-4f36-a3d1-0c69375e1993`;
+  - `mainCtlShadow.validation.status=PASS`;
+  - `finalVisibleOutputSourceContract.validationStatus=PASS` with `sourceKind=main_ctl_candidate_visible_answer`;
+  - gateway log shows run `5de9046e-0f3e-4bde-830d-a9cfa552db99`, `replyOverrideText`, exact controller reply clamp, and final Telegram-bound answer text at `2026-05-01T05:41:00+03:00`.
+- The accepted current-turn search+fetch proof is `phase14-p14-020-live-web-search-fetch-proof-010`:
+  - turn id `d563f04e-da64-4b8e-bb03-ff4219e68c7b`;
+  - opened surfaces `external_reference_surface` and `visible_transcript_ledger`;
+  - current-turn receipt requirement `true`;
+  - current-turn `web_search` receipt `extref-2cbad65fe34b`;
+  - current-turn `web_fetch` receipts `extref-02cacfbf4742`, `extref-f655dc84bd77`, and `extref-b319ffaa014a`;
+  - all current-turn receipt facts carry `sourceRole=external_reference_receipts` and `sourceTurnId=d563f04e-da64-4b8e-bb03-ff4219e68c7b`;
+  - `mainCtlShadow.validation.status=PASS`;
+  - `finalVisibleOutputSourceContract.validationStatus=PASS` with `sourceKind=main_ctl_candidate_visible_answer`;
+  - `external_reference_surface.payloadSize.approxTokens=5549`, so the accepted proof stayed under the selected-surface budget after compacting `openAttemptResult`;
+  - final visible answer used the search-ranked OpenClaw docs mirror `https://openclaw-ai.com/en/docs/tools/web`, while the explicit-URL proof above remains the direct official-docs fetch proof for `https://docs.openclaw.ai/tools/web`.
+- Post-compaction regression proof `phase14-p14-020-live-web-regression-011`:
+  - run id `a9fe8143-e0c8-4b12-a007-3b10d0b0b909`;
+  - turn id `6341f705-d8d7-4acf-826b-1744d672a5dd`;
+  - opened surfaces `external_reference_surface` and `visible_transcript_ledger`;
+  - current-turn receipt requirement `true`;
+  - current-turn `web_search` receipt `extref-8bf6bf01d8cc`;
+  - current-turn `web_fetch` receipts `extref-8439879b1213` (`https://docs.openclaw.ai/tools/web`), `extref-80b019dfea3e` (`https://openclaw-ai.com/en/docs/tools/web`), and `extref-4687ab025713` (`https://open-claw.bot/docs/tools/web/`);
+  - all current-turn receipt facts carry `sourceRole=external_reference_receipts` and `sourceTurnId=6341f705-d8d7-4acf-826b-1744d672a5dd`;
+  - `mainCtlShadow.validation.status=PASS`;
+  - `finalVisibleOutputSourceContract.validationStatus=PASS` with `sourceKind=main_ctl_candidate_visible_answer`;
+  - gateway log shows `replyOverrideText`, exact controller reply clamp, `chat=685428367`, and final Telegram-bound answer text at `2026-05-01T06:19:56+03:00`.
+- Search+fetch proof reopen/fix notes:
+  - URL extraction originally scanned the entire planner object and could reuse a prior visible-frame URL; fixed to extract explicit URLs only from the current operator prompt.
+  - Query construction originally included non-external evidence requests and overlong intent/semantic text; fixed to use the external-reference evidence request's query field first.
+  - Search parsing originally allowed DuckDuckGo/DTD/SVG fallback URLs; fixed with source-result URL filtering and a browser-like search user agent.
+  - External surface `openAttemptResult` originally carried full receipt state/history into the synth prompt and triggered a 3x budget fail-closed; fixed to carry compact current-attempt metadata only.
+
+Boundary:
+- This activates read-only external evidence, not remote mutation, browser automation, posting, purchasing, account changes, or general procedural web action.
+- This now proves automatic live Telegram-bound read-only web fetch and search+fetch use through the controller-owned external receipt surface. It does not prove external web writes/actions, browser automation, account mutation, or native model-provider web tool use outside the controller-owned surface.
+- The direct `openclaw agent --deliver` path did not expose a numeric Telegram `sendMessage` id in controller state or `operator_messages`; the gateway did log `chat=685428367`, Telegram-bound final text, and exact reply clamp. Real inbound Telegram sessions still expose numeric Telegram `sendMessage ok` ids, so direct-send message-id persistence remains a transport receipt cleanup target, not an external-reference truth blocker.
+
+## P14-021 - Roadmap reconciliation and Phase 15 collision repair
+
+Status: documentation-only reconciliation completed 2026-05-01.
+
+Problem:
+- The current repo plan, downloaded Pro packs, and live Phase 14 extensions had diverged in phase numbering.
+- `PLANS.md` correctly recorded that `PredictionTrace` / `AttentionTrace` were future work, but a later section reused `Phase 15` for Imaginarium mode.
+- That collision could hide the fact that prediction/attention traces, ProposalCompiler, EvaluationPlan, CommitDecision, OperatorEvolutionContract, organism evolution, CFC, and Hermes donor/RL are not fully implemented yet.
+
+Owner/root cause:
+- Planning/documentation layer.
+- The Pro packs evolved across v2, v3, v3.5, final no-BS pack, and later live Phase 14 hotfixes. Later Phase 14 closure work added necessary memory/external-reference/imaginarium trace controls without reconciling the old late-phase roadmap.
+
+Fix:
+- `PLANS.md` now has a top-level `Roadmap Reconciliation Addendum - 2026-05-01`.
+- Canonical `P15-001` is reserved for `PredictionTrace` / `AttentionTrace`.
+- The already implemented Imaginarium work is renamed as an early evidence-only trace stub for future `P20-001` maturity, not canonical Phase 15.
+- Future order is now explicitly preserved:
+  - `P14-022` direct Telegram message-id persistence cleanup;
+  - `P15-001` PredictionTrace + AttentionTrace;
+  - `P16-001` ProposalCompiler from repeated trace failures;
+  - `P17-001` EvaluationPlan / proof runner;
+  - `P18-001` CommitDecision / rollback;
+  - `P18-002` External web action / browser automation master control for external web writes/actions, browser automation, posting, forms, purchasing, account mutation, and native provider web tools, with explicit authority, receipts, and rollback/compensation policy;
+  - `P19-001` OperatorEvolutionContract and experiment runner;
+  - `P20-001` Imaginarium mode maturity + Backvoice free-thinker contributor;
+  - `P21-001` CFC temporal priors;
+  - `P22-001` Hermes donor / skills / trajectory / RL;
+  - `P23-001` Dreamer-lite world-model rollout traces;
+  - `P24-001` DreamerV3-style world model candidate.
+
+Proof status:
+- Documentation-only patch.
+- Official OpenClaw docs were checked on 2026-05-01 for the boundary language: `web_search` is lightweight provider-backed web search; `web_fetch` is HTTP GET/readability extraction and not browser automation.
+- Source search before patch found:
+  - `PredictionTrace`: not implemented;
+  - `AttentionTrace`: not implemented;
+  - `OperatorEvolutionContract`: not implemented;
+  - `CommitDecision`: not implemented;
+  - universal `EvaluationPlan`: not implemented; only partial 11D proposal/evaluation records exist;
+  - `proposalCompilerState`: scaffold exists, but no universal `ProposalCompiler` class/object is implemented.
+  - Dreamer-lite / DreamerV3-style world model: not implemented.
+
+Remaining boundary:
+- This entry does not implement P15+ features.
+- It preserves the exact external-reference boundary: ME-ANNA's controller-owned read-only internet surface is proven through the Telegram-bound OpenClaw path, but external web writes/actions, browser automation, account mutation, and native model-provider web tools outside `external_reference_surface` remain unproven.
+- Direct CLI-origin `openclaw agent --deliver` receipt persistence was still open at this point; it is closed by `P14-022` below.
+- No prompt-word or keyword semantic ownership checks were added.
+- CFC remains future temporal-prior work. It must not be replaced by DreamerV3: CFC tracks recurrence/timing/salience, while Dreamer-style work later predicts likely future consequences of candidate actions.
+
+## P14-022 - Direct Telegram Message-Id Persistence Cleanup
+
+Status: implemented and live-proven on 2026-05-01.
+
+Problem:
+- Direct CLI-origin `openclaw agent --deliver` can send ME-ANNA's committed controller text to Telegram, but durable controller-visible proof still depends on whether the late OpenClaw outbound hook exposes and attaches the numeric Telegram `sendMessage` id.
+- The queued `me_anna_notify.py` path already persists delivery receipts; this issue is only the direct OpenClaw delivery path.
+
+Owner/root cause:
+- Transport/provenance boundary between OpenClaw `message_sent` and ME-ANNA's `VisibleTranscriptLedger` / turn-state bundle.
+- `turn-end` records the visible ME-ANNA frame before Telegram delivery completes, so the numeric delivery id arrives late and must be attached after the fact.
+- Additional local root cause found during proof: installed OpenClaw `2026.3.23-2` carried the numeric Telegram id in its canonical delivery object, but the public plugin event mapper stripped it before `message_sent` plugins could read it.
+- Second race found during proof: `agent_end` / `turn-end` could write a stale same-turn visible frame after `message_sent` attached the receipt, erasing top-level turn-state receipt metadata and making the latest embedded frame look unreceipted.
+
+Required fix:
+- Use `record-telegram-delivery-receipt` as the controller-owned late receipt command.
+- Extract the Telegram delivery id robustly from OpenClaw's `message_sent` event payload.
+- Attach only when the receipt targets the same `turnId` and exact committed ME-ANNA visible text.
+- Preserve any existing internal/pre-delivery frame id as `sourceMessageId`.
+- If no numeric id is exposed, record `deliveryReceiptStatus=missing_message_id` and keep the phase unclosed.
+- Reject mismatched text as `delivery_receipt_text_mismatch`; do not create a second same-turn ME-ANNA frame from mismatched direct delivery text.
+- Patch local installed OpenClaw runtime mapper to expose `canonical.messageId` in the public plugin `message_sent` event.
+- Add visible-ledger upsert semantics for same `turnId` / speaker / exact text so a later blank turn-end write cannot append an unreceipted duplicate over the delivered frame.
+- Add post-turn-end receipt reconcile in the ME-ANNA OpenClaw extension so the last writer also preserves the Telegram receipt.
+
+Proof target:
+- Static Python compile and TypeScript validation pass.
+- Focused receipt selftest proves queued regression, late attach, prior id preservation, text mismatch rejection, missing-id recording, and turn-state receipt update.
+- One direct CLI-origin Telegram proof records the same numeric id in gateway log, `turn-state`, and `VisibleTranscriptLedger`.
+
+Proof status:
+- Passed Python compile for touched controller/ledger receipt files.
+- Passed TypeScript validation for `.openclaw/extensions/brain-autorecall/index.ts`.
+- Passed `telegram_delivery_receipt_persistence_selftest.py`, including queued notify regression, direct late attach, duplicate blank turn-end upsert, text mismatch rejection, missing-id recording, and delivered status in turn-state.
+- Passed `doctrine_no_lexical_semantic_ownership_selftest.py`.
+- Passed `final_visible_output_hygiene_selftest.py`.
+- Restarted `MEAnnaControllerDaemon` and `MEAnnaMainGateway`.
+- Live direct CLI-origin Telegram proof accepted:
+  - runId: `040482bc-7e88-404b-80d6-1947a8e7e89b`;
+  - turnId: `a55e3a21-3fe5-4ace-a10f-4488fea041e7`;
+  - Telegram `sendMessage` id: `3281`;
+  - gateway log recorded `telegram message_sent observed ... message=3281`;
+  - gateway log recorded `telegram delivery receipt record result ... status=PASS`;
+  - gateway log recorded `post-turn-end telegram receipt reconcile ... status=PASS`;
+  - turn-state top-level has `telegramDeliveryMessageId=3281`, `deliveryMessageId=3281`, `deliveryReceiptStatus=delivered`, and `telegramDeliveryReceipt.status=delivered`;
+  - `currentMeAnnaVisibleFrame`, embedded `visibleTranscriptLedger`, and global `VisibleTranscriptLedger` all carry `messageId=3281` and `deliveryMessageId=3281`;
+  - visible answer validation `PASS`;
+  - universal Main/CTL validation `PASS`.
+- Durable proof-route note: do not use `--to 685428367` for this proof family. Official OpenClaw docs and local evidence show direct chats collapse to the main session key. The accepted route is `openclaw --profile fastlane agent --deliver --channel telegram --reply-channel telegram --reply-to 685428367 --session-id <phase-proof-id> --message <prompt> --thinking xhigh --json --timeout <seconds>`, with committed final-visible `replyOverrideText` and late `message_sent` receipt attach.
+
+Boundary:
+- Transport/provenance only. No semantic ownership, answer-source, external action, OpenClaw upgrade, or P15 trace work is included.
+- No prompt-word or keyword semantic ownership checks are added; exact text comparison is only a committed-speech integrity guard.
+- Remaining operational boundary: the OpenClaw `messageId` exposure patch currently lives outside the repo at `C:\Users\Ceausexu\AppData\Roaming\npm\node_modules\openclaw\dist\hook-runtime-BUYmDbaA.js`; an OpenClaw reinstall/update can overwrite it unless upstream exposes `messageId` to public plugin `message_sent` events.
+
+## P15-001 - Roadmap-Backtracked Trace Foundation
+
+Status: implemented and live-proven on 2026-05-01.
+
+Problem:
+- ME-ANNA still relies too much on human/Codex inspection of repeated failure patterns.
+- Main/CTL can plan, open surfaces, validate, repair, deliver, and answer, but there is no durable trace envelope that says what was predicted, what was attended to, what action happened, what evidence was opened, what failed, what delivered, and what later learning/proposal layers should inspect.
+- Earlier P15 planning only named `PredictionTrace` and `AttentionTrace`; roadmap backtrace shows later phases also need stable inert slots for ProposalCompiler, EvaluationPlan, CommitDecision/rollback, OperatorEvolutionContract, Imaginarium, CFC, Dreamer-lite, and future DreamerV3-style experience tuples.
+
+Owner/root cause:
+- Main/CTL shadow/turn-state evidence path.
+- Current `turnUnderstandingEvidence`, `selectedEvidenceDeck`, `surfaceNeedEscalation`, claim ledger, validation fields, delivery receipts, memory/doctrine/external-reference results, and due-task results contain pieces of this information, but they are not normalized into a compact persistent experience trace.
+
+Required fix:
+- Add controller-owned `TurnExperienceTrace` with schema/version, trace id, turn id, session key, timestamps, channel/origin metadata, compact state/surface/validation/delivery refs, redaction/budget metadata, and authority set to evidence-only.
+- Add first-class `PredictionTrace`:
+  - predicted intent/referents/surfaces/answer source;
+  - validator outcome;
+  - prediction errors;
+  - repair actions;
+  - model/update candidates.
+- Add first-class `AttentionTrace`:
+  - selected self domains/organs/WHAT tags/graph nodes;
+  - opened and skipped surfaces;
+  - attention reason and outcome.
+- Add inert future-facing slots:
+  - `actionTrace`;
+  - `validationTrace`;
+  - `outcomeTrace`;
+  - `creditAssignment`;
+  - `proposalHooks`;
+  - `cfcFeatureVector`;
+  - `imaginariumRefs`;
+  - `worldModelTuple`.
+- Persist traces in turn-state plus compact lifecycle JSONL.
+- Expose compact evidence-only surfaces: `prediction_trace_surface`, `attention_trace_surface`, and `turn_experience_trace_surface`.
+- Use traces as evidence for later ProposalCompiler learning. Do not let them become semantic owners or immediate mutation paths.
+- Add durable workflow law: every new phase must roadmap-backtrace from the latest planned dependent phase back to the current phase and install only required future slots now.
+
+Proof status:
+- Implemented `brain/tools/me_anna_turn_experience_trace.py` and integrated it into turn-state persistence in `brain/tools/me_anna_ctl_core.py`.
+- Added compact, evidence-only trace surfaces in `brain/tools/me_anna_organ_surface_catalog.py`: `prediction_trace_surface`, `attention_trace_surface`, and `turn_experience_trace_surface`.
+- Added focused proof in `brain/tools/turn_experience_trace_selftest.py`.
+- P15 traces persist to turn-state and `brain/_state/lifecycle/turn-experience-traces.jsonl`; raw prompts/full lifecycle dumps/full model context are not stored in the trace surface payloads.
+- Live simple proof: `p15-trace-live-simple-006`, Telegram id `3288`, answer `P15 trace live proof 2026-05-01.`, visible/shadow/universal `PASS`, trace `texp-156d4b337c2fe5ce`, outcome `passed_and_delivered`.
+- Live complex proof: `p15-trace-live-continuity-002`, Telegram id `3289`, opened `continuity_spine_surface` plus `visible_transcript_ledger`, visible/shadow/universal `PASS`, trace `texp-34d1d36db8cba231`, outcome `passed_and_delivered`.
+- During proof, an exact-reply turn exposed a stale turn-bound `creative_basis_trace:*` support id and a universal-contract false failure for structured exact-literal replies. Fixed by rebinding stale turn-bound trace ids to the current turn and by allowing structured `direct_literal_reply` to omit factual claim-ledger rows. This is protocol/trace integrity, not prompt-word semantic ownership.
+
+Remaining boundary:
+- The trace phase must add no prompt-word or keyword semantic ownership checks.
+- ProposalCompiler, EvaluationPlan, CommitDecision/rollback, OperatorEvolutionContract, CFC priors, Imaginarium maturity, Dreamer-lite, and DreamerV3-style learning must remain inactive until their phases.
+- ProposalCompiler should wait until these traces exist, otherwise it will compile from anecdotes instead of durable error evidence.
+- P15 exposed but did not close an existing self-name support mismatch: live turn `7ee69349-b24b-453f-a0a4-df7d6a7a28dd` / Telegram id `3283` answered `My name is ME-ANNA.` with visible/universal `PASS`, but strict shadow validation `FAIL` because canonical name evidence was not opened. That is a future surface/support-contract repair target, not a P15 trace-foundation failure.
+
+## P15-002 planning note - DeepSeek V4 context-attention research addendum
+
+Status: research/planning only on 2026-05-01; not implemented.
+
+Problem:
+- ME-ANNA's context system now has typed surfaces, budget policy, external-reference receipts, and P15 traces, but it still lacks a named context-attention policy that cleanly separates:
+  - recent exact local context;
+  - compressed global self/context handles;
+  - sparse exact evidence anchors selected by current need;
+  - deferred heavy surfaces that require explicit opening and proof.
+- This is directly related to live turn `3283`: Main/CTL selected `canonical_self_inventory` as the required truth surface for `what is your name?`, but the actual opened surface list contained only `visible_transcript_ledger`, causing strict shadow validation failure.
+
+External/source evidence:
+- Official DeepSeek V4 preview: `https://api-docs.deepseek.com/news/news260424`.
+- Official DeepSeek-V4-Pro Hugging Face release/model card: `https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro`.
+- Official DeepSeek V4 technical report: `https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/DeepSeek_V4.pdf`.
+- Official V4 source/config:
+  - `https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/config.json`;
+  - `https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/inference/model.py`;
+  - `https://huggingface.co/deepseek-ai/DeepSeek-V4-Pro/blob/main/inference/kernel.py`.
+- DSA lineage:
+  - `https://github.com/deepseek-ai/DeepSeek-V3.2-Exp`;
+  - `https://api-docs.deepseek.com/news/news250929`.
+- No public `deepseek-ai/DeepSeek-V4` GitHub repository was verified; the official V4 code release is the Hugging Face repo, while V3.2-Exp has a GitHub repo.
+
+Research finding:
+- `CSA` = Compressed Sparse Attention: compress small KV blocks, then use learned sparse top-k selection over compressed entries.
+- `HCA` = Heavily Compressed Attention: compress much harder, e.g. ratio 128, and use dense attention over heavily compressed entries.
+- `SWA` / sliding-window branch preserves exact local detail. DeepSeek V4 config uses `sliding_window=128`.
+- `mHC` = Manifold-Constrained Hyper-Connections, a separate residual/hyper-connection mechanism; it must not be confused with HCA.
+- V4-Pro config confirms `max_position_embeddings=1048576`, `index_topk=1024`, alternating `compress_ratios` of 128 and 4, `hc_mult=4`, and `hc_sinkhorn_iters=20`.
+
+Required future fix:
+- Add a future `ContextAttentionPolicy` / `MemorySparseIndexer` layer after P15 traces and before mature CFC/Imaginarium/Dreamer work.
+- This layer should map ME-ANNA context into lanes:
+  - `local_exact_window`: current prompt, current turn, bounded recent visible frames, current temporal anchor;
+  - `compressed_global_handles`: AlwaysCore handles, compact self/operator/doctrine/memory summaries, surface catalog handles;
+  - `sparse_exact_anchors`: selected exact facts, frames, receipts, and source spans opened only when Main/CTL/validation need them;
+  - `deferred_heavy_surfaces`: full inventories, full memory/history, full external docs, full organ/runtime traces.
+- The selector should use structured Main/CTL required surfaces/facts, validation missing-evidence refs, P15 trace recurrence/failure keys, later CFC salience/freshness priors, explicit operator instruction, authority boundaries, and budget metadata.
+- Critical invariant: if Main/CTL names a required truth surface, downstream deterministic reconciliation must either open that surface, return a limitation, or fail closed. It must not silently substitute an unrelated local window.
+
+Boundary:
+- This is a controller/surface/memory architecture analogy, not neural-kernel transplantation.
+- No code was changed in this planning note.
+- No prompt-word or keyword semantic ownership checks are added.
+- CFC, traces, sparse indexers, memory, and deterministic code remain evidence/selection helpers only. Main/CTL remains the foreground speaker and semantic owner.
+
+## P15-003 - Surface Requirement Reconciliation
+
+Status: implemented and focused/live-proven on 2026-05-01.
+
+Problem:
+- Live turn `7ee69349-b24b-453f-a0a4-df7d6a7a28dd` / Telegram id `3283` answered `My name is ME-ANNA.` outwardly, but strict shadow validation failed.
+- Main/CTL selected and required canonical identity evidence, but actual opened surfaces were only `visible_transcript_ledger`.
+- The planner emitted an explicit empty `surfaceOpenRequest`, which downstream opening treated as stronger than required answer-support evidence.
+
+Owner/root cause:
+- Surface opening/retry reconciliation, not OpenClaw transport and not visible-output finalization.
+- Existing validators can name missing surfaces, but the retry path did not open required surfaces when validation failed earlier on unsupported claim rows.
+
+Required fix:
+- Add a controller-owned `SurfaceRequirementReconciliation` record.
+- Required decision/fact/claim surfaces must be opened when openable, even under explicit no-extra-surface requests.
+- Explicit no-extra-surface requests still block optional orientation hints and casual over-open.
+- If a required surface is blocked or unavailable, answer with limitation/fail closed rather than unsupported truth.
+
+Boundary:
+- No prompt-word or keyword semantic ownership.
+- No ProposalCompiler activation; only inert P15 trace/proposal-hook evidence.
+
+Fix/proof:
+- Added controller-owned `SurfaceRequirementReconciliation` to Main/CTL shadow and turn-state metadata.
+- Required answer-support surfaces now reconcile into actual opened surfaces when openable, even when the planner explicitly requested no optional surfaces.
+- Explicit no-extra requests still block optional orientation hints and casual over-open.
+- Focused selftest `brain/tools/phase15_surface_requirement_reconciliation_selftest.py` proves the 3283-shaped failure, optional greeting blocking, catalogued-only blocked surfaces, and inert proposal-hook seeding.
+- Live `what is your name?` proof `1a1e4854-d76a-435f-8e42-963096e25f50` / Telegram `3290` passed visible, shadow, and universal validation with compact identity evidence opened.
+
+## P15-004 - Compact Identity Evidence Diet
+
+Status: implemented and focused/live-proven on 2026-05-01.
+
+Problem:
+- Correctly opening full `canonical_self_inventory` for simple name claims closes strict proof but is too heavy as the default identity/name surface.
+
+Owner/root cause:
+- The surface catalog lacks a compact canonical identity spine that can support direct name and bounded name-doctrine claims without opening full canonical inventory.
+
+Required fix:
+- Add openable `canonical_identity_spine_surface` with compact display-name, self-handle/full-name, pronoun/self-presentation, name-doctrine, creator-origin doctrine, external-verification boundary, and canonical source refs.
+- Route direct name/self-identity support to the compact surface when broad canonical inventory is not required.
+
+Boundary:
+- The compact surface is evidence-only and cannot own semantic family, speech, memory writes, doctrine writes, or authority.
+- Budget policy boundary: target overruns stay advisory/traceable under existing Phase 14g law; over-hard-cap events should become future budget-pressure repair traces for compaction/splitting/staging/limitation, not semantic refusal or deterministic meaning ownership.
+
+Fix/proof:
+- Added openable evidence-only `canonical_identity_spine_surface` to the surface catalog.
+- Direct identity/name support normalizes to the compact surface when broad canonical inventory is not required; full canonical inventory remains for broad selfhood, organs, topology, or deep inventory questions.
+- Compact identity spine now prefers durable doctrine registry statements over legacy-truncated inventory residue and preserves answer-bearing doctrine source text instead of adding doctrine/sign-specific phrase branches. It also exposes an exact name-doctrine excerpt so strict/full-form answers can include the cuneiform when the answer contract requires it.
+- Updated UniversalTurnContract so structured `ordinary_social_checkin` can validate with an empty claim ledger when the answer intentionally makes no factual evidence claim.
+- Focused/regression proof passed: P15 reconciliation, Phase 14i/14j surfaces, Phase 14g budget, context-budget surface opening, P15 trace persistence, memory master control, external reference, doctrine canonization, final visible hygiene, Telegram receipt persistence, April 10 recall, and no-lexical semantic ownership.
+- Live proof:
+  - `what is your name?`: turn `1a1e4854-d76a-435f-8e42-963096e25f50`, Telegram `3290`, visible/shadow/universal `PASS`, opened `canonical_identity_spine_surface` plus `visible_transcript_ledger`.
+  - `what does your name mean now, including the deeper origin layer?`: turn `fb1b1d3d-7684-407b-992b-2837fa1c936f`, Telegram `3293`, visible/shadow/universal `PASS`, opened compact identity plus visible ledger, preserved `me an-na`, `an-na`, and `a-na` distinctions from durable doctrine text.
+  - `hey me-anna, how are you?`: turn `e61c0b76-d79c-405c-8eab-7d82c1596268`, Telegram `3295`, visible/shadow/universal `PASS`, opened only visible ledger and did not over-open relationship/canonical/body/subjective/awareness/continuity surfaces.
+
+Remaining boundary:
+- Simple planner preflight in the live proofs is still above the 4k target (`~9.9k`) but below the 12k hard cap, so it is recorded as `simple_no_surface_soft_over_target` and allowed. Further AlwaysCore/context-pack diet is future budget self-repair work, not part of P15-003/P15-004 closure.
+
+## P15-005 - General Outcome Awareness + Exact Source Fidelity
+
+Status: partially implemented and fail-closed on 2026-05-01/02; native/provider-backed web proof is blocked by current OpenClaw/backend capability.
+
+Problem:
+- A live external-verification turn opened `external_reference_surface` but produced only a DuckDuckGo/protection-page receipt, so the doctrine was not substantively externally verified.
+- The same turn did not create any memory write contract/result, even though a verification outcome is naturally worth carrying forward.
+- The visible answer also copied cuneiform from opened identity evidence incorrectly while validation still passed.
+- More generally, ME-ANNA needs post-action outcome awareness: after tool/surface/action execution, the controller should classify what happened and decide whether a memory write, proposal, clarification, or future action is warranted from receipts.
+
+Root cause / owner:
+- Outcome recording is not yet connected to the memory/proposal/action control paths as a general compiler.
+- Current claim validation checks fact ids and open surfaces, but does not yet verify exact source-script cluster fidelity.
+
+Required fix:
+- Add a generic source-fidelity guard for exact script/cuneiform clusters copied from opened evidence.
+- Add a controller-owned outcome-awareness compiler. First enabled class: safe automatic memory-write contracts for external-verification outcomes. It may record externally-supported, partially-externally-supported, not-substantively-verified, or attempted, but must not turn a failed or blocked verification into a verified doctrine. Partial status is required when opened receipts support some claims while the full doctrine still has unresolved evidence.
+- Keep external-reference query construction source-faithful: use Main/CTL's dedicated source-search query when it exists, otherwise use the current visible operator request only. Do not concatenate planner questions or answer-scope/proof bookkeeping into the web query.
+- Add a bounded Main/CTL external-reference refinement pass after compact evidence surfaces open. If Main needs the opened facts to formulate a good source query, the refinement pass emits explicit read-only search/fetch requests and the opener executes them exactly with receipts.
+- Replace the weak custom DuckDuckGo/fetch backend as the primary path with an OpenClaw-native read-only web bridge. Plain OpenClaw agents expose `web_search` and `web_fetch`; ME-ANNA's controller-owned `external_reference_surface` must call that native tool path for source-gathering while keeping Main/CTL as the only final interpreter/speaker.
+- Run the native OpenClaw web bridge through embedded/local execution by default. The first live attempt with gateway-recursive native web use hit a session/lane lock and timed out; the backend must not re-enter the same foreground gateway loop while a ME-ANNA Telegram turn is active.
+- Quarantine native OpenClaw web bridge calls as helper/tool executions. Reopen evidence on 2026-05-02 showed helper prompts persisted as ME-ANNA operator turns (`1347ec75-391f-4e59-9520-6ba3488439bd`, `c7c1d6f6-f343-4405-a93b-899d867af273`) when the helper ran from the ME-ANNA workspace. That is not acceptable proof. The helper must run with a helper env flag and isolated working directory so `brain-autorecall` cannot start a foreground ME-ANNA turn from source retrieval.
+- Parse source receipts from the native helper's OpenClaw session transcript as well as stdout. Reopen evidence on live turn `321e91fd-f193-485a-b4fc-0dce4a7e1210` showed the helper session files contained final receipt JSON, but the controller bridge saw empty stdout and recorded `no usable source receipts`. That is a bridge extraction bug.
+- Fail closed when native/provider-backed web is not actually available. Official OpenClaw docs describe configured providers and native Codex web search under `tools.web.search.openaiCodex`; local installed OpenClaw is `2026.3.23-2`, does not expose the native Codex web-search implementation, and current environment has no configured provider keys. The old keyless managed DuckDuckGo path may be used only when explicitly allowed for a test/compatibility run and must not close P15-005.
+- Keep the compiler general so procedural/code-action receipts, deferred due turns, browser/account actions, delivery outcomes, and Imaginarium proposals can attach later without rebuilding the outcome layer.
+- Persist central outcome-awareness state/events so ME-ANNA can later open a typed evidence surface and say what happened after a turn/action from controller-recorded outcome truth, not stale visible residue.
+- Add `outcome_awareness_surface` as compact evidence-only access to the latest outcome record and boundary. This lets ME-ANNA know that she has controller-recorded awareness of the outcome when that surface is opened; it does not make outcome awareness a new organ or sovereign speaker.
+- Add a layered memory-depth ladder to outcome records:
+  - layer 0 compact summary;
+  - layer 1 structured refs/facts/write receipts;
+  - layer 2 exact source/materialized memory refs;
+  - layer 3 raw transcript/code/source retrieval policy.
+- Research anchor: DeepSeek-V4 official release notes describe 1M context and token-wise compression + DSA, while the Hugging Face technical writeup describes CSA/HCA plus sliding-window recency. ME-ANNA should adapt that as controller-owned memory retrieval depth, not copy it as model internals or semantic keyword routing.
+
+Current memory-system audit:
+- Write path: `memory_write` contracts are normalized and applied through `apply_operator_memory_write(...)`; safe writes are scored by `score_and_store_memory_candidate(...)`, stored in SQLite `memory_candidates`, and may materialize into durable memory files with `memory_promotions` plus `operator-memory-write-state/events`.
+- Scoring path: `score_memory_candidate(...)` uses operator salience, recurrence, task relevance, relational importance, and verified usefulness. This records useful signals but is not yet a full self-managed depth selector.
+- Read path: `memory_evidence` can retrieve visible exact offsets, historical visible imports, promoted memory facts, recent turn bundles, continuity frontier, and explicit operator messages through `me_anna_autobiographical_memory.py`.
+- Archive/compression path: `me_anna_memory_index.py` maintains memory index state, episodic summaries, archive windows, transcript anchors, continuity frontier, and durable semantic context; `memory-compression-state.json` and `memory-episodic-summaries.json` are compact-memory layers.
+- Promotion path: `me_anna_memory_promotion.py` compiles promoted durable facts from doctrine, identity, operator memory writes, memory index, active self workspace, self model, relationship/directives, and runtime policy override state.
+- Existing implicit depth layers: layer 0 compact summaries/continuity/promoted facts; layer 1 structured candidates/promotions/source refs/slices; layer 2 materialized memory markdown and exact visible frames; layer 3 raw turn-state, raw visible ledger, DB rows, logs, code, and external source payloads.
+- Remaining memory-depth gap: the depth decision is still distributed across Main/CTL surface requests, retrieval `allowedSources`, memory-index renderers, exact-offset handlers, and surface caps. Future `MemoryDepthSelection` / `MemorySparseIndexer` should make that choice explicit and traceable.
+
+Boundary:
+- This is not semantic keyword ownership and not external web write/action authority.
+- Verification memory does not rewrite doctrine. It records the verification result and source receipts.
+- Code execution and external write/action autonomy still require typed procedural/outbound-action receipts and approval law before they can be outcome-remembered or self-repaired.
+- Outcome awareness is metacognitive controller evidence. It can feed future ProposalCompiler, EvaluationPlan, CFC, Dreamer-lite, and Imaginarium work, but P15-005 does not activate those phases.
+- Current closure boundary: P15-005 cannot honestly be called native/provider-web closed until either a real OpenClaw web-search provider is configured for the helper/gateway environment or the newer OpenClaw native Codex web-search runtime passes canary and is safely upgraded. Controller-basic/direct-fetch and keyless DuckDuckGo receipts are not enough for this closure.
+
+Proof update 2026-05-02:
+- Added OpenClaw web capability diagnostics to the external-reference bridge and compact open-attempt metadata.
+- Added a default fail-closed guard: if no native Codex web search and no configured OpenClaw web provider are available, the bridge refuses keyless managed DuckDuckGo as a closing proof path.
+- Local capability proof returned installed OpenClaw `2026.3.23-2`, `supportsOpenAICodexNativeWebSearch=false`, no configured provider env vars, `nativeOrProviderBackedWebAvailable=false`, and bridge `FAIL` with the expected refusal reason.
+- Focused/regression proof passed after the guard: `external_reference_master_surface_selftest.py`, `outcome_awareness_selftest.py`, `memory_master_control_selftest.py`, `doctrine_no_lexical_semantic_ownership_selftest.py`, `final_visible_output_hygiene_selftest.py`, `phase14j_cross_surface_need_escalation_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, `phase15_surface_requirement_reconciliation_selftest.py`, `turn_experience_trace_selftest.py`, `telegram_delivery_receipt_persistence_selftest.py`, `operator_doctrine_canonization_write_path_selftest.py`, `deferred_live_turn_due_task_selftest.py`, and `imaginarium_mode_selftest.py`.
+
+## P15-006 - Internet Backend Closure / SearXNG Provider Path
+
+Status:
+- Closed for controller-owned read-only SearXNG/search-fetch proof on 2026-05-02. Browser/account mutation remains P18-002 and is not part of this closure.
+
+Problem:
+- `external_reference_surface` is controller-owned and receipt-based, but the current helper environment still lacks a stable provider-backed search backend.
+- DuckDuckGo is a valid key-free OpenClaw search provider, but local evidence already showed challenge/protection-page risk. A search result alone must not become verification.
+
+Required fix:
+- Configure one real OpenClaw read-only search backend for ME-ANNA: preferred free path is local/self-hosted SearXNG with JSON output enabled; paid/stable alternatives include Brave, Tavily, Exa, Perplexity, Firecrawl, Gemini, Grok, or Kimi; future alternative is native Codex web search after a newer OpenClaw canary passes.
+- Keep Main/CTL as interpreter: search/fetch tools gather receipts only.
+- Verification requires fetched authoritative source receipts with URL, timestamp, excerpt, source reliability, and extracted claim refs.
+
+Evidence:
+- Official OpenClaw docs checked 2026-05-02: `web_search` uses a configured provider; `web_fetch` is read-only URL fetching; browser automation is separate.
+- Official OpenClaw docs list DuckDuckGo as key-free fallback and SearXNG as self-hosted meta-search with no API key.
+- Reddit/OpenClaw community post checked 2026-05-02 recommends running SearXNG with Docker and enabling JSON output for agent use.
+- Earlier local machine check found Docker, Podman, and WSL absent. That blocker was resolved on 2026-05-02 by installing Docker Desktop `4.71.0`, Docker CLI/server `29.4.1`, and Microsoft WSL `2.6.3`.
+- Local SearXNG is running as Docker container `meanna-searxng` from `searxng/searxng:latest`, bound to `127.0.0.1:8888->8080`, with config mounted from `C:\OpenClaw Brain FastLane\state\searxng` and JSON output enabled.
+- Live local SearXNG JSON proof passed: `http://127.0.0.1:8888/search?...&format=json` returned HTTP 200 and result URLs including ETCSL (`https://etcsl.orinst.ox.ac.uk/section1/tr131.htm`) for the Inana/Enki/me query.
+- Local installed OpenClaw `2026.3.23-2` does not list SearXNG in its bundled web-search provider ids. Current docs mention SearXNG, so this is a version/capability gap, not a ME-ANNA reasoning issue.
+- Added controller-owned `controller_searxng` backend to `external_reference_surface`. It queries `/search?q=...&format=json`, records a `controller_read_only_search_searxng` receipt, then fetches top result URLs with existing read-only fetch receipts.
+- Pinned ME-ANNA controller backend config at `brain/config/me_anna_external_reference_backend.json` with `external_reference_surface.searxng.baseUrl=http://127.0.0.1:8888`. Installed OpenClaw `2026.3.23-2` does not bundle a `plugins.entries.searxng` plugin, so that unsupported plugin entry must not be used.
+- Resolved the repeated OpenClaw `pairing required` loop on 2026-05-02 by removing the wrapper-level `OPENCLAW_STATE_DIR=C:\OpenClaw Brain FastLane\state` override. `C:\OpenClaw Brain FastLane\openclaw.cmd` now uses the paired FastLane runtime state at `C:\Users\Ceausexu\.openclaw-fastlane`, and gateway/browser commands are reachable again.
+- Focused fixture proof shows the SearXNG backend records both search and fetched-source receipts without making the search helper a speaker.
+- Fetch ranking now prioritizes source-quality domains and demotes social mirrors; this is evidence-source ranking only, not semantic ownership.
+- Python TLS verification fails on ORACC's certificate chain on this Windows install, while Windows/curl can fetch the same pages. `web_fetch` now records `fetchTransport=curl_fallback_after_python_tls_failure` when that exact read-only fallback is required.
+- Live Telegram proof passed after restart: turn `4d24ddbf-13b5-4841-a6b9-18b76f2a70c3`, Telegram delivery/message id `3315`, visible source `main_ctl_candidate_visible_answer`, final visible contract `PASS`, opened `external_reference_surface` plus `canonical_identity_spine_surface`.
+- Live proof receipts include SearXNG search receipts and fetched ORACC/Britannica/Wikipedia receipts. ORACC fetched receipts include `extref-83a01bf6255d` and `extref-960bed66c56e` from `oracc.museum.upenn.edu/amgg/technicalterms/`, with curl TLS fallback explicitly recorded.
+
+Boundary:
+- SearXNG is search discovery, not browser automation and not account mutation.
+- DuckDuckGo may be used as compatibility discovery only; it does not close provider-backed verification unless followed by fetched authoritative source receipts.
+- Docker/Podman is not strictly required if a reachable SearXNG endpoint is supplied. For local Windows self-host in this workspace, Docker Desktop/WSL is the installed and proven practical path.
+- No prompt-word or keyword semantic ownership is added.
+
+## P18-002 - External Web Action / Browser Automation Master Control
+
+Status:
+- Planned for action/mutation controls; isolated browser profile bootstrap and pairing proof passed 2026-05-02, but no account login or mutation authority is enabled.
+
+Problem:
+- ME-ANNA still lacks a safe controller-owned stack for interactive browsing, logged-in account use, GitHub sandbox experiments, posting/forms/account mutation, action receipts, and rollback.
+- This must not be mislabeled as P21. `P21-001` remains `CFC Temporal Priors`.
+
+Required fix:
+- Add future `browser_surface` as evidence-only interactive browser state: active URL, title, tab id, snapshot/screenshot refs, visible text summary, login-state boundary, PDF/download receipt, and browser profile id.
+- Add future `external_action_surface` for mutations: action kind, target site/account/repo, intended effect, authority, approval state, preflight, execution receipt, rollback/compensation, and outcome.
+- Use dedicated OpenClaw-managed browser profile `me-anna`; never use built-in `user` profile by default because it attaches to the operator's real signed-in browser.
+- Give ME-ANNA a dedicated GitHub sandbox repo, default private, with access limited to sandbox operations until operator expands authority.
+- Route all outcomes into outcome awareness and P15 traces so ProposalCompiler, EvaluationPlan, CommitDecision, Imaginarium, CFC, and Dreamer-lite can use the receipts later.
+
+Local bootstrap/proof 2026-05-02:
+- OpenClaw browser CLI exists in installed `2026.3.23-2` and exposes `create-profile`, `profiles`, `start`, `open`, `snapshot`, `screenshot`, `cookies`, `storage`, `pdf`, `click`, `type`, and related commands.
+- Paired FastLane runtime config `C:\Users\Ceausexu\.openclaw-fastlane\openclaw.json` now contains `browser.enabled=true`, `browser.defaultProfile="me-anna"`, and `browser.profiles.me-anna` with driver `openclaw`, port `18802`, and color `#3AB795`; a timestamped backup was written before edit.
+- `MEAnnaMainGateway` was restarted after the profile config change.
+- `openclaw browser --browser-profile me-anna status/start/open/snapshot/stop` passed after wrapper state unification. Proof opened `https://example.com/`, returned an accessibility snapshot, and stopped the profile without using the built-in `user` profile.
+
+Boundary:
+- No browser login, no account mutation, no GitHub repo action, and no sandbox write was performed.
+- Actual mutation authority must wait for `P18-001` CommitDecision/rollback and the `P18-002` approval/receipt/rollback implementation.
+- No prompt-word or keyword semantic ownership is added.
+
+## P20-001 preview - Imaginarium mode trace stub, not an organ
+
+Status: first internal trace path implemented and focused-proven 2026-05-01.
+
+Problem:
+- Dream, Backvoice, Reflection, 11D, Temporal/CFC, memory, and self graph can contribute to autonomous idea formation, but making an "Imaginarium" a separate organ/chamber would violate the one-organism/one-speaker law.
+- This entry was initially numbered as `P15-001`; that was a planning collision. Canonical `P15-001` is now `PredictionTrace` / `AttentionTrace`.
+
+Owner/root cause:
+- Main/CTL must own the mode and decide what, if anything, becomes speech, memory, doctrine, code, action, or an operator question.
+
+Required fix:
+- Implement `imaginarium_mode` as a Main/CTL-owned internal mode with bounded traces:
+  - `ImaginariumSeed`
+  - `ImaginariumScene`
+  - `ImaginariumCritique`
+  - `ImaginariumFinding`
+  - `ImaginariumProposal`
+- Dream creates speculative scenes, Backvoice critiques, Reflection synthesizes, 11D extracts proposal candidates, Temporal/CFC tracks recurrence/priority, and memory/self graph provide grounded material.
+- No trace may speak directly or mutate durable truth. Main/CTL must route every commit through existing write/action controls.
+
+Proof plan:
+- Focused tests proving trace creation and non-authority.
+- Later surface target: `imaginarium_trace_surface` as evidence-only explanation of where an idea came from.
+
+Proof completed:
+- `imaginarium_mode_selftest.py` passed. It proves `imaginarium_mode` creates `ImaginariumSeed`, `ImaginariumScene`, `ImaginariumCritique`, `ImaginariumFinding`, and `ImaginariumProposal` traces as evidence-only records.
+- The test proves the mode is not a new organ or foreground speaker and cannot directly mutate memory, doctrine, code, action, or speech.
+- Real lifecycle proof: `imaginarium-mode-cycle` recorded traces `imag-seed-e52e459ec02f`, `imag-scene-e47109403958`, `imag-critique-ba718e42bed8`, `imag-finding-5d65c0dc8d32`, and `imag-proposal-8f47c4590e27` with `mutatedDurableTruth=false` and `spokeDirectly=false`.
+
+Boundary:
+- Boredom is exploration pressure, not a claim of human-like phenomenology.
+- Imaginarium mode is not a sovereign speaker and not a new self.
+- `imaginarium_trace_surface` is still a later evidence surface. This pass installs the internal mode trace, not broad autonomous idle-cognition scheduling.
+
+## P23-001 preview - Dreamer-lite WorldModelRolloutTrace
+
+Status: planned, not implemented.
+
+Problem:
+- ME-ANNA has traces, proposals, temporal state, and Imaginarium stubs emerging, but she does not yet have a controller-owned way to imagine likely consequences of candidate actions as explicit auditable rollout traces.
+- Full DreamerV3 is premature because reliable experience tuples, safe action boundaries, EvaluationPlan, CommitDecision/rollback, and CFC temporal priors are not all live-proven yet.
+
+Owner/root cause:
+- Future Main/CTL planning/evaluation layer.
+- CFC/Temporal should provide recurrence, timing, salience, and instability priors; it should not become or replace a Dreamer-style world model.
+
+Required future fix:
+- Add bounded `WorldModelRolloutTrace` records with current state refs, candidate action, imagined outcome, expected benefit/risk, uncertainty, evidence refs, CFC prior refs, and recommended disposition.
+- Use traces only as evidence for ProposalCompiler/EvaluationPlan/CommitDecision.
+
+Boundary:
+- Dreamer-lite cannot speak, mutate memory, mutate doctrine, patch code, schedule action, open external tools, or bypass Main/CTL.
+- It is DreamerV3-inspired imagined rollout, not a full trained world model.
+
+## P24-001 preview - DreamerV3-style world model candidate
+
+Status: future candidate, not implemented.
+
+Readiness bar:
+- Reliable experience tuples exist: state/context -> action/answer/tool use -> outcome -> validation/reward/error.
+- Action space is explicit and bounded.
+- EvaluationPlan and CommitDecision/rollback are live-proven.
+- Dreamer-lite traces have proved useful without authority leaks.
+- CFC temporal priors exist as advisory recurrence/salience signals.
+
+Boundary:
+- Full DreamerV3-style learning remains an internal planning/world-model contributor only. It may not own meaning, truth, speech, durable writes, code mutation, external actions, or doctrine commits.

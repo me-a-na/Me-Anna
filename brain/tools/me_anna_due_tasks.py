@@ -19,9 +19,9 @@ DUE_TASK_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "deferred-
 DUE_TASK_EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "deferred-due-task-events.jsonl"
 
 DEFERRED_DUE_TASK_KIND_V2 = "me_anna_deferred_due_task_v2"
-TASK_CLASSES = {"operator_message_due_task", "directive_state_write_due_task"}
-EXECUTION_MODES = {"present_main_realization", "deterministic_controller_executor"}
-EXECUTOR_KEYS = {"operator_message_delivery", "directive_state_write"}
+TASK_CLASSES = {"operator_message_due_task", "deferred_live_turn_due_task", "directive_state_write_due_task"}
+EXECUTION_MODES = {"present_main_realization", "main_ctl_live_turn", "deterministic_controller_executor"}
+EXECUTOR_KEYS = {"operator_message_delivery", "main_ctl_deferred_turn", "directive_state_write"}
 DUE_TASK_STATES = {"pending", "scheduled", "executing", "completed", "clarification_sent", "failed", "cancelled", "superseded"}
 MESSAGE_CONTENT_DIRECTIVE_CLASSES = {
     "generic_followthrough_checkin",
@@ -146,6 +146,10 @@ def default_due_task_packet() -> dict[str, Any]:
         "originalPromptText": "",
         "canonicalPromptText": "",
         "rawTransportPrompt": "",
+        "taskPromptText": "",
+        "taskPromptMode": "",
+        "externalReferencePolicy": "open_external_reference_surface_when_needed",
+        "allowExternalReference": False,
         "canonicalIntentSummary": "",
         "timezoneBasis": me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE,
         "laneClass": "",
@@ -180,6 +184,17 @@ def _normalize_message_payload(payload: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _normalize_live_turn_payload(payload: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "taskPromptText": coerce_text(payload.get("taskPromptText")),
+        "taskPromptMode": coerce_text(payload.get("taskPromptMode")) or "fresh_main_ctl_due_turn",
+        "externalReferencePolicy": coerce_text(payload.get("externalReferencePolicy")) or "open_external_reference_surface_when_needed",
+        "allowExternalReference": bool(payload.get("allowExternalReference")),
+        "sourceExecutorKey": "main_ctl_deferred_turn",
+        "executorLane": "main_ctl_live_turn",
+    }
+
+
 def _normalize_directive_payload(payload: dict[str, Any]) -> dict[str, Any]:
     directive_domain = coerce_text(payload.get("directiveDomain"))
     if directive_domain not in DIRECTIVE_DOMAINS:
@@ -210,15 +225,39 @@ def normalize_due_task_packet(value: Any) -> dict[str, Any]:
     out["taskClass"] = task_class
     execution_mode = coerce_text(out.get("executionMode"))
     if execution_mode not in EXECUTION_MODES:
-        execution_mode = "present_main_realization" if task_class == "operator_message_due_task" else "deterministic_controller_executor"
+        execution_mode = (
+            "present_main_realization"
+            if task_class == "operator_message_due_task"
+            else "main_ctl_live_turn"
+            if task_class == "deferred_live_turn_due_task"
+            else "deterministic_controller_executor"
+        )
     out["executionMode"] = execution_mode
     executor_key = coerce_text(out.get("executorKey"))
     if executor_key not in EXECUTOR_KEYS:
-        executor_key = "operator_message_delivery" if task_class == "operator_message_due_task" else "directive_state_write"
+        executor_key = (
+            "operator_message_delivery"
+            if task_class == "operator_message_due_task"
+            else "main_ctl_deferred_turn"
+            if task_class == "deferred_live_turn_due_task"
+            else "directive_state_write"
+        )
     out["executorKey"] = executor_key
-    out["originalPromptText"] = normalize_preview(out.get("originalPromptText"), 800)
-    out["canonicalPromptText"] = normalize_preview(out.get("canonicalPromptText"), 800)
-    out["rawTransportPrompt"] = normalize_preview(out.get("rawTransportPrompt"), 800)
+    if task_class == "deferred_live_turn_due_task":
+        out["originalPromptText"] = me_anna_outbound_actions.normalize_task_prompt_text(out.get("originalPromptText"), 6000)
+        out["canonicalPromptText"] = me_anna_outbound_actions.normalize_task_prompt_text(out.get("canonicalPromptText"), 6000)
+        out["rawTransportPrompt"] = me_anna_outbound_actions.normalize_task_prompt_text(out.get("rawTransportPrompt"), 6000)
+        out["taskPromptText"] = me_anna_outbound_actions.normalize_task_prompt_text(
+            out.get("taskPromptText") or out.get("canonicalPromptText") or out.get("originalPromptText"),
+            6000,
+        )
+        out["taskPromptMode"] = coerce_text(out.get("taskPromptMode")) or "fresh_main_ctl_due_turn"
+        out["externalReferencePolicy"] = coerce_text(out.get("externalReferencePolicy")) or "open_external_reference_surface_when_needed"
+        out["allowExternalReference"] = bool(out.get("allowExternalReference"))
+    else:
+        out["originalPromptText"] = normalize_preview(out.get("originalPromptText"), 800)
+        out["canonicalPromptText"] = normalize_preview(out.get("canonicalPromptText"), 800)
+        out["rawTransportPrompt"] = normalize_preview(out.get("rawTransportPrompt"), 800)
     out["canonicalIntentSummary"] = normalize_preview(out.get("canonicalIntentSummary"), 280)
     out["timezoneBasis"] = coerce_text(out.get("timezoneBasis")) or me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE
     payload_obj = out.get("payload") if isinstance(out.get("payload"), dict) else {}
@@ -228,6 +267,8 @@ def normalize_due_task_packet(value: Any) -> dict[str, Any]:
             coerce_text((payload_obj if isinstance(payload_obj, dict) else {}).get("contentDirectiveClass")),
             "timed_commitment",
         )
+    if task_class == "deferred_live_turn_due_task":
+        lane_class = "live_turn"
     out["laneClass"] = lane_class
     out["supersessionKey"] = coerce_text(out.get("supersessionKey"))
     out["parallelGroupKey"] = coerce_text(out.get("parallelGroupKey"))
@@ -251,7 +292,19 @@ def normalize_due_task_packet(value: Any) -> dict[str, Any]:
         seed = "|".join([task_class, out["originalPromptText"], out["canonicalIntentSummary"], out["sourceTurnId"], out["sourceDirectiveId"]])
         packet_id = f"ddt-{text_hash(seed)[:12]}" if seed else f"ddt-{uuid.uuid4().hex[:12]}"
     out["packetId"] = packet_id
-    out["payload"] = _normalize_message_payload(payload_obj) if task_class == "operator_message_due_task" else _normalize_directive_payload(payload_obj)
+    if task_class == "operator_message_due_task":
+        out["payload"] = _normalize_message_payload(payload_obj)
+    elif task_class == "deferred_live_turn_due_task":
+        live_payload = {
+            **payload_obj,
+            "taskPromptText": out["taskPromptText"],
+            "taskPromptMode": out["taskPromptMode"],
+            "externalReferencePolicy": out["externalReferencePolicy"],
+            "allowExternalReference": out["allowExternalReference"],
+        }
+        out["payload"] = _normalize_live_turn_payload(live_payload)
+    else:
+        out["payload"] = _normalize_directive_payload(payload_obj)
     return out
 
 
@@ -308,6 +361,10 @@ def normalize_due_task_entry(value: Any) -> dict[str, Any]:
             "originalPromptText": payload.get("originalPromptText"),
             "canonicalPromptText": payload.get("canonicalPromptText"),
             "rawTransportPrompt": payload.get("rawTransportPrompt"),
+            "taskPromptText": payload.get("taskPromptText"),
+            "taskPromptMode": payload.get("taskPromptMode"),
+            "externalReferencePolicy": payload.get("externalReferencePolicy"),
+            "allowExternalReference": payload.get("allowExternalReference"),
             "canonicalIntentSummary": payload.get("canonicalIntentSummary"),
             "timezoneBasis": payload.get("timezoneBasis"),
             "laneClass": payload.get("laneClass"),
@@ -340,6 +397,10 @@ def normalize_due_task_entry(value: Any) -> dict[str, Any]:
     out["originalPromptText"] = packet["originalPromptText"]
     out["canonicalPromptText"] = packet["canonicalPromptText"]
     out["rawTransportPrompt"] = packet["rawTransportPrompt"]
+    out["taskPromptText"] = packet.get("taskPromptText", "")
+    out["taskPromptMode"] = packet.get("taskPromptMode", "")
+    out["externalReferencePolicy"] = packet.get("externalReferencePolicy", "")
+    out["allowExternalReference"] = bool(packet.get("allowExternalReference"))
     out["canonicalIntentSummary"] = packet["canonicalIntentSummary"]
     out["timezoneBasis"] = packet["timezoneBasis"]
     out["laneClass"] = packet["laneClass"]
@@ -525,16 +586,55 @@ def _upsert_entry(workspace: pathlib.Path, entry: dict[str, Any], *, event_type:
 def build_message_due_task_packet_from_action(action: dict[str, Any]) -> dict[str, Any]:
     current = me_anna_outbound_actions.normalize_action_record(action if isinstance(action, dict) else {})
     v1 = me_anna_outbound_actions.deferred_task_packet_for_action(current)
+    task_class = coerce_text(v1.get("taskClass")) or "operator_message_due_task"
+    if task_class not in TASK_CLASSES:
+        task_class = "operator_message_due_task"
+    execution_mode = (
+        "main_ctl_live_turn"
+        if task_class == "deferred_live_turn_due_task"
+        else "deterministic_controller_executor"
+        if task_class == "directive_state_write_due_task"
+        else "present_main_realization"
+    )
+    executor_key = (
+        "main_ctl_deferred_turn"
+        if task_class == "deferred_live_turn_due_task"
+        else "directive_state_write"
+        if task_class == "directive_state_write_due_task"
+        else "operator_message_delivery"
+    )
+    payload = {
+        "contentMode": "semantic_intent",
+        "contentDirectiveClass": coerce_text(v1.get("contentDirectiveClass")) or "generic_followthrough_checkin",
+        "contentDirectiveText": coerce_text(v1.get("contentDirectiveText")),
+        "replyCountsAsDispatch": bool(v1.get("replyCountsAsDispatch")),
+        "executorLane": "main_with_backvoice_draft",
+    }
+    if task_class == "deferred_live_turn_due_task":
+        payload = {
+            "taskPromptText": coerce_text(v1.get("taskPromptText"))
+            or coerce_text(v1.get("canonicalPromptText"))
+            or coerce_text(current.get("canonicalPromptText"))
+            or coerce_text(current.get("summary")),
+            "taskPromptMode": coerce_text(v1.get("taskPromptMode")) or "fresh_main_ctl_due_turn",
+            "externalReferencePolicy": coerce_text(v1.get("externalReferencePolicy")) or "open_external_reference_surface_when_needed",
+            "allowExternalReference": bool(v1.get("allowExternalReference")),
+            "executorLane": "main_ctl_live_turn",
+        }
     return normalize_due_task_packet(
         {
             "packetId": coerce_text(v1.get("packetId")),
-            "taskClass": "operator_message_due_task",
-            "executionMode": "present_main_realization",
-            "executorKey": "operator_message_delivery",
+            "taskClass": task_class,
+            "executionMode": execution_mode,
+            "executorKey": executor_key,
             "originalPromptText": coerce_text(v1.get("originalPromptText")) or coerce_text(current.get("summary")),
             "canonicalPromptText": coerce_text(v1.get("canonicalPromptText")) or coerce_text(current.get("canonicalPromptText")),
             "rawTransportPrompt": coerce_text(v1.get("rawTransportPrompt")) or coerce_text(current.get("rawTransportPrompt")),
             "canonicalIntentSummary": coerce_text(v1.get("canonicalIntentSummary")) or coerce_text(current.get("summary")),
+            "taskPromptText": coerce_text(v1.get("taskPromptText")) or coerce_text(payload.get("taskPromptText")),
+            "taskPromptMode": coerce_text(v1.get("taskPromptMode")) or coerce_text(payload.get("taskPromptMode")),
+            "externalReferencePolicy": coerce_text(v1.get("externalReferencePolicy")) or coerce_text(payload.get("externalReferencePolicy")),
+            "allowExternalReference": bool(v1.get("allowExternalReference")) or bool(payload.get("allowExternalReference")),
             "timezoneBasis": coerce_text(v1.get("timezoneBasis")) or me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE,
             "laneClass": coerce_text(v1.get("laneClass")) or coerce_text(current.get("laneClass")),
             "supersessionKey": coerce_text(v1.get("supersessionKey")) or coerce_text(current.get("supersessionKey")),
@@ -550,13 +650,7 @@ def build_message_due_task_packet_from_action(action: dict[str, Any]) -> dict[st
             "createdAt": coerce_text(v1.get("createdAt")) or coerce_text(current.get("createdAt")),
             "lastExecutionAt": coerce_text(v1.get("lastRealizationAt")),
             "lastExecutionStatus": coerce_text(v1.get("lastRealizationStatus")),
-            "payload": {
-                "contentMode": "semantic_intent",
-                "contentDirectiveClass": coerce_text(v1.get("contentDirectiveClass")) or "generic_followthrough_checkin",
-                "contentDirectiveText": coerce_text(v1.get("contentDirectiveText")),
-                "replyCountsAsDispatch": bool(v1.get("replyCountsAsDispatch")),
-                "executorLane": "main_with_backvoice_draft",
-            },
+            "payload": payload,
         }
     )
 
@@ -603,9 +697,9 @@ def sync_message_due_task_from_action(
     )
     entry = {
         "packetId": coerce_text(packet.get("packetId")),
-        "taskClass": "operator_message_due_task",
-        "executionMode": "present_main_realization",
-        "executorKey": "operator_message_delivery",
+        "taskClass": coerce_text(packet.get("taskClass")) or "operator_message_due_task",
+        "executionMode": coerce_text(packet.get("executionMode")) or "present_main_realization",
+        "executorKey": coerce_text(packet.get("executorKey")) or "operator_message_delivery",
         "state": entry_state_from_message_action(current, intent),
         "sessionKey": coerce_text(current.get("sessionKey")),
         "actionId": coerce_text(current.get("actionId")),
@@ -619,8 +713,19 @@ def sync_message_due_task_from_action(
         "summary": coerce_text(packet.get("canonicalIntentSummary")) or coerce_text(current.get("summary")),
         "payload": packet.get("payload"),
         "originalPromptText": packet.get("originalPromptText"),
+        "canonicalPromptText": packet.get("canonicalPromptText"),
+        "rawTransportPrompt": packet.get("rawTransportPrompt"),
+        "taskPromptText": packet.get("taskPromptText"),
+        "taskPromptMode": packet.get("taskPromptMode"),
+        "externalReferencePolicy": packet.get("externalReferencePolicy"),
+        "allowExternalReference": packet.get("allowExternalReference"),
         "canonicalIntentSummary": packet.get("canonicalIntentSummary"),
         "timezoneBasis": packet.get("timezoneBasis"),
+        "laneClass": packet.get("laneClass"),
+        "supersessionKey": packet.get("supersessionKey"),
+        "parallelGroupKey": packet.get("parallelGroupKey"),
+        "sourceSurface": packet.get("sourceSurface"),
+        "messageTimestamp": packet.get("messageTimestamp"),
         "sourceTurnId": packet.get("sourceTurnId"),
         "sourceDirectiveId": packet.get("sourceDirectiveId"),
         "originClass": packet.get("originClass"),

@@ -134,6 +134,62 @@ def main() -> int:
         require(simple_report.get("budgetPolicyKind") == "simple_no_surface", "simple planner must be classified as no-surface", failures)
         require(simple_report.get("policyAction") == "allow", "tiny simple planner should be allowed", failures)
 
+        soft_over_simple = me_anna_call_budget.structured_budget_policy(
+            request_kind="main_ctl_semantic_synthesizer",
+            total_input_tokens=4052,
+            hidden_context_tokens=4030,
+            tool_output_tokens=0,
+            opened_surface_ids=[],
+            baseline_budget_class="normal",
+        )
+        require(
+            soft_over_simple.get("budgetPolicyKind") == "simple_no_surface_soft_over_target",
+            f"small simple no-surface over-target should be recorded as soft over target: {soft_over_simple}",
+            failures,
+        )
+        require(
+            soft_over_simple.get("policyAction") == "allow",
+            "small simple no-surface over-target must not block Main/CTL thinking",
+            failures,
+        )
+        require(
+            soft_over_simple.get("budgetTargetInputTokens") == me_anna_call_budget.SIMPLE_STRUCTURED_TOTAL_INPUT_MAX
+            and soft_over_simple.get("budgetHardInputTokens") == me_anna_call_budget.SIMPLE_STRUCTURED_HARD_INPUT_MAX,
+            "simple no-surface policy must distinguish 4k target from hard cap",
+            failures,
+        )
+        hard_over_simple = me_anna_call_budget.structured_budget_policy(
+            request_kind="main_ctl_semantic_synthesizer",
+            total_input_tokens=me_anna_call_budget.SIMPLE_STRUCTURED_HARD_INPUT_MAX + 1,
+            hidden_context_tokens=me_anna_call_budget.SIMPLE_STRUCTURED_HARD_INPUT_MAX + 1,
+            tool_output_tokens=0,
+            opened_surface_ids=[],
+            baseline_budget_class="normal",
+        )
+        require(hard_over_simple.get("policyAction") == "fail_closed", "simple no-surface hard-cap overflow must still fail closed", failures)
+
+        ordinary_main_soft = me_anna_call_budget.apply_main_turn_budget_policy(
+            prompt_text="hello from operator",
+            context_sections=[{"key": "control_plane", "bucket": "hidden", "text": "x " * 120000}],
+            model_ref="gpt-5.4",
+        )
+        require(
+            ordinary_main_soft.get("policyAction") == "allow_soft_over_target",
+            f"ordinary main turn over target but under 3x hard cap should not fail closed: {ordinary_main_soft.get('policyAction')}",
+            failures,
+        )
+        require(
+            ordinary_main_soft.get("budgetHardInputTokens") == me_anna_call_budget.MAIN_TURN_HARD_TOTAL_INPUT_MAX,
+            "ordinary main turn soft-over policy must record the 3x hard cap",
+            failures,
+        )
+        ordinary_main_hard = me_anna_call_budget.apply_main_turn_budget_policy(
+            prompt_text="hello from operator",
+            context_sections=[{"key": "control_plane", "bucket": "hidden", "text": "x " * 300000}],
+            model_ref="gpt-5.4",
+        )
+        require(ordinary_main_hard.get("policyAction") == "fail_closed", "ordinary main turn above 3x hard cap must still fail closed", failures)
+
         over_simple = me_anna_call_budget.build_structured_call_budget_report(
             request_id="simple-over",
             request_kind="main_ctl_evidence_planner",
@@ -143,7 +199,7 @@ def main() -> int:
             instructions="Return JSON.",
             context_pack={"alwaysCoreDeck": {"turnId": "turn-phase14g", "threadId": "agent:main:telegram:direct:phase14g", "prompt": "hey"}},
             schema={"title": "EvidencePlan"},
-            rendered_message="token " * 7000,
+            rendered_message="token " * 20000,
         )
         require(over_simple.get("policyAction") == "fail_closed", "over-budget simple no-surface call must fail closed", failures)
         require(over_simple.get("budgetTargetInputTokens") == me_anna_call_budget.SIMPLE_STRUCTURED_TOTAL_INPUT_MAX, "simple cap must be recorded", failures)
@@ -168,6 +224,25 @@ def main() -> int:
         )
         require(ordinary.get("budgetPolicyKind") == "ordinary_selected_surfaces", "canonical-only synth should be ordinary selected-surface", failures)
         require(ordinary.get("policyAction") == "allow", "ordinary selected-surface call under 15k should be allowed", failures)
+        ordinary_soft = me_anna_call_budget.structured_budget_policy(
+            request_kind="main_ctl_semantic_synthesizer",
+            total_input_tokens=20000,
+            hidden_context_tokens=19000,
+            tool_output_tokens=500,
+            opened_surface_ids=["canonical_self_inventory"],
+            baseline_budget_class="normal",
+        )
+        require(ordinary_soft.get("budgetPolicyKind") == "ordinary_selected_surfaces_soft_over_target", "ordinary over-target should be allowed under 3x hard cap", failures)
+        require(ordinary_soft.get("policyAction") == "allow", "ordinary over-target should not block Main/CTL thinking under 3x hard cap", failures)
+        ordinary_hard = me_anna_call_budget.structured_budget_policy(
+            request_kind="main_ctl_semantic_synthesizer",
+            total_input_tokens=me_anna_call_budget.ORDINARY_STRUCTURED_HARD_INPUT_MAX + 1,
+            hidden_context_tokens=me_anna_call_budget.ORDINARY_STRUCTURED_HARD_INPUT_MAX + 1,
+            tool_output_tokens=0,
+            opened_surface_ids=["canonical_self_inventory"],
+            baseline_budget_class="elevated",
+        )
+        require(ordinary_hard.get("policyAction") == "fail_closed", "ordinary selected surfaces must still fail past 3x hard cap", failures)
 
         complex_report = me_anna_call_budget.build_structured_call_budget_report(
             request_id="complex",
@@ -189,6 +264,25 @@ def main() -> int:
         )
         require(complex_report.get("budgetPolicyKind") == "complex_selected_surfaces", "memory synth should be complex selected-surface", failures)
         require(complex_report.get("policyAction") == "allow", "complex selected-surface call under elevated cap should be allowed", failures)
+        complex_soft = me_anna_call_budget.structured_budget_policy(
+            request_kind="main_ctl_semantic_synthesizer",
+            total_input_tokens=120000,
+            hidden_context_tokens=90000,
+            tool_output_tokens=20000,
+            opened_surface_ids=["memory_evidence"],
+            baseline_budget_class="over_budget",
+        )
+        require(complex_soft.get("budgetPolicyKind") == "complex_selected_surfaces_soft_over_target", "complex over-target should be allowed under 3x hard cap", failures)
+        require(complex_soft.get("policyAction") == "allow", "complex selected-surface over-target should not fail before 3x hard cap", failures)
+        complex_hard = me_anna_call_budget.structured_budget_policy(
+            request_kind="main_ctl_semantic_synthesizer",
+            total_input_tokens=me_anna_call_budget.COMPLEX_STRUCTURED_HARD_INPUT_MAX + 1,
+            hidden_context_tokens=me_anna_call_budget.COMPLEX_STRUCTURED_HARD_INPUT_MAX + 1,
+            tool_output_tokens=0,
+            opened_surface_ids=["memory_evidence"],
+            baseline_budget_class="over_budget",
+        )
+        require(complex_hard.get("policyAction") == "fail_closed", "complex selected surfaces must still fail past 3x hard cap", failures)
 
         session_file = main_state / "agents" / "main" / "sessions" / "session.jsonl"
         session_file.parent.mkdir(parents=True, exist_ok=True)

@@ -105,6 +105,9 @@ def default_config() -> dict[str, Any]:
             "due_task_class:operator_message_due_task": {
                 "summary": "Deferred present-time operator-message realization schema.",
             },
+            "due_task_class:deferred_live_turn_due_task": {
+                "summary": "Deferred live Main/CTL turn realization schema for time-anchored operator prompts.",
+            },
             "due_task_class:directive_state_write_due_task": {
                 "summary": "Deterministic directive state-write due-task schema.",
             },
