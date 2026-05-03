@@ -67,6 +67,7 @@ import me_anna_commit_decision
 import me_anna_evaluation_plan
 import me_anna_hermes_donor_registry
 import me_anna_dreamer_lite_rollout
+import me_anna_dreamerv3_candidate
 import me_anna_operator_evolution_contract
 import me_anna_proposal_compiler
 import me_anna_reasoning_tiers
@@ -20592,6 +20593,62 @@ def attach_dreamer_lite_rollout_result_from_evidence(
         "authority": "evidence_only",
         "activatesWorldModel": False,
         "activatesDreamerV3": False,
+        "activatesNeuralCfC": False,
+    }
+    return result
+
+
+def attach_dreamerv3_candidate_result_from_evidence(
+    workspace: pathlib.Path,
+    bundle: dict[str, Any],
+) -> dict[str, Any]:
+    """Attach P24 DreamerV3-style candidate dataset/evaluation evidence.
+
+    P24 observes typed lifecycle evidence only. It cannot train or activate
+    DreamerV3, execute actions, schedule, mutate, route semantic meaning,
+    speak, or activate neural CfC.
+    """
+
+    if not isinstance(bundle, dict):
+        return {"status": "SKIP", "reason": "missing_bundle", "authority": "evidence_only"}
+    try:
+        result = me_anna_dreamerv3_candidate.compile_candidate_dataset(workspace)
+    except Exception as exc:
+        result = {
+            "status": "FAIL",
+            "reason": "dreamerv3_candidate_compile_failed",
+            "error": str(exc)[:300],
+            "authority": "evidence_only",
+            "activatesDreamerV3": False,
+            "activatesLearnedWorldModel": False,
+            "activatesNeuralCfC": False,
+        }
+    compact_result = {
+        "status": result.get("status"),
+        "compiledAt": result.get("compiledAt"),
+        "exampleCount": result.get("exampleCount"),
+        "readinessStatus": result.get("readinessStatus"),
+        "modelTrainingStatus": result.get("modelTrainingStatus"),
+        "eventCount": result.get("eventCount"),
+        "authority": "evidence_only",
+        "activatesDreamerV3": False,
+        "activatesLearnedWorldModel": False,
+        "activatesNeuralCfC": False,
+    }
+    bundle["dreamerv3CandidateResult"] = compact_result
+    state = result.get("state") if isinstance(result.get("state"), dict) else {}
+    dataset = state.get("dataset") if isinstance(state.get("dataset"), dict) else {}
+    evaluation = state.get("latestEvaluation") if isinstance(state.get("latestEvaluation"), dict) else {}
+    bundle["dreamerv3CandidateStateRef"] = {
+        "schemaVersion": me_anna_dreamerv3_candidate.DREAMERV3_CANDIDATE_SCHEMA_VERSION,
+        "statePath": str(me_anna_dreamerv3_candidate.DREAMERV3_CANDIDATE_STATE_REL),
+        "eventsPath": str(me_anna_dreamerv3_candidate.DREAMERV3_CANDIDATE_EVENTS_REL),
+        "datasetId": dataset.get("datasetId"),
+        "evaluationId": evaluation.get("evaluationId"),
+        "readinessStatus": evaluation.get("readinessStatus"),
+        "authority": "evidence_only",
+        "activatesDreamerV3": False,
+        "activatesLearnedWorldModel": False,
         "activatesNeuralCfC": False,
     }
     return result
@@ -88789,6 +88846,7 @@ def persist_canonical_turn_state_bundle(
             attach_temporal_prior_result_from_evidence(workspace, bundle)
             attach_hermes_donor_registry_result_from_turn_understanding(workspace, bundle)
             attach_dreamer_lite_rollout_result_from_evidence(workspace, bundle)
+            attach_dreamerv3_candidate_result_from_evidence(workspace, bundle)
         except Exception as exc:
             bundle["turnExperienceTraceError"] = {
                 "status": "trace_compile_failed",
@@ -89849,6 +89907,7 @@ def finalize_turn_start_result(
                 "operatorMemoryWriteResult",
                 "hermesDonorRegistryResult",
                 "dreamerLiteRolloutResult",
+                "dreamerv3CandidateResult",
                 "finalVisibleOutputSourceContract",
                 "visibleAnswerSourceKind",
                 "visibleAnswerSourcePath",
@@ -96071,6 +96130,7 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
                 attach_temporal_prior_result_from_evidence(workspace, bundle)
                 attach_hermes_donor_registry_result_from_turn_understanding(workspace, bundle)
                 attach_dreamer_lite_rollout_result_from_evidence(workspace, bundle)
+                attach_dreamerv3_candidate_result_from_evidence(workspace, bundle)
             except Exception as exc:
                 bundle["turnExperienceTraceError"] = {
                     "status": "trace_compile_failed_after_receipt",
@@ -96151,6 +96211,7 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
             attach_temporal_prior_result_from_evidence(workspace, bundle)
             attach_hermes_donor_registry_result_from_turn_understanding(workspace, bundle)
             attach_dreamer_lite_rollout_result_from_evidence(workspace, bundle)
+            attach_dreamerv3_candidate_result_from_evidence(workspace, bundle)
         except Exception as exc:
             bundle["turnExperienceTraceError"] = {
                 "status": "trace_compile_failed_after_receipt",
@@ -96788,10 +96849,11 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
     try:
         attach_hermes_donor_registry_result_from_turn_understanding(workspace, turn_state_bundle)
         attach_dreamer_lite_rollout_result_from_evidence(workspace, turn_state_bundle)
+        attach_dreamerv3_candidate_result_from_evidence(workspace, turn_state_bundle)
     except Exception as exc:
         turn_state_bundle["hermesDonorRegistryError"] = {
             "status": "FAIL",
-            "reason": "turn_end_hermes_or_dreamer_lite_attach_failed",
+            "reason": "turn_end_hermes_dreamer_lite_or_dreamerv3_attach_failed",
             "error": compact_text(str(exc), 240),
             "authority": "diagnostic_only",
         }

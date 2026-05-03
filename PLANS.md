@@ -7679,7 +7679,7 @@ Proof status 2026-05-03:
 
 ## ExecPlan: P24-001 DreamerV3-Style World Model Candidate
 
-Status: future candidate, not implemented.
+Status: implementation target for the next tranche; not full DreamerV3 training.
 
 Readiness bar:
 - Reliable experience tuples exist: `state/context -> action/answer/tool use -> outcome -> validation/reward/error`.
@@ -7688,6 +7688,39 @@ Readiness bar:
 - Dreamer-lite has produced useful, audited rollout traces without authority leaks.
 - Temporal priors are available as advisory recurrence/salience signals.
 
+Objective:
+- Add a controller-owned `WorldModelCandidateDataset` and `WorldModelEvaluationRecord` layer that can decide whether a later learned DreamerV3-style model is justified.
+- Compile versioned state/action/outcome/reward/error examples from existing P15-P23 evidence only.
+- Add compact `dreamerv3_candidate_surface` with dataset size, tuple classes, baseline metrics, readiness status, blocked reasons, and authority boundary.
+- Run deterministic baseline/readiness evaluation only. Do not train, activate, or import a learned world model in P24.
+
+Backtrace:
+- For `P25 Neural CfC`, P24 must preserve timestamped state/action/outcome/dt tuples, recurrence refs, timing errors, and baseline comparison targets.
+- For future DreamerV3-style learning, P24 must define observation/action/outcome/reward/error schemas, dataset versioning, redaction boundaries, and held-out evaluation splits.
+- For P18/P19 safety, P24 predictions may only become evidence; any action, patch, memory write, doctrine write, browser/GitHub mutation, or schedule still routes through P19 contracts and P18 gates.
+- For P23 compatibility, P24 ingests `WorldModelRolloutTrace` expected-vs-observed records and may attach observed refs in its own dataset/evaluation records without mutating P23 source records.
+
+Implementation target:
+- Add compact state/events under `brain/_state/lifecycle/dreamerv3-candidate-state.json` and `brain/_state/lifecycle/dreamerv3-candidate-events.jsonl`.
+- Compile examples from P15 traces, P16 proposals, P17 proof results, P18 decisions, P19 contracts, P20 Imaginarium/context, P21 Temporal Prior Compiler, P22 Hermes donor records, P23 rollouts, outcome awareness, delivery receipts, and validation failures.
+- Status values: `dataset_collecting`, `ready_for_offline_eval`, `blocked_insufficient_data`, `blocked_dirty_labels`, `baseline_evaluated`, and `not_ready_for_training`.
+- Hard flags remain false: `activatesDreamerV3=false`, `activatesLearnedWorldModel=false`, `mayAct=false`, `mayMutate=false`, and `maySpeak=false`.
+
 Boundary:
 - Full DreamerV3-style learning must not own meaning, truth, speech, memory writes, code writes, external actions, or doctrine commits.
 - If implemented, it remains an internal planning/world-model contributor under Main/CTL and CommitDecision.
+- P24 is not neural CfC, not Dreamer-lite replacement, not action execution, not scheduling, not semantic routing, and not a speaker.
+
+Proof plan:
+- Focused/static: touched Python compile, `dreamerv3_candidate_selftest.py`, source/surface catalog tests, no-lexical semantic ownership, final visible hygiene, and `git diff --check`.
+- Focused: dataset compiler creates versioned state/action/outcome tuples from P15-P23 without prompt-word routing; dirty/insufficient data blocks readiness; P23 expected-vs-observed records become P24 examples without mutating P23 source records; compact surface cannot own speech/routing/writes/actions.
+- Regression: P15 trace, P16 ProposalCompiler, P17 EvaluationPlan, P18 CommitDecision/action contracts, P19 OperatorEvolutionContract, P20 Imaginarium/context attention, P21 Temporal Prior Compiler, P22 Hermes donor, P23 Dreamer-Lite, delivery receipts, memory/doctrine writes, Backvoice authority, and April 10 recall.
+- Live proof: sequential Telegram prompts for P24 authority, current world-model candidate readiness/evaluation, and `dreamerv3_candidate_surface` readback.
+
+Proof status 2026-05-03:
+- Implemented `brain/tools/me_anna_dreamerv3_candidate.py`, `brain/tools/dreamerv3_candidate_selftest.py`, `dreamerv3_candidate_surface`, controller attachment after P23, local source-catalog P24 current fact, and Main/CTL P24 evidence guidance.
+- Focused/static/regression proof passed: touched Python compile, `dreamerv3_candidate_selftest.py`, `source_catalog_surface_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, `universal_main_ctl_turn_contract_selftest.py`, no-lexical semantic ownership, final visible hygiene, `git diff --check`, and the P15-P23 regression spine.
+- Live authority proof accepted with explicit surface request: turn `1b11a395-7218-4579-97dc-4f0ddc05a4cb`, direct-deliver reconcile `ddr-a4cb87bf7e74e1ba`, Telegram message `3366`, visible/shadow/universal `PASS`, answer cited `dreamerv3_candidate_surface`, readiness `blocked_dirty_labels`, training `not_ready_for_training`, and all activation flags false.
+- Live readiness/evaluation proof accepted: turn `9c4f8c77-efec-489e-b283-c46433b601ce`, direct-deliver reconcile `ddr-b5020357e45bc184`, Telegram message `3367`, visible/shadow/universal `PASS`, compact metrics reported dataset size, observed coverage, dirty label ratio, baseline-comparable count, and blocker.
+- Live surface readback proof accepted: turn `f8916aba-3d81-408b-a0fa-314f70d984a2`, direct-deliver reconcile `ddr-3bb341cd70e49c30`, Telegram message `3368`, visible/shadow/universal `PASS`, compact `dreamerv3_candidate_surface` readback, no raw dumps, no hidden second speaker, and no mutation.
+- Non-acceptance recorded: first authority attempt `dccff346-0ed8-4509-815b-1684717ae7fa` returned a safe clarification before P24 state existed and had no delivery id. A later original-wording retry `ba02e720-6fb5-4bc2-8801-a506b0e56c4c` answered correctly and delivered id `3369`, but direct reconcile reported `shadowValidation=FAIL`; it is not counted as closure proof.

@@ -407,7 +407,8 @@ def selected_roadmap_facts(catalog: dict[str, Any]) -> tuple[list[dict[str, Any]
     for phase_id, fact_id, fact_kind in (
         ("P21-001", "source_catalog:p21_current_label", "project_roadmap_phase_status"),
         ("P23-001", "source_catalog:p23_current_label", "project_roadmap_phase_status"),
-        ("P24-001", "source_catalog:p24_dreamerv3_candidate", "project_roadmap_future_candidate"),
+        ("P24-001", "source_catalog:p24_current_label", "project_roadmap_phase_status"),
+        ("P24-001", "source_catalog:p24_dreamerv3_candidate", "project_roadmap_candidate_status"),
         ("P25-001", "source_catalog:p25_neural_cfc_candidate", "project_roadmap_future_candidate"),
     ):
         match = next(

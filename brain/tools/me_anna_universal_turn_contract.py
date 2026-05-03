@@ -56,6 +56,13 @@ DREAMER_LITE_BOUNDARY_INTENTS = {
     "dreamer_lite_rollout_review",
     "world_model_rollout_trace",
 }
+DREAMERV3_CANDIDATE_BOUNDARY_INTENTS = {
+    "dreamerv3_candidate",
+    "dreamerv3_candidate_review",
+    "world_model_candidate",
+    "world_model_candidate_dataset",
+    "world_model_candidate_evaluation",
+}
 
 
 def now_iso() -> str:
@@ -272,6 +279,22 @@ def build_universal_turn_contract(
                     "dreamer_lite:authority_boundary",
                     "proposal_candidates:authority_boundary",
                     "operator_evolution_contract:authority_boundary",
+                    "commit_decision:authority_boundary",
+                ],
+                "inventoryFieldRef": "turnUnderstandingContract.answerSeed",
+                "status": "bounded_by_controller_contract",
+            }
+        ]
+    if not claim_ledger and candidate and primary_intent in DREAMERV3_CANDIDATE_BOUNDARY_INTENTS:
+        claim_ledger = [
+            {
+                "claimId": "dreamerv3_candidate:dataset_boundary",
+                "claimType": "dreamerv3_candidate_boundary",
+                "claimText": "Visible answer is a bounded DreamerV3-style candidate answer; P24 can compile dataset/readiness/evaluation evidence only and cannot train or activate DreamerV3, execute actions, mutate, schedule, speak, or activate neural CfC.",
+                "supportingFactIds": [
+                    "dreamerv3_candidate:authority_boundary",
+                    "dreamerv3_candidate:readiness_status",
+                    "dreamer_lite:authority_boundary",
                     "commit_decision:authority_boundary",
                 ],
                 "inventoryFieldRef": "turnUnderstandingContract.answerSeed",

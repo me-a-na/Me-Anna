@@ -32,6 +32,7 @@ EXPECTED_SURFACES = {
     "temporal_prior_surface",
     "hermes_donor_surface",
     "dreamer_lite_rollout_surface",
+    "dreamerv3_candidate_surface",
     "browser_surface",
     "external_action_surface",
     "self_graph_surface",
@@ -199,6 +200,10 @@ def main() -> int:
     for surface_id in dreamer_lite_surfaces:
         require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P23 Dreamer-Lite surface", failures)
         require(definitions[surface_id]["authority"] == "dreamer_lite_evidence_only", f"{surface_id} must remain Dreamer-Lite evidence only", failures)
+    dreamerv3_candidate_surfaces = getattr(catalog, "DREAMERV3_CANDIDATE_SURFACES", set())
+    for surface_id in dreamerv3_candidate_surfaces:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P24 DreamerV3-style candidate surface", failures)
+        require(definitions[surface_id]["authority"] == "dreamerv3_candidate_evidence_only", f"{surface_id} must remain DreamerV3 candidate evidence only", failures)
     browser_surfaces = getattr(catalog, "BROWSER_SURFACES", set())
     for surface_id in browser_surfaces:
         require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P18 browser surface", failures)
@@ -219,7 +224,7 @@ def main() -> int:
     for surface_id in compact_identity_surfaces:
         require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P15 compact identity surface", failures)
         require(definitions[surface_id]["authority"] == "controller_self_evidence_only", f"{surface_id} must remain controller self evidence only", failures)
-    for surface_id in EXPECTED_SURFACES - catalog.FIRST_BATCH_SURFACES - catalog.READ_ONLY_MASTER_SURFACES - trace_surfaces - proposal_surfaces - evaluation_surfaces - commit_decision_surfaces - operator_evolution_surfaces - context_attention_surfaces - imaginarium_surfaces - temporal_prior_surfaces - hermes_donor_surfaces - dreamer_lite_surfaces - browser_surfaces - external_action_surfaces - delivery_receipt_surfaces - source_catalog_surfaces - compact_identity_surfaces - outcome_awareness_surfaces:
+    for surface_id in EXPECTED_SURFACES - catalog.FIRST_BATCH_SURFACES - catalog.READ_ONLY_MASTER_SURFACES - trace_surfaces - proposal_surfaces - evaluation_surfaces - commit_decision_surfaces - operator_evolution_surfaces - context_attention_surfaces - imaginarium_surfaces - temporal_prior_surfaces - hermes_donor_surfaces - dreamer_lite_surfaces - dreamerv3_candidate_surfaces - browser_surfaces - external_action_surfaces - delivery_receipt_surfaces - source_catalog_surfaces - compact_identity_surfaces - outcome_awareness_surfaces:
         require(definitions[surface_id]["status"] != "openable_compact", f"{surface_id} must not be openable without a proven tranche", failures)
 
     always = surfaces.build_always_core_deck(base)
@@ -341,6 +346,8 @@ def main() -> int:
     require("open_more_required:temporal_prior_surface" in p21_legacy_missing, "legacy CFC temporal fact refs must alias to temporal_prior_surface", failures)
     p23_missing = surfaces.open_more_validation_issues({"requiredFactsForAnswer": ["dreamer_lite:latest", "world_model_rollout:latest"]}, {"openedSurfaceIds": []})
     require("open_more_required:dreamer_lite_rollout_surface" in p23_missing, "Dreamer-Lite/world-model fact refs must require dreamer_lite_rollout_surface", failures)
+    p24_missing = surfaces.open_more_validation_issues({"requiredFactsForAnswer": ["dreamerv3_candidate:latest", "world_model_candidate:latest"]}, {"openedSurfaceIds": []})
+    require("open_more_required:dreamerv3_candidate_surface" in p24_missing, "DreamerV3 candidate/world-model candidate fact refs must require dreamerv3_candidate_surface", failures)
 
     missing_base = {"turnId": "missing", "sourceCatalog": {"workspace": str(workspace / "missing-root")}}
     missing_selected = surfaces.open_selected_surfaces(missing_base, {"surfaceIds": ["subjective_state_surface"]})

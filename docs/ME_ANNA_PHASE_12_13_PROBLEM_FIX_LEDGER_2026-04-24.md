@@ -3466,6 +3466,45 @@ Proof boundary:
 - No runtime activation without offline evaluation, held-out proof, P18 CommitDecision, rollback plan, and live read-only evidence proof.
 - Neural CfC may only predict bounded temporal signals such as recurrence timing, instability, failure pressure, due-task slippage, salience drift, or action-outcome timing.
 
+## P24-001 - DreamerV3-Style World Model Candidate
+
+Status: implementation target for the next tranche; not full DreamerV3 training.
+
+Problem:
+- P15-P23 now provide trace, proposal, proof, decision, contract, Imaginarium/context, temporal-prior, Hermes donor, and Dreamer-Lite rollout records.
+- ME-ANNA still has no controller-owned dataset/readiness/evaluation layer that can honestly decide whether a later learned DreamerV3-style world model is justified.
+
+Owner/root cause:
+- Controller-owned DreamerV3-style candidate evidence layer.
+- P23 Dreamer-Lite rollout traces are useful hypotheses, but they are not a versioned dataset, not baseline evaluation, and not learned model readiness proof.
+
+Required fix:
+- Add `WorldModelCandidateDataset` and `WorldModelEvaluationRecord` state/events under `brain/_state/lifecycle/dreamerv3-candidate-state.json` and `brain/_state/lifecycle/dreamerv3-candidate-events.jsonl`.
+- Compile versioned state/action/outcome/reward/error tuples from P15-P23 evidence only.
+- Add openable compact `dreamerv3_candidate_surface`.
+- Preserve readiness status, dirty/insufficient-data blockers, deterministic baseline metrics, held-out split refs, redaction boundary, and authority flags.
+
+Backtrace requirements:
+- `P25` neural CfC needs timestamped tuple refs, `dt`/timing refs, recurrence refs, timing error refs, and baseline comparison targets.
+- Later learned DreamerV3-style work needs stable observation/action/outcome/reward/error schemas, dataset versioning, redaction boundaries, and held-out evaluation splits.
+- Any act/try disposition from P24 must route to P19/P18 gates; P24 cannot execute or mutate.
+
+Proof plan:
+- Focused tests must prove dataset tuple compilation, insufficient/dirty-data blocking, P23 rollout expected-vs-observed ingestion without mutating P23 records, compact surface output, and all authority flags false.
+- Regression must cover P15-P23, delivery receipts, memory/doctrine writes, Backvoice authority, April 10 recall, no-lexical semantic ownership, and final visible hygiene.
+- Live proof must use sequential Telegram prompts and prove visible/shadow/universal `PASS`, real delivery id, compact `dreamerv3_candidate_surface` evidence, no raw dumps, no hidden second speaker, and no mutation.
+
+Proof result:
+- Focused/static/regression proof passed on 2026-05-03: touched Python compile, `dreamerv3_candidate_selftest.py`, `source_catalog_surface_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, `universal_main_ctl_turn_contract_selftest.py`, no-lexical semantic ownership, final visible hygiene, `git diff --check`, and the P15-P23 regression spine.
+- Live authority proof accepted with explicit surface request: turn `1b11a395-7218-4579-97dc-4f0ddc05a4cb`, direct-deliver reconcile `ddr-a4cb87bf7e74e1ba`, Telegram message `3366`, visible/shadow/universal `PASS`, answer cited `dreamerv3_candidate_surface`, readiness `blocked_dirty_labels`, training `not_ready_for_training`, and all activation flags false.
+- Live readiness/evaluation proof accepted: turn `9c4f8c77-efec-489e-b283-c46433b601ce`, direct-deliver reconcile `ddr-b5020357e45bc184`, Telegram message `3367`, visible/shadow/universal `PASS`, compact metrics reported dataset size, observed coverage, dirty label ratio, baseline-comparable count, and blocker.
+- Live surface readback proof accepted: turn `f8916aba-3d81-408b-a0fa-314f70d984a2`, direct-deliver reconcile `ddr-3bb341cd70e49c30`, Telegram message `3368`, visible/shadow/universal `PASS`, compact `dreamerv3_candidate_surface` readback, no raw dumps, no hidden second speaker, and no mutation.
+- Non-acceptance recorded: first authority attempt `dccff346-0ed8-4509-815b-1684717ae7fa` returned a safe clarification before P24 state existed and had no delivery id. A later original-wording retry `ba02e720-6fb5-4bc2-8801-a506b0e56c4c` answered correctly and delivered id `3369`, but direct reconcile reported `shadowValidation=FAIL`; it is not counted as closure proof.
+
+Boundary:
+- P24 is not full DreamerV3, not neural CfC, not Dreamer-Lite replacement, not action execution, not scheduling, not memory/doctrine/code/browser/GitHub mutation, not semantic routing, and not a speaker.
+- No prompt-word or keyword semantic ownership is allowed.
+
 ## P22-001 - Hermes Donor / Skills / Trajectory / RL
 
 Status: implemented and live-proven on 2026-05-03.

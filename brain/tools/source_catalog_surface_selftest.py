@@ -77,20 +77,27 @@ def main() -> int:
         f"AlwaysCore handle must advertise P24 local roadmap fact handle without fact text: {handle}",
         failures,
     )
+    require(
+        "source_catalog:p24_current_label" in (handle.get("factHandles") if isinstance(handle.get("factHandles"), list) else []),
+        f"AlwaysCore handle must advertise P24 current local roadmap fact handle without fact text: {handle}",
+        failures,
+    )
     opened = catalog.open_surface(base_deck, "source_catalog_surface") or {}
     payload = opened.get("sourceCatalogSurface") if isinstance(opened.get("sourceCatalogSurface"), dict) else {}
     require(payload.get("available") is True, f"source_catalog_surface payload must be available: {payload}", failures)
 
     p21 = fact_by_id(payload, "source_catalog:p21_current_label")
     p23 = fact_by_id(payload, "source_catalog:p23_current_label")
+    p24_current = fact_by_id(payload, "source_catalog:p24_current_label")
     p24 = fact_by_id(payload, "source_catalog:p24_dreamerv3_candidate")
     p25 = fact_by_id(payload, "source_catalog:p25_neural_cfc_candidate")
     require("Temporal Prior Compiler" in str(p21.get("text") or ""), f"P21 fact must carry canonical rename: {p21}", failures)
     require("Dreamer-Lite" in str(p23.get("text") or ""), f"P23 fact must carry Dreamer-Lite label: {p23}", failures)
+    require("P24-001" in str(p24_current.get("text") or "") or "DreamerV3" in str(p24_current.get("text") or ""), f"P24 current fact must carry P24/DreamerV3 label: {p24_current}", failures)
     require("DreamerV3" in str(p24.get("text") or ""), f"P24 fact must carry DreamerV3 future placement: {p24}", failures)
     require("Neural CfC" in str(p25.get("text") or ""), f"P25 fact must carry real neural CfC future placement: {p25}", failures)
     require(
-        all((fact.get("sourceSurface") == "source_catalog_surface") for fact in (p21, p23, p24, p25) if fact),
+        all((fact.get("sourceSurface") == "source_catalog_surface") for fact in (p21, p23, p24_current, p24, p25) if fact),
         "roadmap facts must cite source_catalog_surface",
         failures,
     )

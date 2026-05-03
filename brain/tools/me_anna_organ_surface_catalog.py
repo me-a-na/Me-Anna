@@ -23,6 +23,7 @@ import me_anna_external_action_contract
 import me_anna_hermes_donor_registry
 import me_anna_imaginarium_mode
 import me_anna_dreamer_lite_rollout
+import me_anna_dreamerv3_candidate
 import me_anna_operator_evolution_contract
 import me_anna_outcome_awareness
 import me_anna_proposal_compiler
@@ -98,6 +99,10 @@ DREAMER_LITE_SURFACES = {
     "dreamer_lite_rollout_surface",
 }
 
+DREAMERV3_CANDIDATE_SURFACES = {
+    "dreamerv3_candidate_surface",
+}
+
 BROWSER_SURFACES = {
     "browser_surface",
 }
@@ -138,6 +143,7 @@ SURFACE_WRAPPER_KEYS = {
     "temporal_prior_surface": "temporalPriorSurface",
     "hermes_donor_surface": "hermesDonorSurface",
     "dreamer_lite_rollout_surface": "dreamerLiteRolloutSurface",
+    "dreamerv3_candidate_surface": "dreamerv3CandidateSurface",
     "browser_surface": "browserSurface",
     "external_action_surface": "externalActionSurface",
     "delivery_receipt_surface": "deliveryReceiptSurface",
@@ -169,6 +175,8 @@ FACT_PREFIX_TO_SURFACE = {
     "hermes_donor": "hermes_donor_surface",
     "dreamer_lite": "dreamer_lite_rollout_surface",
     "world_model_rollout": "dreamer_lite_rollout_surface",
+    "dreamerv3_candidate": "dreamerv3_candidate_surface",
+    "world_model_candidate": "dreamerv3_candidate_surface",
     "browser": "browser_surface",
     "external_action": "external_action_surface",
     "delivery_receipt": "delivery_receipt_surface",
@@ -520,6 +528,39 @@ SURFACE_SPECS: tuple[OrganSurfaceSpec, ...] = (
         "latest_rollout_trace",
         "Dreamer-Lite rollout traces are evidence only; they cannot speak, mutate, schedule, execute, train, activate DreamerV3, or replace Main/CTL.",
         "Compact P23 state/action/outcome rollout hypotheses with expected-vs-observed refs and authority boundary.",
+    ),
+    OrganSurfaceSpec(
+        "dreamerv3_candidate_surface",
+        "DreamerV3-Style Candidate",
+        (
+            "main_ctl",
+            "dreamerv3_candidate",
+            "dreamer_lite_rollout",
+            "turn_experience_trace",
+            "temporal_prior_compiler",
+            "evaluation_plan",
+            "commit_decision",
+        ),
+        "world_model_candidate_surface",
+        "dreamerv3_candidate_evidence_only",
+        "openable_compact",
+        "phase24_dreamerv3_candidate_dataset",
+        (
+            rel("brain", "_state", "lifecycle", "dreamerv3-candidate-state.json"),
+            rel("brain", "_state", "lifecycle", "dreamerv3-candidate-events.jsonl"),
+            rel("brain", "_state", "lifecycle", "turn-experience-trace-state.json"),
+            rel("brain", "_state", "lifecycle", "dreamer-lite-rollouts-state.json"),
+            rel("brain", "_state", "lifecycle", "temporal-priors-state.json"),
+            rel("brain", "_state", "lifecycle", "outcome-awareness-state.json"),
+            rel("brain", "_state", "lifecycle", "evaluation-plans-state.json"),
+            rel("brain", "_state", "lifecycle", "commit-decisions-state.json"),
+        ),
+        "dreamerv3_candidate_state",
+        "open_only_when_requested_or_required",
+        5600,
+        "latest_candidate_dataset",
+        "DreamerV3-style candidate records are evidence only; they cannot train, activate a learned model, speak, mutate, schedule, execute, or replace Main/CTL.",
+        "Compact P24 world-model candidate dataset, deterministic readiness/baseline metrics, blocked reasons, and authority boundary.",
     ),
     OrganSurfaceSpec(
         "browser_surface",
@@ -981,6 +1022,12 @@ def source_aliases() -> dict[str, str]:
             "world_model_rollout": "dreamer_lite_rollout_surface",
             "world_model_rollout_trace": "dreamer_lite_rollout_surface",
             "world_model_tuple": "dreamer_lite_rollout_surface",
+            "dreamerv3": "dreamerv3_candidate_surface",
+            "dreamerv3_candidate": "dreamerv3_candidate_surface",
+            "dreamerv3_candidate_surface": "dreamerv3_candidate_surface",
+            "world_model_candidate": "dreamerv3_candidate_surface",
+            "world_model_candidate_dataset": "dreamerv3_candidate_surface",
+            "world_model_evaluation": "dreamerv3_candidate_surface",
             "delivery_receipt": "delivery_receipt_surface",
             "delivery_receipt_state": "delivery_receipt_surface",
             "delivery_receipt_surface": "delivery_receipt_surface",
@@ -1362,6 +1409,7 @@ OPENERS = {
     "temporal_prior_surface": lambda base_deck, request=None: me_anna_temporal_prior_compiler.surface_payload(base_deck, request=request),
     "hermes_donor_surface": lambda base_deck, request=None: me_anna_hermes_donor_registry.surface_payload(base_deck, request=request),
     "dreamer_lite_rollout_surface": lambda base_deck, request=None: me_anna_dreamer_lite_rollout.surface_payload(base_deck, request=request),
+    "dreamerv3_candidate_surface": lambda base_deck, request=None: me_anna_dreamerv3_candidate.surface_payload(base_deck, request=request),
     "browser_surface": lambda base_deck, request=None: me_anna_browser_surface.surface_payload(base_deck, request=request),
     "external_action_surface": lambda base_deck, request=None: me_anna_external_action_contract.surface_payload(base_deck, request=request),
     "delivery_receipt_surface": lambda base_deck, request=None: me_anna_direct_deliver_reconcile.surface_payload(base_deck, request=request),
@@ -1404,6 +1452,7 @@ def open_surface(base_deck: dict[str, Any], surface_id: str, request: dict[str, 
         or surface_id in TEMPORAL_PRIOR_SURFACES
         or surface_id in HERMES_DONOR_SURFACES
         or surface_id in DREAMER_LITE_SURFACES
+        or surface_id in DREAMERV3_CANDIDATE_SURFACES
         or surface_id in BROWSER_SURFACES
         or surface_id in EXTERNAL_ACTION_SURFACES
         or surface_id in DELIVERY_RECEIPT_SURFACES

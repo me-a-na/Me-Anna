@@ -210,11 +210,16 @@ SURFACE_BUNDLES: dict[str, list[str]] = {
         "context_attention_surface",
         "operator_evolution_contract_surface",
     ],
-    "temporal_prior_bundle": [
-        "temporal_prior_surface",
-        "context_attention_surface",
-        "turn_experience_trace_surface",
-    ],
+        "temporal_prior_bundle": [
+            "temporal_prior_surface",
+            "context_attention_surface",
+            "turn_experience_trace_surface",
+        ],
+        "world_model_candidate_bundle": [
+            "dreamerv3_candidate_surface",
+            "dreamer_lite_rollout_surface",
+            "temporal_prior_surface",
+        ],
 }
 
 IDENTITY_SPINE_FAMILIES = {
@@ -361,6 +366,7 @@ def compact_surface_catalog_handle(item: dict[str, Any]) -> dict[str, Any]:
             "source_catalog:p21_current_label",
             "source_catalog:p23_current_label",
             "source_catalog:p24_dreamerv3_candidate",
+            "source_catalog:p24_current_label",
             "source_catalog:p25_neural_cfc_candidate",
         ]
     return handle
