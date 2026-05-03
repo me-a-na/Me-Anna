@@ -66,6 +66,7 @@ import me_anna_temporal_prior_compiler
 import me_anna_commit_decision
 import me_anna_evaluation_plan
 import me_anna_hermes_donor_registry
+import me_anna_dreamer_lite_rollout
 import me_anna_operator_evolution_contract
 import me_anna_proposal_compiler
 import me_anna_reasoning_tiers
@@ -20542,6 +20543,56 @@ def attach_hermes_donor_registry_result_from_turn_understanding(
         "activatesDonorSkill": False,
         "activatesRlTraining": False,
         "activatesDynamicDomainExpansion": False,
+    }
+    return result
+
+
+def attach_dreamer_lite_rollout_result_from_evidence(
+    workspace: pathlib.Path,
+    bundle: dict[str, Any],
+) -> dict[str, Any]:
+    """Attach P23 Dreamer-Lite rollout evidence after P15-P22 records exist.
+
+    Dreamer-Lite observes typed lifecycle evidence only. It cannot execute,
+    schedule, mutate, route semantic meaning, speak, train DreamerV3, or
+    activate neural CfC.
+    """
+
+    if not isinstance(bundle, dict):
+        return {"status": "SKIP", "reason": "missing_bundle", "authority": "evidence_only"}
+    try:
+        result = me_anna_dreamer_lite_rollout.compile_rollouts(workspace)
+    except Exception as exc:
+        result = {
+            "status": "FAIL",
+            "reason": "dreamer_lite_rollout_compile_failed",
+            "error": str(exc)[:300],
+            "authority": "evidence_only",
+            "activatesWorldModel": False,
+            "activatesDreamerV3": False,
+            "activatesNeuralCfC": False,
+        }
+    compact_result = {
+        "status": result.get("status"),
+        "compiledAt": result.get("compiledAt"),
+        "rolloutCount": result.get("rolloutCount"),
+        "eventCount": result.get("eventCount"),
+        "authority": "evidence_only",
+        "activatesWorldModel": False,
+        "activatesDreamerV3": False,
+        "activatesNeuralCfC": False,
+    }
+    bundle["dreamerLiteRolloutResult"] = compact_result
+    state = result.get("state") if isinstance(result.get("state"), dict) else {}
+    bundle["dreamerLiteRolloutStateRef"] = {
+        "schemaVersion": me_anna_dreamer_lite_rollout.DREAMER_LITE_SCHEMA_VERSION,
+        "statePath": str(me_anna_dreamer_lite_rollout.DREAMER_LITE_STATE_REL),
+        "eventsPath": str(me_anna_dreamer_lite_rollout.DREAMER_LITE_EVENTS_REL),
+        "latestRolloutIds": state.get("latestRolloutIds") if isinstance(state.get("latestRolloutIds"), list) else [],
+        "authority": "evidence_only",
+        "activatesWorldModel": False,
+        "activatesDreamerV3": False,
+        "activatesNeuralCfC": False,
     }
     return result
 
@@ -88737,6 +88788,7 @@ def persist_canonical_turn_state_bundle(
             attach_operator_evolution_contract_result_from_decisions(workspace, bundle)
             attach_temporal_prior_result_from_evidence(workspace, bundle)
             attach_hermes_donor_registry_result_from_turn_understanding(workspace, bundle)
+            attach_dreamer_lite_rollout_result_from_evidence(workspace, bundle)
         except Exception as exc:
             bundle["turnExperienceTraceError"] = {
                 "status": "trace_compile_failed",
@@ -89796,6 +89848,7 @@ def finalize_turn_start_result(
                 "operatorDoctrineWriteResult",
                 "operatorMemoryWriteResult",
                 "hermesDonorRegistryResult",
+                "dreamerLiteRolloutResult",
                 "finalVisibleOutputSourceContract",
                 "visibleAnswerSourceKind",
                 "visibleAnswerSourcePath",
@@ -96017,6 +96070,7 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
                 attach_operator_evolution_contract_result_from_decisions(workspace, bundle)
                 attach_temporal_prior_result_from_evidence(workspace, bundle)
                 attach_hermes_donor_registry_result_from_turn_understanding(workspace, bundle)
+                attach_dreamer_lite_rollout_result_from_evidence(workspace, bundle)
             except Exception as exc:
                 bundle["turnExperienceTraceError"] = {
                     "status": "trace_compile_failed_after_receipt",
@@ -96096,6 +96150,7 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
             attach_operator_evolution_contract_result_from_decisions(workspace, bundle)
             attach_temporal_prior_result_from_evidence(workspace, bundle)
             attach_hermes_donor_registry_result_from_turn_understanding(workspace, bundle)
+            attach_dreamer_lite_rollout_result_from_evidence(workspace, bundle)
         except Exception as exc:
             bundle["turnExperienceTraceError"] = {
                 "status": "trace_compile_failed_after_receipt",
@@ -96732,10 +96787,11 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
     turn_end_call_metadata = normalize_turn_end_call_metadata(payload, turn_state_bundle)
     try:
         attach_hermes_donor_registry_result_from_turn_understanding(workspace, turn_state_bundle)
+        attach_dreamer_lite_rollout_result_from_evidence(workspace, turn_state_bundle)
     except Exception as exc:
         turn_state_bundle["hermesDonorRegistryError"] = {
             "status": "FAIL",
-            "reason": "turn_end_hermes_donor_attach_failed",
+            "reason": "turn_end_hermes_or_dreamer_lite_attach_failed",
             "error": compact_text(str(exc), 240),
             "authority": "diagnostic_only",
         }

@@ -359,6 +359,8 @@ def compact_surface_catalog_handle(item: dict[str, Any]) -> dict[str, Any]:
         handle["factHandles"] = [
             "source_catalog:local_truth_refs",
             "source_catalog:p21_current_label",
+            "source_catalog:p23_current_label",
+            "source_catalog:p24_dreamerv3_candidate",
             "source_catalog:p25_neural_cfc_candidate",
         ]
     return handle
@@ -1116,6 +1118,8 @@ def required_surface_ids_for_decision(decision: dict[str, Any]) -> set[str]:
         required.add("imaginarium_trace_surface")
     if coerce_text(item.get("requiredSurfaceClass")) in {"temporal_prior_surface", "temporal_prior", "temporal_priors", "temporal_prior_compiler", "cfc_temporal_prior_surface", "cfc", "cfc_temporal", "cfc_temporal_prior", "cfc_temporal_priors"}:
         required.add("temporal_prior_surface")
+    if coerce_text(item.get("requiredSurfaceClass")) in {"dreamer_lite_rollout_surface", "dreamer_lite", "dreamer_lite_rollout", "world_model_rollout", "world_model_rollout_trace", "world_model_tuple"}:
+        required.add("dreamer_lite_rollout_surface")
     if coerce_text(item.get("requiredSurfaceClass")) in {"delivery_receipt_surface", "delivery_receipt", "telegram_delivery_receipt", "direct_deliver_reconcile"}:
         required.add("delivery_receipt_surface")
     if coerce_text(item.get("requiredSurfaceClass")) in {"source_catalog_surface", "source_catalog", "project_roadmap", "project_plan", "phase_ledger", "repo_law", "controller_roadmap_truth"}:

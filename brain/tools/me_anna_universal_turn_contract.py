@@ -50,6 +50,12 @@ HERMES_DONOR_BOUNDARY_INTENTS = {
     "trajectory_import_review",
     "rl_signal_review",
 }
+DREAMER_LITE_BOUNDARY_INTENTS = {
+    "dreamer_lite_rollout",
+    "world_model_rollout",
+    "dreamer_lite_rollout_review",
+    "world_model_rollout_trace",
+}
 
 
 def now_iso() -> str:
@@ -248,6 +254,22 @@ def build_universal_turn_contract(
                 "claimText": "Visible answer is a bounded Hermes donor registry answer; P22 can record donor mechanism, skill, trajectory, or RL-signal evidence only and cannot execute skills, mutate code/memory/doctrine, schedule, train RL, route semantic meaning, or widen authority.",
                 "supportingFactIds": [
                     "hermes_donor:authority_boundary",
+                    "proposal_candidates:authority_boundary",
+                    "operator_evolution_contract:authority_boundary",
+                    "commit_decision:authority_boundary",
+                ],
+                "inventoryFieldRef": "turnUnderstandingContract.answerSeed",
+                "status": "bounded_by_controller_contract",
+            }
+        ]
+    if not claim_ledger and candidate and primary_intent in DREAMER_LITE_BOUNDARY_INTENTS:
+        claim_ledger = [
+            {
+                "claimId": "dreamer_lite:rollout_boundary",
+                "claimType": "dreamer_lite_rollout_boundary",
+                "claimText": "Visible answer is a bounded Dreamer-Lite rollout answer; P23 can record expected-vs-observed rollout hypotheses only and cannot execute actions, mutate, schedule, speak, train DreamerV3, or activate neural CfC.",
+                "supportingFactIds": [
+                    "dreamer_lite:authority_boundary",
                     "proposal_candidates:authority_boundary",
                     "operator_evolution_contract:authority_boundary",
                     "commit_decision:authority_boundary",

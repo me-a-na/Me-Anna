@@ -3498,3 +3498,42 @@ Proof result:
 Boundary:
 - P22 is not Hermes Agent execution, not RL training, not autonomous self-evolution, not Dreamer-lite, not DreamerV3, not neural CfC, and not dynamic domain expansion.
 - No prompt-word or keyword semantic ownership is allowed.
+
+## P23-001 - Dreamer-Lite WorldModelRolloutTrace
+
+Status: implemented and live-proven on 2026-05-03 after checkpoint commit `fdc4fe7b`.
+
+Problem:
+- P15-P22 now provide traces, proposal candidates, proof plans, commit decisions, operator experiment contracts, Imaginarium/context refs, temporal priors, and Hermes donor candidates.
+- ME-ANNA still has no controller-owned place to record bounded imagined consequences of candidate actions without treating those imagined futures as execution authority.
+
+Owner/root cause:
+- Controller-owned Dreamer-Lite rollout evidence layer.
+- Existing `headvoice_dreamer_*` files are older dream/reflection lanes and must remain contributors/evidence only, not the P23 owner.
+
+Required fix:
+- Add compact `WorldModelRolloutTrace` state/events under `brain/_state/lifecycle/dreamer-lite-rollouts-state.json` and `brain/_state/lifecycle/dreamer-lite-rollouts-events.jsonl`.
+- Compile rollout traces from P15-P22 evidence only: TurnExperienceTrace, ProposalCompiler, EvaluationPlan, CommitDecision, OperatorEvolutionContract, Imaginarium/context attention, Temporal Prior Compiler, Hermes donor registry, outcome awareness, and delivery/validation refs.
+- Add openable compact `dreamer_lite_rollout_surface`.
+- Preserve source refs, candidate action/disposition, state refs, temporal-prior refs, expected outcome, predicted failure modes, uncertainty, observed outcome refs, and all non-activation flags.
+
+Backtrace requirements:
+- `P24` DreamerV3-style needs clean rollout tuples with state refs, candidate action, expected outcome, observed outcome refs, uncertainty, and evaluation status.
+- `P25` neural CfC needs timing/dt/recurrence/outcome refs so a learned temporal model can later compare against the deterministic Temporal Prior Compiler baseline.
+- Future action/self-improvement tranches must route any act/try disposition through P19/P18 gates; rollout traces cannot execute.
+
+Proof plan:
+- Focused tests must prove deduped rollout compilation, compact surface opening, source/temporal refs, observed-outcome attachment without mutating source candidates, old headvoice separation, and all authority flags false.
+- Regression must cover P15-P22, delivery receipts, memory/doctrine writes, Backvoice authority, April 10 recall, no-lexical semantic ownership, and final visible hygiene.
+- Live proof must use sequential Telegram prompts and prove visible/shadow/universal `PASS`, real delivery id, compact `dreamer_lite_rollout_surface` evidence, no raw dumps, no hidden second speaker, and no mutation.
+
+Proof result:
+- Focused/static/regression proof passed on 2026-05-03: touched Python compile, `dreamer_lite_rollout_selftest.py`, `source_catalog_surface_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, P15-P22 regression spine, delivery/action/external-reference tests, memory/doctrine writes, Backvoice, recall, no-lexical semantic ownership, final visible hygiene, and `git diff --check`.
+- Live authority proof accepted: turn `ed5e1100-5ce1-40b4-8329-99b75b67ddcd`, direct-deliver reconcile `ddr-dc4df5accdb25cb4`, Telegram message `3362`, visible/shadow/universal `PASS`, P23 state persisted and all action/model activation flags false.
+- Live rollout-hypothesis proof accepted: turn `ae569ddb-71f1-4749-a1b8-ae26f5a30091`, direct-deliver reconcile `ddr-faf18b882c596f3f`, Telegram message `3363`, visible/shadow/universal `PASS`, no execution or mutation.
+- Repaired during proof: passive `turn_trace` rollouts initially masked more meaningful Hermes donor rollouts in compact latest readback. P23 ordering now ranks action-candidate rollouts before passive experience observations without widening authority.
+- Live surface readback proof accepted after repair: turn `3e0cf9c0-af47-48b0-a840-665690686f51`, direct-deliver reconcile `ddr-08aa835ca98db4e3`, Telegram message `3364`, opened `dreamer_lite_rollout_surface` plus `visible_transcript_ledger`, latest rollout `dreamer-lite-0a343d03fe455686` from `hermes_donor`, visible/shadow/universal `PASS`, no raw dumps, no hidden second speaker, and no mutation.
+
+Boundary:
+- P23 is not DreamerV3, not neural CfC, not action execution, not scheduling, not memory/doctrine/code/browser/GitHub mutation, not semantic routing, and not a speaker.
+- No prompt-word or keyword semantic ownership is allowed.

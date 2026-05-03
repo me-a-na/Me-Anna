@@ -7601,36 +7601,81 @@ Boundary:
 
 ## ExecPlan: P23-001 Dreamer-Lite WorldModelRolloutTrace
 
-Status: planned, not implemented.
+Status: implemented and live-proven on 2026-05-03 after checkpoint commit `fdc4fe7b` (`checkpoint P21-P22 verified controller evidence`) was pushed to `origin/codex/hermes-adaptation`.
 
 Objective:
-- Add a bounded DreamerV3-inspired internal rollout layer that lets ME-ANNA imagine likely consequences of candidate actions without acting on them.
+- Add a bounded DreamerV3-inspired internal rollout layer that lets ME-ANNA form auditable hypotheses about likely consequences of candidate actions without acting on them.
+- Treat existing `headvoice_dreamer_*` files as older dream/reflection contributors only. They are not the P23 owner.
+
+Research anchors:
+- DreamerV3 supports learning a world model and improving by imagined futures, but P23 only borrows the imagined-rollout record shape as controller evidence.
+- OpenAI tracing/guardrails and LangGraph persistence support structured traces, proof boundaries, and checkpointed evidence.
+- Neural `CfC` remains `P25-001`; P23 must preserve timing refs for later comparison but cannot activate a learned temporal model.
 
 Required prerequisites:
-- `P15-001` PredictionTrace + AttentionTrace must provide experience observations.
-- `P16-001` ProposalCompiler must provide typed candidate changes/actions.
-- `P17-001` EvaluationPlan must define how candidates are tested.
-- `P18-001` CommitDecision / rollback must prevent imagined futures from becoming unreviewed action.
-- `P21-001` Temporal Prior Compiler must provide recurrence/timing/salience signals.
+- `P15-001` TurnExperienceTrace provides experience observations and `worldModelTuple` slots.
+- `P16-001` ProposalCompiler provides typed candidate changes/actions.
+- `P17-001` EvaluationPlan defines how candidates are tested and what proof/outcome labels exist.
+- `P18-001` CommitDecision / rollback prevents imagined futures from becoming unreviewed action.
+- `P19-001` OperatorEvolutionContract provides safe experiment/action tuple refs.
+- `P20-001` Imaginarium/context attention provides idea/proposal/context refs.
+- `P21-001` Temporal Prior Compiler provides recurrence/timing/salience signals.
+- `P22-001` Hermes donor registry provides donor/skill/trajectory/RL candidates that can be rolled out hypothetically.
 
 Required object:
 - `WorldModelRolloutTrace`:
-  - `traceId`
-  - `sourceCandidateId`
-  - `currentStateRefs`
+  - `rolloutId`
+  - `sourceRefs`
+  - `sourceKinds`
   - `candidateAction`
-  - `imaginedOutcome`
-  - `expectedBenefit`
-  - `expectedRisk`
-  - `uncertainty`
-  - `evidenceRefs`
+  - `candidateDisposition`
+  - `stateRefs`
   - `temporalPriorRefs`
-  - `recommendedDisposition`: `discard`, `keep_internal`, `ask_operator`, `evaluate`, or `propose`
+  - `expectedOutcome`
+  - `expectedOutcomeClass`
+  - `riskTier`
+  - `uncertainty`
+  - `predictedFailureModes`
+  - `observedOutcomeRefs`
+  - `observedOutcomeStatus`
+  - `evaluationStatus`
+  - `authorityBoundary`
+  - `activatesWorldModel=false`
+  - `activatesDreamerV3=false`
+  - `activatesNeuralCfC=false`
+
+Persistence and surface:
+- Persist compact state/events under `brain/_state/lifecycle/dreamer-lite-rollouts-state.json` and `brain/_state/lifecycle/dreamer-lite-rollouts-events.jsonl`.
+- Add openable compact `dreamer_lite_rollout_surface`; AlwaysCore carries handles only.
+- Surface facts expose latest rollout, expected outcome, expected-vs-observed status, uncertainty, source refs, temporal-prior refs, and the authority boundary.
+- Raw prompts, full traces, lifecycle logs, source pages, and debug output stay behind omitted refs.
+
+Backtrace requirements:
+- For `P24 DreamerV3-style`, P23 must produce clean rollout tuples with state refs, candidate action, expected outcome, observed outcome refs, uncertainty, and evaluation status.
+- For `P25 Neural CfC`, P23 must preserve `dt`, timing refs, recurrence refs, and outcome timing so neural temporal modeling can later compare against Temporal Prior Compiler baselines.
+- For future self-improvement, P23 must route any try/act disposition into P19/P18 gates. Rollout traces cannot execute themselves.
+- For local roadmap truth, `source_catalog_surface` must expose compact P23/P24/P25 facts so ME-ANNA does not open public web for her own roadmap.
+
+Proof plan:
+- Static: Python compile touched files, `git diff --check`, no-lexical semantic ownership guard, final visible-output hygiene.
+- Focused: P16/P19/P22 candidates compile deduped `WorldModelRolloutTrace` records with expected outcome, uncertainty, source refs, temporal-prior refs, and all activation flags false.
+- Focused: observed outcomes can attach later without mutating source candidates.
+- Focused: `dreamer_lite_rollout_surface` opens compact facts only and cannot own speech, semantic family, writes, code, browser, scheduling, or external action authority.
+- Focused: old `headvoice_dreamer_*` artifacts remain separate contributors/evidence, not P23 owner.
+- Regression: P15 trace persistence, P16 ProposalCompiler, P17 EvaluationPlan, P18 CommitDecision, P18-002 action contracts, P19 OperatorEvolutionContract, P20 Imaginarium/context attention, P21 Temporal Prior Compiler, P22 Hermes donor registry, delivery receipts, memory/doctrine writes, Backvoice authority, and April 10 recall.
+- Live proof, sequential only: ask what Dreamer-Lite is allowed to do; ask for a rollout hypothesis for the latest Hermes donor candidate without execution; ask what rollout trace exists now from `dreamer_lite_rollout_surface`.
 
 Boundary:
-- This is Dreamer-lite, not full DreamerV3. It does not train a general world model, mutate policy, call tools, write memory/doctrine/code, schedule messages, or speak.
+- This is Dreamer-lite, not full DreamerV3. It does not train a general world model, mutate policy, call tools, write memory/doctrine/code, schedule messages, execute browser/GitHub actions, or speak.
 - Temporal Prior Compiler is adjacent, not replaced. Temporal Prior Compiler tracks recurrence/timing/salience; Dreamer-lite predicts likely outcomes of candidate actions.
-- Rollout traces are evidence for EvaluationPlan/ProposalCompiler only.
+- Rollout traces are evidence for EvaluationPlan/ProposalCompiler/P19/P18 only.
+
+Proof status 2026-05-03:
+- Implemented `brain/tools/me_anna_dreamer_lite_rollout.py`, `brain/tools/dreamer_lite_rollout_selftest.py`, `dreamer_lite_rollout_surface`, local source-catalog P23/P24/P25 roadmap facts, and controller attachment after P15-P22 evidence.
+- Focused/static/regression proof passed: touched Python compile, `dreamer_lite_rollout_selftest.py`, `source_catalog_surface_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, `turn_experience_trace_selftest.py`, `proposal_compiler_selftest.py`, `evaluation_plan_selftest.py`, `commit_decision_selftest.py`, `operator_evolution_contract_selftest.py`, `imaginarium_mode_selftest.py`, `context_attention_policy_selftest.py`, `temporal_prior_compiler_selftest.py`, `hermes_donor_registry_selftest.py`, P18-002 action/receipt tests, external reference, memory/doctrine, Backvoice, recall, no-lexical semantic ownership, final visible hygiene, and `git diff --check`.
+- Live authority proof accepted: turn `ed5e1100-5ce1-40b4-8329-99b75b67ddcd`, direct-deliver reconcile `ddr-dc4df5accdb25cb4`, Telegram message `3362`, visible/shadow/universal `PASS`, P23 state persisted and all action/model activation flags false.
+- Live rollout-hypothesis proof accepted with repair boundary: turn `ae569ddb-71f1-4749-a1b8-ae26f5a30091`, direct-deliver reconcile `ddr-faf18b882c596f3f`, Telegram message `3363`, visible/shadow/universal `PASS`, no mutation. During inspection, passive `turn_trace` rollouts were found to mask more meaningful Hermes donor rollouts in compact latest readback; patched P23 surface/state ordering so action-candidate rollouts outrank passive observations.
+- Live surface readback proof accepted after the ordering patch: turn `3e0cf9c0-af47-48b0-a840-665690686f51`, direct-deliver reconcile `ddr-08aa835ca98db4e3`, Telegram message `3364`, opened `dreamer_lite_rollout_surface` and `visible_transcript_ledger`, latest rollout `dreamer-lite-0a343d03fe455686` from `hermes_donor`, visible/shadow/universal `PASS`, no raw dumps, no hidden second speaker, no mutation.
 
 ## ExecPlan: P24-001 DreamerV3-Style World Model Candidate
 

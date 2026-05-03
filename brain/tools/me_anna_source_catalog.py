@@ -406,6 +406,8 @@ def selected_roadmap_facts(catalog: dict[str, Any]) -> tuple[list[dict[str, Any]
     )
     for phase_id, fact_id, fact_kind in (
         ("P21-001", "source_catalog:p21_current_label", "project_roadmap_phase_status"),
+        ("P23-001", "source_catalog:p23_current_label", "project_roadmap_phase_status"),
+        ("P24-001", "source_catalog:p24_dreamerv3_candidate", "project_roadmap_future_candidate"),
         ("P25-001", "source_catalog:p25_neural_cfc_candidate", "project_roadmap_future_candidate"),
     ):
         match = next(
@@ -414,6 +416,8 @@ def selected_roadmap_facts(catalog: dict[str, Any]) -> tuple[list[dict[str, Any]
                 for entry in phase_entries
                 if entry.get("phaseId") == phase_id and (
                     (phase_id == "P21-001" and "Temporal Prior Compiler" in coerce_text(entry.get("text")))
+                    or (phase_id == "P23-001" and ("Dreamer-Lite" in coerce_text(entry.get("text")) or "WorldModelRolloutTrace" in coerce_text(entry.get("text"))))
+                    or (phase_id == "P24-001" and ("DreamerV3" in coerce_text(entry.get("text")) or "World Model Candidate" in coerce_text(entry.get("text"))))
                     or (phase_id == "P25-001" and "Neural CfC" in coerce_text(entry.get("text")))
                 )
             ),
