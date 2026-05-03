@@ -368,11 +368,18 @@ def future_backtrace_slots(candidate: dict[str, Any], plan_status: str) -> dict[
             "unresolvedContradictionRefs": dedupe_strings([coerce_text(candidate.get("failureClass"))], max_items=8),
             "whyInteresting": compact_text(f"Proof may clarify whether {candidate.get('failureClass')} is recurring or resolved.", 220),
         },
+        "temporalPrior": {
+            "recurrenceKey": coerce_text(candidate.get("recurrenceKey")),
+            "freshness": coerce_text(candidate.get("lastObservedAt")),
+            "salience": (as_dict(p16_slots.get("temporalPrior")) or as_dict(p16_slots.get("cfc"))).get("salience"),
+            "failurePressure": (as_dict(p16_slots.get("temporalPrior")) or as_dict(p16_slots.get("cfc"))).get("pressure"),
+            "confidenceDelta": 0,
+        },
         "cfc": {
             "recurrenceKey": coerce_text(candidate.get("recurrenceKey")),
             "freshness": coerce_text(candidate.get("lastObservedAt")),
-            "salience": as_dict(p16_slots.get("cfc")).get("salience"),
-            "failurePressure": as_dict(p16_slots.get("cfc")).get("pressure"),
+            "salience": (as_dict(p16_slots.get("temporalPrior")) or as_dict(p16_slots.get("cfc"))).get("salience"),
+            "failurePressure": (as_dict(p16_slots.get("temporalPrior")) or as_dict(p16_slots.get("cfc"))).get("pressure"),
             "confidenceDelta": 0,
         },
         "dreamerLite": {

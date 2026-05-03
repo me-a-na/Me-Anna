@@ -136,6 +136,7 @@ def main() -> int:
         "outcomeTrace",
         "creditAssignment",
         "proposalHooks",
+        "temporalPriorFeatureVector",
         "cfcFeatureVector",
         "imaginariumRefs",
         "worldModelTuple",
@@ -146,7 +147,8 @@ def main() -> int:
     action_names = {item.get("action") for item in trace["actionTrace"].get("actions", []) if isinstance(item, dict)}
     require({"open_surface", "write_memory", "schedule", "answer"}.issubset(action_names), f"action trace missing actions: {action_names}", failures)
     require(trace["proposalHooks"].get("activatesProposalCompiler") is False, "proposal hook must be inert", failures)
-    require(trace["cfcFeatureVector"].get("activatesCfc") is False, "CFC slot must be inert", failures)
+    require(trace["temporalPriorFeatureVector"].get("activatesNeuralCfC") is False, "temporal-prior slot must not activate neural CfC", failures)
+    require(trace["cfcFeatureVector"].get("activatesCfc") is False, "legacy CFC slot must be inert", failures)
     require(trace["worldModelTuple"].get("activatesWorldModel") is False, "world model slot must be inert", failures)
     require(trace["outcomeTrace"].get("outcomeClass") == "passed_and_delivered", "delivered pass outcome not recognized", failures)
 

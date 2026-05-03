@@ -367,9 +367,30 @@ def delivery_truth_for_turn(workspace: Path, turn_id: str, *, prompt_hash: str =
         state_prompt = coerce_text(bundle.get("promptText"))
         prompt_match = "match" if operator_match or expected in state_prompt else "mismatch"
     me_frames = [item for item in frames if coerce_text(item.get("speaker")) == "me_anna"]
-    latest_me = me_frames[-1] if me_frames else {}
     contract = as_dict(bundle.get("finalVisibleOutputSourceContract"))
     contract_text = coerce_text(contract.get("text"))
+    delivered_me_frames = [
+        frame
+        for frame in me_frames
+        if coerce_text(frame.get("deliveryMessageId")) or coerce_text(frame.get("messageId"))
+    ]
+    exact_delivered_frames = [
+        frame
+        for frame in delivered_me_frames
+        if contract_text and coerce_text(frame.get("visibleText")) == contract_text
+    ]
+    # A stale undelivered visible frame can exist before the message_sent hook
+    # appends the real delivered frame. Reconcile against delivered exact text
+    # first, then latest delivered, then latest frame as pending evidence.
+    latest_me = (
+        exact_delivered_frames[-1]
+        if exact_delivered_frames
+        else delivered_me_frames[-1]
+        if delivered_me_frames
+        else me_frames[-1]
+        if me_frames
+        else {}
+    )
     frame_text = coerce_text(latest_me.get("visibleText"))
     text_match = True
     text_match_status = "not_checkable"
@@ -409,7 +430,7 @@ def delivery_truth_for_turn(workspace: Path, turn_id: str, *, prompt_hash: str =
     out.update(validation_summary(bundle))
     if prompt_match == "mismatch":
         out["truthStatus"] = "turn_prompt_mismatch"
-    elif not text_match:
+    elif not text_match and delivery_id:
         out["truthStatus"] = "delivery_receipt_text_mismatch"
     elif delivery_id:
         out["truthStatus"] = "delivered"

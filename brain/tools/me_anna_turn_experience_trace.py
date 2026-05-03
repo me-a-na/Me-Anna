@@ -614,7 +614,7 @@ def build_imaginarium_refs(bundle: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def build_cfc_feature_vector(
+def build_temporal_prior_feature_vector(
     bundle: dict[str, Any],
     previous_trace: dict[str, Any],
     recurrence_key: str,
@@ -628,7 +628,7 @@ def build_cfc_feature_vector(
     prev_recurrence = coerce_text(as_dict(previous_trace.get("creditAssignment")).get("recurrenceKey"))
     salience = min(1.0, 0.15 + 0.08 * len(refs.get("openedSurfaceIds", [])) + (0.3 if failures else 0.0))
     return {
-        "kind": "CfcFeatureVector",
+        "kind": "TemporalPriorFeatureVector",
         "timestamp": compiled_at,
         "dtSecondsSincePreviousSessionTrace": dt,
         "recurrenceKey": recurrence_key,
@@ -638,17 +638,24 @@ def build_cfc_feature_vector(
         "confidenceDrift": 0.0,
         "repeatedFailurePressure": 1 if prev_recurrence and prev_recurrence == recurrence_key and failures else 0,
         "activatesCfc": False,
+        "activatesNeuralCfC": False,
     }
+
+
+def build_cfc_feature_vector(*args: Any, **kwargs: Any) -> dict[str, Any]:
+    """Compatibility wrapper for pre-rename trace consumers."""
+    return build_temporal_prior_feature_vector(*args, **kwargs)
 
 
 def semantic_trace_hash(trace: dict[str, Any]) -> str:
     clone = copy.deepcopy(trace)
     for key in ("compiledAt", "traceHash"):
         clone.pop(key, None)
-    cfc = as_dict(clone.get("cfcFeatureVector"))
-    if cfc:
-        cfc.pop("timestamp", None)
-        clone["cfcFeatureVector"] = cfc
+    for feature_key in ("temporalPriorFeatureVector", "cfcFeatureVector"):
+        feature = as_dict(clone.get(feature_key))
+        if feature:
+            feature.pop("timestamp", None)
+            clone[feature_key] = feature
     return stable_hash(clone)
 
 
@@ -729,7 +736,8 @@ def compile_turn_experience_trace(
             refs,
             surface_requirement_reconciliation=as_dict(shadow.get("surfaceRequirementReconciliation")),
         ),
-        "cfcFeatureVector": build_cfc_feature_vector(bundle, as_dict(previous_trace), recurrence_key, failures, refs, compiled),
+        "temporalPriorFeatureVector": build_temporal_prior_feature_vector(bundle, as_dict(previous_trace), recurrence_key, failures, refs, compiled),
+        "cfcFeatureVector": build_temporal_prior_feature_vector(bundle, as_dict(previous_trace), recurrence_key, failures, refs, compiled),
         "imaginariumRefs": build_imaginarium_refs(bundle),
         "worldModelTuple": {
             "kind": "WorldModelTuple",
@@ -910,7 +918,7 @@ def surface_payload(base_deck: dict[str, Any], surface_id: str, request: dict[st
     else:
         facts = [
             fact("turn_experience_trace", "current", f"Turn experience {trace.get('traceId')} outcome={outcome.get('outcomeClass') or 'unknown'} action={as_dict(as_list(as_dict(trace.get('actionTrace')).get('actions'))[0] if as_list(as_dict(trace.get('actionTrace')).get('actions')) else {}).get('action') or 'unknown'} ownerHint={credit.get('suspectedOwner') or 'none'}.", trace),
-            fact("turn_experience_trace", "future_slots", "Future-facing slots are present but inert: proposalHooks, cfcFeatureVector, imaginariumRefs, and worldModelTuple do not activate their future phases.", trace),
+            fact("turn_experience_trace", "future_slots", "Future-facing slots are present but inert: proposalHooks, temporalPriorFeatureVector, legacy cfcFeatureVector, imaginariumRefs, and worldModelTuple do not activate their future phases.", trace),
         ]
         summary = f"Turn experience trace {trace.get('traceId')} for turn {trace.get('turnId')}."
     payload = {
@@ -922,7 +930,7 @@ def surface_payload(base_deck: dict[str, Any], surface_id: str, request: dict[st
         "facts": facts,
         "omittedRefs": ["raw_prompt", "raw_lifecycle_dump", "full_model_context", "full_trace_payload"],
         "payloadSize": {},
-        "claimBoundary": "Trace surfaces are compact evidence-only records; they cannot own meaning, speech, writes, proposals, CFC, Imaginarium, or world-model behavior.",
+        "claimBoundary": "Trace surfaces are compact evidence-only records; they cannot own meaning, speech, writes, proposals, Temporal Prior Compiler, Imaginarium, or world-model behavior.",
     }
     payload["payloadSize"] = payload_size(payload)
     return payload

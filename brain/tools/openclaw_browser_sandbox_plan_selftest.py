@@ -33,7 +33,7 @@ def main() -> int:
         _assert_contains(text, "P15-006", doc_name)
         _assert_contains(text, "P18-002", doc_name)
         _assert_contains(text, "P21-001", doc_name)
-        _assert_contains(text, "CFC Temporal Priors", doc_name)
+        _assert_contains(text, "Temporal Prior Compiler", doc_name)
         _assert_contains(text, "me-anna", doc_name)
         _assert_contains(text, "SearXNG", doc_name)
         _assert_contains(text, "DuckDuckGo", doc_name)

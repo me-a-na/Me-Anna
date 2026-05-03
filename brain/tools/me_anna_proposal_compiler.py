@@ -449,12 +449,19 @@ def build_candidate_from_signal(
                 "ideaSourceRefs": dedupe_strings(as_list(as_dict(trace.get("imaginariumRefs")).get("refs")), max_items=8),
                 "curiosityPressureRef": "proposal_candidate:" + dedupe_key[:16],
             },
+            "temporalPrior": {
+                "recurrenceKey": recurrence_key,
+                "salience": (as_dict(trace.get("temporalPriorFeatureVector")) or as_dict(trace.get("cfcFeatureVector"))).get("salience"),
+                "pressure": (as_dict(trace.get("temporalPriorFeatureVector")) or as_dict(trace.get("cfcFeatureVector"))).get("repeatedFailurePressure"),
+                "freshness": coerce_text(trace.get("compiledAt")),
+                "confidenceDrift": (as_dict(trace.get("temporalPriorFeatureVector")) or as_dict(trace.get("cfcFeatureVector"))).get("confidenceDrift"),
+            },
             "cfc": {
                 "recurrenceKey": recurrence_key,
-                "salience": as_dict(trace.get("cfcFeatureVector")).get("salience"),
-                "pressure": as_dict(trace.get("cfcFeatureVector")).get("repeatedFailurePressure"),
+                "salience": (as_dict(trace.get("temporalPriorFeatureVector")) or as_dict(trace.get("cfcFeatureVector"))).get("salience"),
+                "pressure": (as_dict(trace.get("temporalPriorFeatureVector")) or as_dict(trace.get("cfcFeatureVector"))).get("repeatedFailurePressure"),
                 "freshness": coerce_text(trace.get("compiledAt")),
-                "confidenceDrift": as_dict(trace.get("cfcFeatureVector")).get("confidenceDrift"),
+                "confidenceDrift": (as_dict(trace.get("temporalPriorFeatureVector")) or as_dict(trace.get("cfcFeatureVector"))).get("confidenceDrift"),
             },
             "dreamerLite": {
                 "candidateAction": {

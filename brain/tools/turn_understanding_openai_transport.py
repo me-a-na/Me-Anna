@@ -984,10 +984,25 @@ def canonicalize_model_precontract_payload(precontract_payload: dict[str, Any]) 
     return normalized
 
 
-def prune_to_schema(value: Any, schema: dict[str, Any]) -> Any:
+def resolve_local_schema_ref(root_schema: dict[str, Any], ref: Any) -> dict[str, Any]:
+    ref_text = coerce_text(ref)
+    if not ref_text.startswith("#/"):
+        return {}
+    current: Any = root_schema if isinstance(root_schema, dict) else {}
+    for raw_part in ref_text[2:].split("/"):
+        part = raw_part.replace("~1", "/").replace("~0", "~")
+        if not isinstance(current, dict) or part not in current:
+            return {}
+        current = current.get(part)
+    return current if isinstance(current, dict) else {}
+
+
+def prune_to_schema(value: Any, schema: dict[str, Any], root_schema: dict[str, Any] | None = None) -> Any:
     payload = schema if isinstance(schema, dict) else {}
+    root = root_schema if isinstance(root_schema, dict) else payload
     if "$ref" in payload:
-        return value
+        resolved = resolve_local_schema_ref(root, payload.get("$ref"))
+        return prune_to_schema(value, resolved, root) if resolved else value
     schema_type = payload.get("type")
     if schema_type == "object" and isinstance(value, dict):
         properties = payload.get("properties") if isinstance(payload.get("properties"), dict) else {}
@@ -996,17 +1011,17 @@ def prune_to_schema(value: Any, schema: dict[str, Any]) -> Any:
         for key, raw_value in value.items():
             prop_schema = properties.get(key)
             if isinstance(prop_schema, dict):
-                pruned[key] = prune_to_schema(raw_value, prop_schema)
+                pruned[key] = prune_to_schema(raw_value, prop_schema, root)
                 continue
             if additional_properties is True:
                 pruned[key] = raw_value
                 continue
             if isinstance(additional_properties, dict):
-                pruned[key] = prune_to_schema(raw_value, additional_properties)
+                pruned[key] = prune_to_schema(raw_value, additional_properties, root)
         return pruned
     if schema_type == "array" and isinstance(value, list):
         item_schema = payload.get("items") if isinstance(payload.get("items"), dict) else {}
-        return [prune_to_schema(item, item_schema) for item in value]
+        return [prune_to_schema(item, item_schema, root) for item in value]
     return value
 
 

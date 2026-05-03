@@ -431,6 +431,12 @@ def build_contract(
                 "safeDispositions": ["discard", "keep_internal", "ask_operator", "propose_memory", "propose_doctrine", "propose_code", "propose_action", "defer"],
                 "ideaMayCommit": False,
             },
+            "p21TemporalPrior": {
+                "recurrenceKey": key,
+                "salience": "bounded_operator_experiment",
+                "pressure": "advisory_only",
+                "outcomeRefs": outcomes,
+            },
             "p21Cfc": {
                 "recurrenceKey": key,
                 "salience": "bounded_operator_experiment",

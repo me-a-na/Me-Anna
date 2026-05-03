@@ -65,6 +65,20 @@ def main() -> int:
             source_message_id="operator-message-2",
             source_lane="operator_reciprocity",
         )
+        retracted = ledger.record_visible_frame(
+            workspace,
+            {
+                "turnId": "turn-retracted",
+                "sessionKey": "session-1",
+                "speaker": "me_anna",
+                "text": "Wrong proof artifact answer.",
+                "channel": "telegram",
+                "messageId": "me-retracted",
+                "truthStatus": "proof_artifact_retracted",
+                "provenanceClass": "failed_live_proof_artifact",
+                "retractionReason": "Focused proof rejected this answer as source-contaminated.",
+            },
+        )
         deck = ledger.visible_transcript_deck(workspace, session_key="session-1", limit=8)
         frames = deck.get("frames") if isinstance(deck.get("frames"), list) else []
         anchor = deck.get("deicticAnchor") if isinstance(deck.get("deicticAnchor"), dict) else {}
@@ -74,10 +88,12 @@ def main() -> int:
         require(delayed_one.get("deliveryMessageId") == "7001", "first delayed frame should retain its delivery receipt", failures)
         require(delayed_two.get("deliveryMessageId") == "7002", "second delayed frame should not dedupe against the first receipt", failures)
         require(delayed_one.get("frameId") != delayed_two.get("frameId"), "same delayed text with different receipts must be separate frames", failures)
-        require(deck.get("frameCount") == 5, "deck should expose all five session frames", failures)
+        require(retracted.get("truthStatus") == "proof_artifact_retracted", "retracted frame must retain truth status", failures)
+        require(deck.get("frameCount") == 6, "deck should expose all six session frames", failures)
         require(deck.get("leakedInternalResidueCount") == 1, "deck should count leaked internal residue", failures)
         require(any(item.get("frameId") == operator.get("frameId") for item in frames), "operator frame must be in deck", failures)
         require(anchor.get("previousMeAnnaFrameId") == delayed_two.get("frameId"), "deictic anchor should identify latest ME-ANNA frame", failures)
+        require(retracted.get("frameId") in anchor.get("retractedFrameIds", []), "retracted frame must be visible as retracted, not a live anchor", failures)
     finally:
         shutil.rmtree(workspace, ignore_errors=True)
     if failures:

@@ -192,6 +192,28 @@ def main() -> int:
         "Imaginarium boundary answer must carry a generated controller-boundary claim ledger",
         failures,
     )
+    hermes_contract = universal.build_universal_turn_contract(
+        turn_id="turn-hermes",
+        user_prompt="record one bounded Hermes donor skill candidate for trajectory review only",
+        base_deck={
+            "inventoryId": "inventory-1",
+            "contextInventoryId": "context-1",
+            "visibleTranscriptLedger": {"frames": [{"frameId": "vf-hermes", "speaker": "operator", "visibleText": "record one bounded Hermes donor skill candidate for trajectory review only"}]},
+        },
+        decision={
+            "semanticFamily": "hermes_skill_candidate",
+            "candidateVisibleAnswer": "This is only a bounded Hermes donor skill candidate record. It cannot execute skills, mutate code, train RL, or widen authority.",
+            "answerClaimLedger": [],
+        },
+        evidence_plan={},
+    )
+    hermes_validation = universal.validate_universal_turn_contract(hermes_contract)
+    require(hermes_validation.get("valid"), f"claim-free Hermes donor boundary answer should get a generated claim ledger: {hermes_validation}", failures)
+    require(
+        hermes_contract.get("claimLedger", [{}])[0].get("claimType") == "hermes_donor_registry_boundary",
+        "Hermes donor boundary answer must carry a generated P22 registry claim ledger",
+        failures,
+    )
     if failures:
         raise SystemExit("FAIL universal_main_ctl_turn_contract_selftest\n- " + "\n- ".join(failures))
     print("PASS universal_main_ctl_turn_contract_selftest")

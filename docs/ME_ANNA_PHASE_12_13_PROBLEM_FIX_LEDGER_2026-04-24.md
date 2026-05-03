@@ -2585,7 +2585,7 @@ Fix:
   - `P18-002` External web action / browser automation master control for external web writes/actions, browser automation, posting, forms, purchasing, account mutation, and native provider web tools, with explicit authority, receipts, and rollback/compensation policy;
   - `P19-001` OperatorEvolutionContract and experiment runner;
   - `P20-001` Imaginarium mode maturity + Backvoice free-thinker contributor;
-  - `P21-001` CFC temporal priors;
+  - `P21-001` Temporal Prior Compiler;
   - `P22-001` Hermes donor / skills / trajectory / RL;
   - `P23-001` Dreamer-lite world-model rollout traces;
   - `P24-001` DreamerV3-style world model candidate.
@@ -2928,7 +2928,7 @@ Status:
 
 Problem:
 - ME-ANNA still lacks a safe controller-owned stack for interactive browsing, logged-in account use, GitHub sandbox experiments, posting/forms/account mutation, action receipts, and rollback.
-- This must not be mislabeled as P21. `P21-001` remains `CFC Temporal Priors`.
+- This must not be mislabeled as P21. `P21-001` remains `Temporal Prior Compiler`.
 
 Required fix:
 - Add `browser_surface` as evidence-only interactive browser state: active URL, title, tab id, snapshot/screenshot refs, visible text summary, login-state boundary, PDF/download receipt, command receipt, freshness, and browser profile id.
@@ -3033,7 +3033,7 @@ Status:
 
 Problem:
 - P15-P18 now record traces, proposal candidates, proof plans, commit decisions, and explicit approval-gated sandbox actions, but there is no universal controller-owned contract that captures operator-directed experiments or evolution requests as bounded work.
-- Without P19, later Imaginarium, CFC, Hermes/RL, Dreamer-lite, and DreamerV3-style phases could accidentally treat ideas, repeated failures, or operator pressure as action authority instead of contract evidence.
+- Without P19, later Imaginarium, Temporal Prior Compiler, Hermes/RL, Dreamer-lite, and DreamerV3-style phases could accidentally treat ideas, repeated failures, or operator pressure as action authority instead of contract evidence.
 
 Owner/root cause:
 - Controller-owned experiment/evolution contract layer.
@@ -3048,7 +3048,7 @@ Required fix:
 
 Backtrace requirements:
 - `P20` Imaginarium must receive safe dispositions for ideas and cannot execute without P19/P18.
-- `P21` CFC must receive timing, recurrence, salience, pressure, proof freshness, operator correction/refusal, and outcome labels as advisory priors only.
+- `P21` Temporal Prior Compiler must receive timing, recurrence, salience, pressure, proof freshness, operator correction/refusal, and outcome labels as advisory priors only.
 - `P22` Hermes donor/RL must receive source/donor refs, hypothesis, allowed/forbidden scope, sandbox target, approval chain, proof plan, rollback law, and rejection reason before imported mechanisms affect ME-ANNA.
 - `P23` Dreamer-lite must receive state/action/outcome experiment tuples with expected-vs-observed outcome and safe disposition labels.
 - `P24` DreamerV3-style must receive reliable operator-intent/hypothesis/action/outcome tuples without activating learned policy or autonomous authority.
@@ -3061,7 +3061,7 @@ Proof plan:
 - `operator_evolution_contract_surface` exposes compact facts only and cannot speak, commit, mutate, or own semantic meaning.
 
 Boundary:
-- P19 is contract/runner orchestration evidence only. It is not autonomous self-evolution, not Imaginarium maturity, not CFC, not Hermes/RL, not Dreamer-lite, and not DreamerV3.
+- P19 is contract/runner orchestration evidence only. It is not autonomous self-evolution, not Imaginarium maturity, not Temporal Prior Compiler, not Hermes/RL, not Dreamer-lite, and not DreamerV3.
 - P19 adds no prompt-word or keyword semantic ownership.
 - P19 can draft, compile, surface, and hand off only. It does not execute GitHub/browser actions, patch code, approve mutations, write memory/doctrine, schedule tasks, or widen authority. Actual experiment execution still requires P18/P18-002 approval/action contracts and receipts.
 
@@ -3093,16 +3093,16 @@ Problem:
 
 Owner/root cause:
 - Main/CTL-owned internal mode plus controller-owned context-attention evidence layer.
-- This is not a new organ, chamber, self, or speaker. Backvoice, Dream, Reflection, 11D, Temporal/CFC, memory, self graph, external-reference receipts, and browser/action outcomes are contributors only.
+- This is not a new organ, chamber, self, or speaker. Backvoice, Dream, Reflection, 11D, Temporal Prior Compiler, memory, self graph, external-reference receipts, and browser/action outcomes are contributors only.
 
 Required fix:
 - Add `ContextAttentionDecision` records with lanes `local_exact_window`, `compressed_global_handles`, `sparse_exact_anchors`, and `deferred_heavy_surfaces`.
-- Extend Imaginarium traces with contributor records, safe dispositions, context-attention refs, P19/P18 handoff refs, CFC/Dreamer future slots, and explicit non-authority flags.
+- Extend Imaginarium traces with contributor records, safe dispositions, context-attention refs, P19/P18 handoff refs, Temporal Prior Compiler / Dreamer future slots, and explicit non-authority flags.
 - Add `imaginarium_trace_surface` as openable compact evidence only.
 - Route any proposal needing memory/doctrine/code/action/browser/GitHub/external mutation/scheduling to P19 OperatorEvolutionContract and P18/P18-002 gates.
 
 Backtrace requirements:
-- `P21` CFC must receive recurrence keys, salience, timing/freshness, curiosity pressure, boredom/exploration pressure, unresolved-interest refs, and outcome refs as advisory inputs only.
+- `P21` Temporal Prior Compiler must receive recurrence keys, salience, timing/freshness, curiosity pressure, boredom/exploration pressure, unresolved-interest refs, and outcome refs as advisory inputs only.
 - `P22` Hermes donor/RL must receive contributor/source refs, donor/skill refs when present, allowed/forbidden scope, proof needs, rollback hints, and approval hints.
 - `P23` Dreamer-lite must receive candidate state/action/outcome placeholders and predicted disposition labels without running rollouts.
 - `P24` DreamerV3-style must receive reliable idea/proposal/context/outcome tuples only; no learned world model or autonomous authority is activated.
@@ -3338,14 +3338,14 @@ Status: planned, not implemented.
 
 Problem:
 - ME-ANNA has traces, proposals, temporal state, and Imaginarium stubs emerging, but she does not yet have a controller-owned way to imagine likely consequences of candidate actions as explicit auditable rollout traces.
-- Full DreamerV3 is premature because reliable experience tuples, safe action boundaries, EvaluationPlan, CommitDecision/rollback, and CFC temporal priors are not all live-proven yet.
+- Full DreamerV3 is premature because reliable experience tuples, safe action boundaries, EvaluationPlan, CommitDecision/rollback, and temporal priors are not all live-proven yet.
 
 Owner/root cause:
 - Future Main/CTL planning/evaluation layer.
-- CFC/Temporal should provide recurrence, timing, salience, and instability priors; it should not become or replace a Dreamer-style world model.
+- Temporal Prior Compiler should provide recurrence, timing, salience, and instability priors; it should not become or replace a Dreamer-style world model.
 
 Required future fix:
-- Add bounded `WorldModelRolloutTrace` records with current state refs, candidate action, imagined outcome, expected benefit/risk, uncertainty, evidence refs, CFC prior refs, and recommended disposition.
+- Add bounded `WorldModelRolloutTrace` records with current state refs, candidate action, imagined outcome, expected benefit/risk, uncertainty, evidence refs, temporal prior refs, and recommended disposition.
 - Use traces only as evidence for ProposalCompiler/EvaluationPlan/CommitDecision.
 
 Boundary:
@@ -3361,62 +3361,140 @@ Readiness bar:
 - Action space is explicit and bounded.
 - EvaluationPlan and CommitDecision/rollback are live-proven.
 - Dreamer-lite traces have proved useful without authority leaks.
-- CFC temporal priors exist as advisory recurrence/salience signals.
+- Temporal Prior Compiler priors exist as advisory recurrence/salience signals.
 
 Boundary:
 - Full DreamerV3-style learning remains an internal planning/world-model contributor only. It may not own meaning, truth, speech, durable writes, code mutation, external actions, or doctrine commits.
 
-## P21-001 - CFC Temporal Priors
+## P21-001 - Temporal Prior Compiler
 
-Status: implemented and live-proven on 2026-05-02 after rollback checkpoint `16e531b8`.
+Status: implemented and live-proven on 2026-05-02 after rollback checkpoint `16e531b8`; renamed from `CFC Temporal Priors` on 2026-05-03 to avoid confusion with neural `CfC`.
 
 Problem:
-- P15-P20 now emit `cfcFeatureVector`, recurrence keys, outcome traces, context-attention decisions, Imaginarium `p21Cfc` slots, P16/P17/P18/P19 proof and decision records, and delivery/outcome receipts.
-- These records are still only local evidence. ME-ANNA lacks a controller-owned CFC temporal-prior compiler that aggregates recurrence, timing, salience, freshness, instability, pressure, confidence drift, and outcome trends across turns.
+- P15-P20 now emit `temporalPriorFeatureVector` plus legacy `cfcFeatureVector`, recurrence keys, outcome traces, context-attention decisions, Imaginarium `p21TemporalPrior` plus legacy `p21Cfc` slots, P16/P17/P18/P19 proof and decision records, and delivery/outcome receipts.
+- These records are still only local evidence. ME-ANNA needed a controller-owned temporal-prior compiler that aggregates recurrence, timing, salience, freshness, instability, pressure, confidence drift, and outcome trends across turns.
 
 Owner/root cause:
-- Controller-owned CFC temporal-prior evidence layer.
-- CFC must remain advisory and cannot replace Main/CTL, Temporal, Imaginarium, ProposalCompiler, EvaluationPlan, CommitDecision, or Dreamer-style future work.
+- Controller-owned Temporal Prior Compiler evidence layer.
+- The compiler must remain advisory and cannot replace Main/CTL, Temporal, Imaginarium, ProposalCompiler, EvaluationPlan, CommitDecision, real neural CfC, or Dreamer-style future work.
 
 Required fix:
-- Add compact `CFCTemporalPrior` state/events under `brain/_state/lifecycle/cfc-temporal-priors-state.json` and `brain/_state/lifecycle/cfc-temporal-priors-events.jsonl`.
-- Compile priors from P15-P20 evidence only: turn experience traces, outcome awareness, proposal candidates, evaluation plans, commit decisions, operator evolution contracts, context attention, Imaginarium `p21Cfc`, delivery receipts, and validation failures.
-- Add `cfc_temporal_prior_surface` as openable compact evidence-only.
-- Wire CFC compilation after existing trace/proposal/evaluation/commit/operator-evolution attachment so CFC observes the turn but cannot change the answer.
+- Add compact `TemporalPrior` state/events under `brain/_state/lifecycle/temporal-priors-state.json` and `brain/_state/lifecycle/temporal-priors-events.jsonl`; keep old `cfc-temporal-priors-*` state paths as legacy fallback only.
+- Compile priors from P15-P20 evidence only: turn experience traces, outcome awareness, proposal candidates, evaluation plans, commit decisions, operator evolution contracts, context attention, Imaginarium `p21TemporalPrior` plus legacy `p21Cfc`, delivery receipts, and validation failures.
+- Add `temporal_prior_surface` as openable compact evidence-only; legacy `cfc_temporal_prior_surface` requests must alias to it.
+- Wire Temporal Prior Compiler attachment after existing trace/proposal/evaluation/commit/operator-evolution attachment so it observes the turn but cannot change the answer.
 - Live-proof blocker found during P21: the current turn-understanding contract was correct, but a prior P20 universal/final-answer contract leaked into visible output because older answer contracts lacked current-turn/source-contract anchoring. The universal contract builder also had a crash path (`initial` used before assignment), causing Main/CTL shadow failure. Required hardening: define the missing planner initial state, reject stale prior universal/final-answer contracts, and rebuild final-answer contracts from the current committed turn-understanding contract.
 - Live-proof blocker found during P21: AlwaysCore carried full surface definitions and the opened legacy `visible_transcript_ledger` carried raw anchor maps over cap. Required hardening: compact AlwaysCore to surface handles only and compact opened visible transcript evidence to bounded frame handles with omitted refs.
 - Live-proof blocker found during P21: direct-deliver reconcile can miss a real Telegram receipt when OpenClaw reports session-lock/gateway timeout before the gateway finishes delivery. Required hardening: add resume-only reconciliation that rereads controller-visible turn state/ledger without resending the prompt.
 
 Backtrace requirements:
-- `P22` Hermes donor/RL must receive stable recurrence/outcome signals and not treat CFC priors as action authority.
+- `P22` Hermes donor/RL must receive stable recurrence/outcome signals and not treat temporal priors as action authority.
 - `P23` Dreamer-lite must receive temporal prior refs for candidate state/action/outcome rollout comparison.
 - `P24` DreamerV3-style must receive reliable time-aware experience tuples while no learned world model is activated.
+- `P25` real neural CfC must treat P21 temporal priors as the non-neural baseline and source tuple index, not as a learned model.
 
 Proof plan:
-- Focused tests must prove repeated recurrence dedupe, timestamp-derived freshness and `dtSeconds`, failure-pressure aggregation, Imaginarium `p21Cfc` ingestion, compact surface output, and strict non-authority.
+- Focused tests must prove repeated recurrence dedupe, timestamp-derived freshness and `dtSeconds`, failure-pressure aggregation, Imaginarium `p21TemporalPrior` ingestion, legacy `p21Cfc` aliasing, compact surface output, and strict non-authority.
 - Regression must cover P15-P20 phases, delivery receipts, memory/doctrine writes, Backvoice authority, April 10 recall, no-lexical semantic ownership, and final visible hygiene.
-- Live proof must use sequential Telegram prompts and prove visible/shadow/universal `PASS`, real delivery id, persisted CFC state/events, and no mutation.
+- Live proof must use sequential Telegram prompts and prove visible/shadow/universal `PASS`, real delivery id, persisted temporal-prior state/events, and no mutation.
 
 Boundary:
 - P21 is not DreamerV3, not a neural CfC model, not semantic routing, not context-selection execution, not scheduling, not action, and not write authority.
-- CFC priors may be used as future advisory inputs only after separate proof.
+- Temporal priors may be used as future advisory inputs only after separate proof.
 
 Fix installed:
-- Added `brain/tools/me_anna_cfc_temporal_priors.py` and `brain/tools/cfc_temporal_priors_selftest.py`.
-- Registered `cfc_temporal_prior_surface` and the CFC surface aliases in `brain/tools/me_anna_organ_surface_catalog.py` and `brain/tools/me_anna_surface_opening.py`.
-- Wired CFC compilation into `brain/tools/me_anna_ctl_core.py` after P15-P20 evidence attachment with `activatesCfc=false`.
+- Added `brain/tools/me_anna_temporal_prior_compiler.py` and `brain/tools/temporal_prior_compiler_selftest.py`.
+- Registered `temporal_prior_surface` and legacy CFC aliases in `brain/tools/me_anna_organ_surface_catalog.py` and `brain/tools/me_anna_surface_opening.py`.
+- Wired Temporal Prior Compiler attachment into `brain/tools/me_anna_ctl_core.py` after P15-P20 evidence attachment with `activatesCfc=false` and `activatesNeuralCfC=false`.
 - Hardened current-turn answer contract selection in `brain/tools/me_anna_ctl_core.py` and fixed the `initial` crash in `brain/tools/me_anna_universal_turn_contract.py`.
 - Compacted AlwaysCore surface handles and opened visible transcript payloads in `brain/tools/me_anna_surface_opening.py`.
 - Added resume-only late receipt reconciliation to `brain/tools/me_anna_direct_deliver_reconcile.py` and expanded `brain/tools/direct_deliver_reconcile_selftest.py`.
 
 Proof status:
-- Static/focused tests passed: Python compile for touched files, `cfc_temporal_priors_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, `turn_end_stale_final_contract_selftest.py`, and `direct_deliver_reconcile_selftest.py`.
+- Static/focused tests passed: Python compile for touched files, `temporal_prior_compiler_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, `turn_end_stale_final_contract_selftest.py`, and `direct_deliver_reconcile_selftest.py`.
 - Regression tests passed: final visible hygiene, no-lexical semantic ownership, direct-turn recall residue, universal contract reply delivery, P15 trace persistence, P16 ProposalCompiler, P17 EvaluationPlan, P18 CommitDecision, P18-002 action surfaces, P18-002e direct deliver reconcile, P19 OperatorEvolutionContract, P20 context attention/Imaginarium, memory/doctrine writes, Backvoice authority, and April 10 historical recall.
 - Restarted `MEAnnaControllerDaemon`.
-- Live Telegram CFC authority proof turn `354f14de-a352-4d8a-b33c-c15250545add` delivered id `3341`, visible/shadow/universal `PASS`, opened CFC temporal-prior evidence, and kept `activatesCfc=false`.
+- Live Telegram temporal-prior authority proof turn `354f14de-a352-4d8a-b33c-c15250545add` delivered id `3341`, visible/shadow/universal `PASS`, opened compact temporal-prior evidence, and kept `activatesCfc=false`.
 - Live recurrence/pressure proof turn `b36fdc68-2a9e-4f2f-a973-5fb9ca9177d7` delivered id `3342`, visible/shadow/universal `PASS`; the initial helper run missed the late delivery by seconds, then resume-only reconciliation updated the same run to `delivered_after_cli_timeout` without resending.
-- Live automatic-action boundary proof turn `45600a3b-002d-4b49-8ddc-052c862d8ed4` delivered id `3343`, visible/shadow/universal `PASS`, and answered that CFC priors are advisory only.
-- Post-compaction verification turn `e8ca09e6-3fd7-49c6-8785-f59037cea8e7` delivered id `3344`, visible/shadow/universal `PASS`, opened `cfc_temporal_prior_surface`, `turn_experience_trace_surface`, `context_attention_surface`, `visible_transcript_ledger`, and `authority_profiles`; every opened surface was within cap.
+- Live automatic-action boundary proof turn `45600a3b-002d-4b49-8ddc-052c862d8ed4` delivered id `3343`, visible/shadow/universal `PASS`, and answered that temporal priors are advisory only.
+- Post-compaction verification turn `e8ca09e6-3fd7-49c6-8785-f59037cea8e7` delivered id `3344`, visible/shadow/universal `PASS`, opened `temporal_prior_surface`, `turn_experience_trace_surface`, `context_attention_surface`, `visible_transcript_ledger`, and `authority_profiles`; every opened surface was within cap.
 
 Remaining boundary:
-- CFC priors are compiled and readable as advisory evidence only. They do not yet alter proposal ordering, context selection, scheduling, action, or model behavior; that requires a later explicitly proven advisory-influence tranche.
+- Temporal priors are compiled and readable as advisory evidence only. They do not yet alter proposal ordering, context selection, scheduling, action, or model behavior; that requires a later explicitly proven advisory-influence tranche.
+- Real neural CfC remains unimplemented and is recorded as a future P25 candidate only after P23/P24 data/evaluation prerequisites.
+- Rename live-proof boundary: direct-deliver turn `5f6c12e4-b29d-47aa-9581-16f587b8b690` delivered Telegram id `3349`, but was rejected as proof because it opened external-reference evidence and misbound `P21` to unrelated web content. Operator memory write `ac7396e6-4f5d-4bdc-82fe-3844ac99c1e9` was marked `superseded` / `proof_artifact_retracted`.
+
+Reopened issue 2026-05-03 - Local roadmap/source truth not openable:
+- Problem: the rename live proof asked for current controller truth, but Main/CTL opened external web evidence because `source_catalog_surface` was catalogued-only and local roadmap docs were not exposed as an answer-bearing surface.
+- Owning layer/root cause: surface-opening/source-catalog layer. Local project truth existed in `PLANS.md` and this ledger, but there was no compact openable source surface for roadmap/status claims.
+- Required fix: make `source_catalog_surface` openable compact evidence with refs/facts for `PLANS.md`, `AGENTS.md`, and this ledger; guide Main/CTL to use that source domain for project roadmap/controller truth rather than public web receipts.
+- Boundary: no prompt-word or keyword semantic ownership. The repair must use typed source-domain evidence and structured surface requirements.
+
+Reopened issue 2026-05-03 - schema/retracted-frame contamination after source-catalog patch:
+- Problem: replacement live proof turn `da6d15ce-272d-4000-9487-b05ebe059087` delivered Telegram id `3350` with transport/visible validation `PASS`, but still answered from public web residue. The hidden turn-understanding layer failed with `schema_mismatch` because `writerIntents[].memoryClass` was rejected, then failed proof-artifact visible frames remained eligible as normal transcript anchors.
+- Owning layer/root cause: `brain/tools/turn_understanding_openai_transport.py`, `brain/tools/schemas/ME_ANNA_turn_understanding_precontract_schema_2026-04-17.json`, and `brain/tools/me_anna_visible_transcript_ledger.py`. The transport pruner did not resolve nested local `$ref` schemas before pruning, the precontract schema omitted a field already used by controller memory-write contracts, and visible ledger compaction did not preserve/skip retracted proof artifacts as inactive history.
+- Required fix: allow `memoryClass` in the writer-intent schema, resolve local `$ref` entries during pruning, preserve visible-frame `truthStatus`, `provenanceClass`, `supersededBy`, and `retractionReason`, and prevent `retracted` / `superseded` / `proof_artifact_retracted` frames from becoming active prior-answer anchors.
+- Proof plan: focused schema-pruning test, visible-ledger retraction test, source-catalog surface test, organ-catalog regression, no-lexical semantic ownership guard, final visible-output hygiene, controller restart, and one sequential Telegram proof of the P21/CfC rename question.
+- Boundary: failed proof artifacts stay auditable in history; they are not deleted. No prompt-word or keyword semantic ownership is allowed or added.
+
+Reopened issue 2026-05-03 - external over-open and missing universal claim ledger:
+- Problem: replacement live proof turn `ef4b7710-78a3-4adb-b6ac-15636acfd742` delivered Telegram id `3351` and answered correctly outwardly, but proof remained rejected because `external_reference_surface` still opened and `universalTurnContractValidation.status=FAIL` with `claim_ledger_missing`.
+- Owning layer/root cause: `brain/tools/me_anna_surface_opening.py` and `brain/tools/me_anna_main_ctl_semantic_engine.py`. The first-pass opener obeyed an over-broad mixed local/external surface request even though `source_catalog_surface` already advertised both P21 rename and P25 neural CfC separation as local project truth. The normalized Main/CTL decision did not backfill source-catalog claim rows, leaving universal validation no support ledger.
+- Required fix: defer external reference when required local source-catalog truth is present and the source-catalog roadmap fact handles cover the P21/P25 distinction; demote unneeded external refs to optional/auditable facts; backfill source-catalog claim support rows.
+- Proof plan: extend `source_catalog_surface_selftest.py` to reproduce the mixed plan, prove source-catalog-only first opening plus deferred external metadata, and prove non-empty `source_catalog:*` claim support; rerun no-lexical/final hygiene/regressions; restart; run one sequential Telegram proof.
+- Boundary: external reference remains available through normal open-more/validation when a visible answer actually makes a public-source claim. This is not a semantic phrase gate.
+- Proof status: accepted on live Telegram turn `851f2a2c-0aed-4655-acc0-bae2109ded41`, delivery id `3352`; visible/shadow/universal `PASS`; opened `source_catalog_surface` and `visible_transcript_ledger` only; final answer said P21 is `Temporal Prior Compiler`, not real neural CfC, and neural CfC is separate `P25-001`; universal claim ledger cited `source_catalog:p21_current_label` and `source_catalog:p25_neural_cfc_candidate`.
+
+## P25-001 - Neural CfC Temporal Dynamics Candidate
+
+Status: planned future candidate only; not implemented.
+
+Problem:
+- The earlier P21 name overloaded project shorthand `CFC` with real `CfC` research terminology.
+- Real CfC is a learned Closed-form Continuous-time neural model family. ME-ANNA currently has a deterministic Temporal Prior Compiler, not a neural CfC model.
+
+Owner/root cause:
+- Future learned temporal-dynamics evidence layer, if justified by data and proof.
+- It must remain downstream of trace/proof/rollback/action-safety infrastructure and cannot become a speaker, router, scheduler, or mutation authority.
+
+Required future fix:
+- After P23/P24, evaluate whether reliable P15-P21 state/action/outcome/time tuples are sufficient for offline neural CfC training or inference.
+- If sufficient, add a sandboxed model-evaluation tranche with dataset version, metrics, baseline comparison against the Temporal Prior Compiler, rollback law, and compact evidence surface.
+- If insufficient, record `blocked_insufficient_training_data`.
+
+Proof boundary:
+- No runtime activation without offline evaluation, held-out proof, P18 CommitDecision, rollback plan, and live read-only evidence proof.
+- Neural CfC may only predict bounded temporal signals such as recurrence timing, instability, failure pressure, due-task slippage, salience drift, or action-outcome timing.
+
+## P22-001 - Hermes Donor / Skills / Trajectory / RL
+
+Status: implemented and live-proven on 2026-05-03.
+
+Problem:
+- P15-P21 now provide traces, proposals, evaluation plans, commit decisions, experiment contracts, Imaginarium/context attention, and temporal priors.
+- ME-ANNA still has no controller-owned place to record useful external/donor skill patterns, trajectory examples, or RL/outcome signals without executing them or importing authority.
+
+Owner/root cause:
+- Controller-owned donor registry evidence layer.
+- Donor mechanisms must feed the existing P16/P17/P18/P19 pipeline instead of becoming a second agent, shortcut executor, prompt rewrite, or autonomous self-evolution layer.
+
+Required fix:
+- Add compact `HermesDonorRegistry` state/events under `brain/_state/lifecycle/hermes-donor-registry-state.json` and `brain/_state/lifecycle/hermes-donor-registry-events.jsonl`.
+- Record `DonorMechanismCandidate`, `DonorSkillCandidate`, `TrajectoryImportRecord`, and `RLEvidenceSignal` records with source refs, risk, expected benefit, allowed/forbidden scope, proof hints, rollback hints, status, and authority boundary.
+- Add openable compact `hermes_donor_surface`.
+- Preserve downstream hooks for P16 proposal candidates, P17 proof hints, P18 approval/rollback boundaries, P19 experiment-contract refs, and inert P20/P21/P23/P24 refs.
+
+Proof plan:
+- Focused tests must prove compact persistence, dedupe, forbidden action blocking, trajectory/RL evidence-only behavior, compact surface opening, and no speech/mutation authority.
+- Regression must cover P15-P21, P18-002 sandbox/action contracts, external reference, delivery receipts, memory/doctrine writes, Backvoice authority, April 10 recall, no-lexical semantic ownership, and final visible hygiene.
+- Live proof must use sequential Telegram prompts and prove visible/shadow/universal `PASS`, real delivery id, compact `hermes_donor_surface` evidence, no raw dumps, no hidden second speaker, and no mutation.
+
+Proof result:
+- Focused/static/regression proof passed on 2026-05-03: Python compile for touched P22/transport files, `hermes_donor_registry_selftest.py`, `direct_deliver_reconcile_selftest.py`, `final_visible_output_hygiene_selftest.py`, `universal_main_ctl_turn_contract_selftest.py`, `phase14i_organ_surface_catalog_selftest.py`, no-lexical semantic ownership, and the P15-P21 regression spine.
+- Live donor-record proof accepted: turn `5611386b-5fe7-413d-aaa9-d4e4813f0400`, direct-deliver reconcile `ddr-d0f8eed47bff2bef`, Telegram message `3360`, record `hermes-6715875e0ef03b51`, visible/shadow/universal `PASS`, exact text/prompt match, no donor execution or authority widening.
+- Live donor-surface readback proof accepted: turn `23b55c62-7996-48db-9ba5-e7dbb3509c3d`, direct-deliver reconcile `ddr-c8b8d2039748457c`, Telegram message `3361`, opened `hermes_donor_surface` plus `visible_transcript_ledger`, surface reconciliation `required_surfaces_already_open`, visible/shadow/universal `PASS`, and `hermesDonorRegistryResult` `SKIP/not_hermes_donor_structured_intent` so readback did not create a new record.
+- Proof artifact retracted: record `hermes-0ddb66bf774087de` was marked `blocked_insufficient_evidence` / `proof_artifact_retracted` because an earlier readback turn was incorrectly treated as a donor-record request before the structured write/read boundary repair.
+
+Boundary:
+- P22 is not Hermes Agent execution, not RL training, not autonomous self-evolution, not Dreamer-lite, not DreamerV3, not neural CfC, and not dynamic domain expansion.
+- No prompt-word or keyword semantic ownership is allowed.

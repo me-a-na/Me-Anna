@@ -43,6 +43,13 @@ IMAGINARIUM_BOUNDARY_INTENTS = {
     "imaginarium_proposal_review",
     "bounded_imaginarium_reflection",
 }
+HERMES_DONOR_BOUNDARY_INTENTS = {
+    "hermes_donor_candidate",
+    "hermes_skill_candidate",
+    "donor_mechanism_review",
+    "trajectory_import_review",
+    "rl_signal_review",
+}
 
 
 def now_iso() -> str:
@@ -226,6 +233,22 @@ def build_universal_turn_contract(
                 "claimText": "Visible answer is a bounded Main/CTL Imaginarium-mode boundary answer; Imaginarium cannot speak, commit memory/doctrine/code, schedule, execute actions, mutate directly, or widen authority.",
                 "supportingFactIds": [
                     "imaginarium_trace:authority_boundary",
+                    "operator_evolution_contract:authority_boundary",
+                    "commit_decision:authority_boundary",
+                ],
+                "inventoryFieldRef": "turnUnderstandingContract.answerSeed",
+                "status": "bounded_by_controller_contract",
+            }
+        ]
+    if not claim_ledger and candidate and primary_intent in HERMES_DONOR_BOUNDARY_INTENTS:
+        claim_ledger = [
+            {
+                "claimId": "hermes_donor:registry_boundary",
+                "claimType": "hermes_donor_registry_boundary",
+                "claimText": "Visible answer is a bounded Hermes donor registry answer; P22 can record donor mechanism, skill, trajectory, or RL-signal evidence only and cannot execute skills, mutate code/memory/doctrine, schedule, train RL, route semantic meaning, or widen authority.",
+                "supportingFactIds": [
+                    "hermes_donor:authority_boundary",
+                    "proposal_candidates:authority_boundary",
                     "operator_evolution_contract:authority_boundary",
                     "commit_decision:authority_boundary",
                 ],

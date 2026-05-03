@@ -193,6 +193,7 @@
         "writerKey": { "type": "string" },
         "writeRequested": { "type": "boolean" },
         "writeClass": { "type": "string" },
+        "memoryClass": { "type": "string" },
         "normalizedPayloadSummary": { "type": "string" },
         "immediateEligible": { "type": "boolean" },
         "approvalRequired": { "type": "boolean" },

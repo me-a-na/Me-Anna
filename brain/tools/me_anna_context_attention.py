@@ -210,6 +210,7 @@ def compile_context_attention_decision(payload: dict[str, Any] | None = None) ->
         "mayCommit": False,
         "mayMutate": False,
         "activatesCfc": False,
+        "activatesNeuralCfC": False,
         "activatesDreamer": False,
     }
 

@@ -889,6 +889,7 @@ def build_base_deck(
         {"name": "self_object_graph", "kind": "controller_context"},
         {"name": "visible_transcript_ledger", "kind": "recent_context"},
         {"name": "memory_evidence", "kind": "provenance_memory"},
+        {"name": "source_catalog_surface", "kind": "local_project_truth"},
         {"name": "authority_profile", "kind": "controller_law"},
         {"name": "internal_notice_policy", "kind": "controller_law"},
         {"name": "temporal_state", "kind": "runtime_time"},
@@ -985,6 +986,7 @@ def evidence_plan_instructions() -> str:
             "Use SelfIntrospectionSelection as CTL-internal shaping, not as a second semantic owner.",
             "Use SelfObjectGraph only as a structured self-map for relevant organs, WHAT tags, and deeper surfaces; it is not a final answer owner.",
             "Use VisibleTranscriptLedger to resolve what the operator actually saw, including this/that/same/what-about-it follow-ups and leaked internal residue.",
+            "Use source_catalog_surface for local project/controller truth: repo roadmap, phase status, plan/ledger claims, repo law, and implementation-source refs. External_reference_surface is for public web facts, not for ME-ANNA's own repo roadmap or phase labels.",
             "When VisibleTranscriptLedger.deicticAnchor is present, treat previousMeAnnaFrameId and previousVisibleFrameId as the first visible referent candidates before older topic anchors; do not skip the immediately prior visible answer unless you mark the referent ambiguous.",
             "For exact visible-memory lookbacks, use structured evidence request fields: offsetKind=conversation_turn|me_anna_answer|operator_message|visible_frame and targetOffset=<integer>. For example, a request for ME-ANNA's exact answer 100 answer-turns back uses allowedSources=[visible_transcript_ledger_exact_offset], offsetKind=me_anna_answer, targetOffset=100.",
             "For old operator-origin self-history, including who named/created ME-ANNA or how architect mind was operator-framed, request provenance-bound visible history with allowedSources=[visible_transcript_historical_import,visible_transcript_ledger,promoted_memory_facts].",
@@ -996,6 +998,7 @@ def evidence_plan_instructions() -> str:
             "If no extra evidence is needed, evidenceRequests may be empty, but still fill initialUnderstanding and scope hints.",
             "Use surfaceOpenRequest.surfaceIds for full surfaces that must be opened for the synthesizer; do not ask for full inventory, graph, doctrine, or memory unless needed.",
             "When requesting external_reference_surface, include an evidenceRequests row with allowedSources=[external_reference_surface]. Its semanticQuery/query must be concise source-search terms about the external claim itself, not planner instructions, answer-scope prose, or proof/receipt bookkeeping.",
+            "When requesting source_catalog_surface, include allowedSources=[source_catalog_surface] and cite source_catalog:* fact refs for local roadmap/ledger claims. Do not use external_reference_surface to answer local project roadmap status unless the operator asks for public external verification of that roadmap.",
             "For body/runtime state, use body_runtime_surface. For sensor/body signals, use sensorium_surface. For bounded subjective state, use subjective_state_surface. For awareness routing/salience, use awareness_router_surface. For architect-mind proof posture, use architect_mind_surface. For mission priority/arbitration, use mission_arbitration_surface. For continuity stability, use continuity_spine_surface.",
             "For bounded cross-surface self-state reports, you may request named surface bundles: current_self_state_bundle for subjective+awareness+continuity, runtime_body_bundle for body_runtime+sensorium, and full_current_condition_bundle for subjective+awareness+continuity+body_runtime+sensorium+mission.",
             "Use bundles only when the intended answer actually needs every surface in the bundle; otherwise request the narrow single surface.",
@@ -1023,10 +1026,12 @@ def semantic_synth_instructions() -> str:
             "For relationship/directive/runtime-policy questions, prefer CurrentOperatorContextInventory and do not collapse them into self identity.",
             "SelfObjectGraph may justify which organ/tag/deeper surface is relevant, but finalAnswerOwnerSurface must remain canonical/current operator truth surfaces.",
             "VisibleTranscriptLedger is the authority for visible conversation anchors; if a deictic follow-up is ambiguous between a real answer and leaked internal residue, ask a concrete clarification.",
+            "For local project/controller roadmap, repo-law, phase-status, plan/ledger, or implementation-source claims, prefer source_catalog_surface and cite source_catalog:* facts. Do not answer ME-ANNA roadmap/status questions from public web receipts unless the turn is explicitly an external-public-source verification turn.",
             "For visible follow-ups, prefer the deicticAnchor previousMeAnnaFrameId/previousVisibleFrameId before older semantic topic anchors unless the contract explicitly explains the ambiguity.",
             "For P14-016 organ/function questions, use opened compact organ surfaces when present: body_runtime_surface, sensorium_surface, subjective_state_surface, awareness_router_surface, architect_mind_surface, mission_arbitration_surface, and continuity_spine_surface. These are evidence-only; Main/CTL still owns the visible answer.",
             "For P14-017 cross-surface answers, cite only facts from opened surfaces. If a needed first-batch fact is missing, keep the fact/surface refs in requiredFactsForAnswer/requiredSurfaces so the controller can perform bounded SurfaceNeedEscalation.",
             "For P20 Imaginarium/internal-reflection turns, keep semanticOwner=main_ctl and use structured semanticFamily values such as imaginarium_internal_reflection, imaginarium_mode_cycle, or imaginarium_proposal_review when the intended action is to create bounded internal seed/scene/critique/finding/proposal evidence. If the intended Imaginarium disposition is action-like, emit controllerActionRequests with actionClass=imaginarium_proposal_review, executorKey=imaginarium_mode, proposalAction=propose_action, and needsCommit=true; do not execute the action. Request imaginarium_trace_surface and context_attention_surface when answering about existing traces. Imaginarium is a mode, not a speaker, and any memory/doctrine/code/action proposal must route to P19/P18 rather than execute.",
+            "For P22 Hermes donor/skills/trajectory/RL turns, keep semanticOwner=main_ctl and use structured semanticFamily values such as hermes_donor_candidate, hermes_skill_candidate, donor_mechanism_review, trajectory_import_review, or rl_signal_review only when the intended action is to record bounded donor evidence. Emit controllerActionRequests with actionClass=hermes_donor_candidate or hermes_skill_candidate, executorKey=hermes_donor_registry, proposalAction=evaluate, targetRefs, and needsCommit=true. Do not execute donor skills, install packages, train RL, patch code, alter prompts, schedule, or widen authority. Request hermes_donor_surface when answering about existing donor records.",
             "For operator requests that require a future/delayed answer, check, report, or other operator-facing task, keep semanticOwner=main_ctl and emit controllerActionRequests with actionClass=temporal_outbound, executorKey=main_ctl_deferred_turn, temporalAnchorFactId=temporal_state:utterance_anchor, operatorSummary, deferredTaskPrompt, deferredTaskPromptMode=fresh_main_ctl_due_turn, and needsCommit=true. deferredTaskPrompt is the prompt ME-ANNA should answer when the clock fires: write it as the due-time/live task, not as a restatement of the scheduling request. Use executorKey=operator_message_delivery only for explicit alarm/literal transport already bounded as a message, not for normal delayed ME-ANNA turns. The candidate visible answer may describe the request boundary, but the controller write result owns any claim that it was scheduled/stored.",
             "When using those surfaces, cite their exact fact ids such as body_runtime:service_state, sensorium:pressure, subjective_state:current, architect_mind:proof_posture, mission_arbitration:active_role, or continuity_spine:continuity.",
             "When answering from sensorium_surface, name every available compact fact label plainly: sensor mesh, blink, wake, metabolism, posture, and pressure. If one is missing or stale, state that boundary instead of silently omitting it.",
@@ -1919,6 +1924,98 @@ def backfill_self_doctrine_claim_support(item: dict[str, Any]) -> None:
             }
         )
     item["answerClaimLedger"] = claims
+
+
+def local_source_catalog_refs(item: dict[str, Any]) -> list[str]:
+    refs: list[str] = []
+    for values in (item.get("requiredFactsForAnswer"), item.get("supportingFacts")):
+        for raw_ref in values if isinstance(values, list) else []:
+            ref = coerce_text((raw_ref.get("factId") or raw_ref.get("id") or raw_ref.get("ref")) if isinstance(raw_ref, dict) else raw_ref)
+            if ref.startswith("source_catalog:") and ref not in refs:
+                refs.append(ref)
+    for claim in item.get("answerClaimLedger") if isinstance(item.get("answerClaimLedger"), list) else []:
+        if not isinstance(claim, dict):
+            continue
+        for raw_ref in claim.get("supportingFactIds") if isinstance(claim.get("supportingFactIds"), list) else []:
+            ref = coerce_text(raw_ref)
+            if ref.startswith("source_catalog:") and ref not in refs:
+                refs.append(ref)
+    return refs
+
+
+def demote_unneeded_external_refs_for_local_source_catalog_truth(item: dict[str, Any]) -> None:
+    source_law = item.get("sourceClaimLaw") if isinstance(item.get("sourceClaimLaw"), dict) else {}
+    local_refs = local_source_catalog_refs(item)
+    if not local_refs or coerce_text(source_law.get("localProjectClaimsMustUse")) != "source_catalog_surface":
+        return
+    external_refs: list[str] = []
+    for claim in item.get("answerClaimLedger") if isinstance(item.get("answerClaimLedger"), list) else []:
+        if not isinstance(claim, dict):
+            continue
+        for raw_ref in claim.get("supportingFactIds") if isinstance(claim.get("supportingFactIds"), list) else []:
+            if coerce_text(raw_ref).startswith("external_reference:"):
+                # A claim-row-level external citation is an explicit support contract.
+                return
+    for key in ("requiredFactsForAnswer", "supportingFacts"):
+        kept: list[str] = []
+        for ref in item.get(key) if isinstance(item.get(key), list) else []:
+            text = coerce_text(ref)
+            if text.startswith("external_reference:"):
+                if text not in external_refs:
+                    external_refs.append(text)
+                continue
+            kept.append(text)
+        item[key] = kept
+    if external_refs:
+        related = item.get("relatedButOptionalFacts") if isinstance(item.get("relatedButOptionalFacts"), list) else []
+        item["relatedButOptionalFacts"] = [*related, *[ref for ref in external_refs if ref not in related]]
+    item["requiredSurfaces"] = [
+        surface_id
+        for surface_id in (item.get("requiredSurfaces") if isinstance(item.get("requiredSurfaces"), list) else [])
+        if surface_id != "external_reference_surface"
+    ]
+    if coerce_text(item.get("requiredSurfaceClass")) in {
+        "mixed_local_and_external_truth",
+        "external_reference_surface",
+        "external_reference",
+        "external_verification",
+    }:
+        item["requiredSurfaceClass"] = "source_catalog_surface"
+    source_law["externalReferenceDemotedToOptional"] = bool(external_refs or "external_reference_surface" in (item.get("requiredSurfaces") if isinstance(item.get("requiredSurfaces"), list) else []))
+    source_law["externalReferenceDemotionReason"] = (
+        "Local project/controller truth is fully supported by source_catalog facts; public web receipts remain optional unless a claim row cites them."
+    )
+    item["sourceClaimLaw"] = source_law
+
+
+def backfill_source_catalog_claim_support(item: dict[str, Any]) -> None:
+    if not coerce_text(item.get("candidateVisibleAnswer")):
+        return
+    refs = local_source_catalog_refs(item)
+    if not refs:
+        return
+    existing_claims = item.get("answerClaimLedger") if isinstance(item.get("answerClaimLedger"), list) else []
+    if existing_claims:
+        for claim in existing_claims:
+            if not isinstance(claim, dict):
+                continue
+            if claim.get("supportingFactIds") or bool(claim.get("allowedIfUnsupported")):
+                continue
+            claim["supportingFactIds"] = refs[:6]
+            claim["status"] = coerce_text(claim.get("status")) or "supported"
+        return
+    item["answerClaimLedger"] = [
+        {
+            "claimId": "claim_source_catalog_local_project_truth",
+            "claimType": "local_project_controller_truth",
+            "claimText": "The visible answer is grounded in opened local source-catalog project roadmap/controller truth.",
+            "requiresSourceRole": "controller_local_project_truth",
+            "supportingFactIds": refs[:6],
+            "allowedIfUnsupported": False,
+            "inventoryFieldRef": "sourceCatalogSurface.facts",
+            "status": "supported",
+        }
+    ]
 
 
 def normalize_unresolved_required_evidence(values: Any) -> list[str]:
@@ -4508,6 +4605,7 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
     item["supportingFacts"] = normalize_fact_reference_list(item.get("supportingFacts"), deck)
     item["relatedButOptionalFacts"] = normalize_fact_reference_list(item.get("relatedButOptionalFacts"), deck)
     item["excludedFacts"] = normalize_fact_reference_list(item.get("excludedFacts"), deck)
+    demote_unneeded_external_refs_for_local_source_catalog_truth(item)
     if interpretation_frame_set or creative_basis_trace:
         item["requiredFactsForAnswer"] = normalize_current_special_support_refs(
             item["requiredFactsForAnswer"],
@@ -4678,6 +4776,7 @@ def normalize_main_ctl_decision(decision: dict[str, Any], *, base_deck: dict[str
     backfill_operator_context_claim_support(item, deck)
     backfill_interpretive_claim_support(item)
     backfill_self_doctrine_claim_support(item)
+    backfill_source_catalog_claim_support(item)
     backfill_first_batch_surface_claim_support(item, deck)
     backfill_controller_action_claim_support(item)
     if (

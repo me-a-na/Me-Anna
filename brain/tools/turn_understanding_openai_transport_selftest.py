@@ -101,6 +101,30 @@ def main() -> int:
         expect(str(((request_body.get("metadata") or {}) if isinstance(request_body.get("metadata"), dict) else {}).get("thinking_level")) == "xhigh", "request metadata should preserve xhigh thinking level", failures)
         expect(str(((request_body.get("metadata") or {}) if isinstance(request_body.get("metadata"), dict) else {}).get("synthetic_marker")) == "turn_understanding_judge", "request metadata should use the stable judge synthetic marker", failures)
         expect(transport.canonical_runtime_surface_class("reply_followup", "reply_choice_followup") == "", "reply_followup should not be treated as a runtime surface class", failures)
+        ref_schema = {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "writerIntents": {"type": "array", "items": {"$ref": "#/$defs/writerIntent"}},
+            },
+            "$defs": {
+                "writerIntent": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "properties": {
+                        "writerKey": {"type": "string"},
+                        "memoryClass": {"type": "string"},
+                    },
+                }
+            },
+        }
+        pruned_ref = transport.prune_to_schema(
+            {"writerIntents": [{"writerKey": "memory_write", "memoryClass": "self_narrative", "unexpected": "drop"}]},
+            ref_schema,
+        )
+        writer_intent = (pruned_ref.get("writerIntents") or [{}])[0]
+        expect(writer_intent.get("memoryClass") == "self_narrative", "schema pruning should preserve allowed $ref writerIntent memoryClass", failures)
+        expect("unexpected" not in writer_intent, "schema pruning should resolve local $ref and drop disallowed writerIntent keys", failures)
 
         def urlopen_success(request, timeout=0):
             if request.full_url.endswith("/health"):

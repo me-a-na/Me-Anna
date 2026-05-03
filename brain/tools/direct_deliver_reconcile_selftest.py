@@ -147,6 +147,43 @@ def main() -> int:
         )
         require(no_id_run.get("reconcileStatus") == "delivery_receipt_missing", f"turn without numeric id must be missing receipt: {no_id_run}", failures)
 
+        ledger.record_me_anna_frame(
+            root,
+            turn_id="turn-success",
+            session_key="agent:main:main",
+            text="stale undelivered clarification",
+            channel="telegram",
+            message_id="",
+            delivery_message_id="",
+        )
+        ledger.record_me_anna_frame(
+            root,
+            turn_id="turn-success",
+            session_key="agent:main:main",
+            text=answer,
+            channel="telegram",
+            message_id="9004",
+            delivery_message_id="9004",
+            delivery_receipt_at="2026-05-02T00:02:00Z",
+        )
+        stale_then_delivered_run = reconcile.reconcile_run(
+            root,
+            {
+                "runId": "run-stale-then-delivered",
+                "createdAt": "2026-05-02T00:00:00Z",
+                "sessionId": "p18-002e-stale-then-delivered",
+                "prompt": prompt,
+                "cliExitCode": 0,
+                "cliFailureClass": "success",
+            },
+        )
+        require(
+            stale_then_delivered_run.get("reconcileStatus") == "delivered_before_cli_return",
+            f"stale undelivered frame must not beat delivered exact frame: {stale_then_delivered_run}",
+            failures,
+        )
+        require(stale_then_delivered_run.get("textMatchStatus") == "match", "delivered exact frame must prove text match after stale frame", failures)
+
         seed_turn(root, "turn-mismatch", prompt="prompt mismatch", answer="committed answer", ledger_answer="different delivered answer", delivery_id="9002")
         mismatch_run = reconcile.reconcile_run(
             root,

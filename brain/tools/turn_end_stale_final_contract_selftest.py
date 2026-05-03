@@ -9,8 +9,8 @@ import me_anna_universal_turn_contract
 
 
 def main() -> int:
-    current_turn_id = "turn-current-cfc"
-    current_contract_id = "turn-understanding-current-cfc"
+    current_turn_id = "turn-current-temporal-prior"
+    current_contract_id = "turn-understanding-current-temporal-prior"
     state = {
         "turnId": current_turn_id,
         "turnUnderstandingContract": {
@@ -23,7 +23,7 @@ def main() -> int:
             "answerSeed": {
                 "requiredSurfaceClass": "none",
                 "requiredSurfaceId": "explicit_self_facts",
-                "mustStayAbout": "Fresh controller-truth query about CFC temporal priors.",
+                "mustStayAbout": "Fresh controller-truth query about temporal priors.",
                 "mustUseCurrentTruth": True,
             },
         },
@@ -51,7 +51,7 @@ def main() -> int:
     assert resolved["sourceContractId"] == current_contract_id
     assert resolved["ownerFamily"] == "ordinary_execute"
     assert resolved["requiredFrameId"] == ""
-    assert "CFC temporal priors" in resolved["summary"]
+    assert "temporal priors" in resolved["summary"]
 
     stale_universal_state = {
         "turnId": current_turn_id,
@@ -77,7 +77,7 @@ def main() -> int:
 
     built = me_anna_universal_turn_contract.build_universal_turn_contract(
         turn_id=current_turn_id,
-        user_prompt="What are CFC temporal priors allowed to do?",
+        user_prompt="What are temporal priors allowed to do?",
         base_deck={},
         decision={"semanticFamily": "ordinary_execute", "candidateVisibleAnswer": "bounded answer"},
         evidence_plan={"initialUnderstanding": {"likelyFamilies": ["ordinary_execute"]}},

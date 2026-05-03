@@ -15,16 +15,18 @@ import json
 
 import me_anna_external_reference
 import me_anna_browser_surface
-import me_anna_cfc_temporal_priors
 import me_anna_commit_decision
 import me_anna_context_attention
 import me_anna_direct_deliver_reconcile
 import me_anna_evaluation_plan
 import me_anna_external_action_contract
+import me_anna_hermes_donor_registry
 import me_anna_imaginarium_mode
 import me_anna_operator_evolution_contract
 import me_anna_outcome_awareness
 import me_anna_proposal_compiler
+import me_anna_source_catalog
+import me_anna_temporal_prior_compiler
 import me_anna_turn_experience_trace
 
 
@@ -81,8 +83,14 @@ IMAGINARIUM_SURFACES = {
     "imaginarium_trace_surface",
 }
 
-CFC_TEMPORAL_SURFACES = {
-    "cfc_temporal_prior_surface",
+TEMPORAL_PRIOR_SURFACES = {
+    "temporal_prior_surface",
+}
+# Compatibility alias for pre-rename selftests/callers.
+CFC_TEMPORAL_SURFACES = TEMPORAL_PRIOR_SURFACES
+
+HERMES_DONOR_SURFACES = {
+    "hermes_donor_surface",
 }
 
 BROWSER_SURFACES = {
@@ -95,6 +103,10 @@ EXTERNAL_ACTION_SURFACES = {
 
 DELIVERY_RECEIPT_SURFACES = {
     "delivery_receipt_surface",
+}
+
+SOURCE_CATALOG_SURFACES = {
+    "source_catalog_surface",
 }
 
 COMPACT_IDENTITY_SURFACES = {
@@ -118,10 +130,12 @@ SURFACE_WRAPPER_KEYS = {
     "operator_evolution_contract_surface": "operatorEvolutionContractSurface",
     "context_attention_surface": "contextAttentionSurface",
     "imaginarium_trace_surface": "imaginariumTraceSurface",
-    "cfc_temporal_prior_surface": "cfcTemporalPriorSurface",
+    "temporal_prior_surface": "temporalPriorSurface",
+    "hermes_donor_surface": "hermesDonorSurface",
     "browser_surface": "browserSurface",
     "external_action_surface": "externalActionSurface",
     "delivery_receipt_surface": "deliveryReceiptSurface",
+    "source_catalog_surface": "sourceCatalogSurface",
     "body_runtime_surface": "bodyRuntimeSurface",
     "sensorium_surface": "sensoriumSurface",
     "subjective_state_surface": "subjectiveStateSurface",
@@ -144,10 +158,13 @@ FACT_PREFIX_TO_SURFACE = {
     "operator_evolution_contract": "operator_evolution_contract_surface",
     "context_attention": "context_attention_surface",
     "imaginarium_trace": "imaginarium_trace_surface",
-    "cfc_temporal": "cfc_temporal_prior_surface",
+    "temporal_prior": "temporal_prior_surface",
+    "cfc_temporal": "temporal_prior_surface",
+    "hermes_donor": "hermes_donor_surface",
     "browser": "browser_surface",
     "external_action": "external_action_surface",
     "delivery_receipt": "delivery_receipt_surface",
+    "source_catalog": "source_catalog_surface",
     "body_runtime": "body_runtime_surface",
     "sensorium": "sensorium_surface",
     "subjective_state": "subjective_state_surface",
@@ -418,26 +435,46 @@ SURFACE_SPECS: tuple[OrganSurfaceSpec, ...] = (
         "Compact P20 seed, scene, critique, finding, proposal, context-attention, and P19 handoff evidence.",
     ),
     OrganSurfaceSpec(
-        "cfc_temporal_prior_surface",
-        "CFC Temporal Priors",
-        ("main_ctl", "cfc", "temporal", "context_attention"),
-        "cfc_temporal_prior_surface",
-        "cfc_temporal_evidence_only",
+        "temporal_prior_surface",
+        "Temporal Prior Compiler",
+        ("main_ctl", "temporal_prior_compiler", "temporal", "context_attention"),
+        "temporal_prior_surface",
+        "temporal_prior_evidence_only",
         "openable_compact",
-        "phase21_cfc_temporal_priors",
+        "phase21_temporal_prior_compiler",
         (
+            rel("brain", "_state", "lifecycle", "temporal-priors-state.json"),
+            rel("brain", "_state", "lifecycle", "temporal-priors-events.jsonl"),
             rel("brain", "_state", "lifecycle", "cfc-temporal-priors-state.json"),
-            rel("brain", "_state", "lifecycle", "cfc-temporal-priors-events.jsonl"),
             rel("brain", "_state", "lifecycle", "turn-experience-trace-state.json"),
             rel("brain", "_state", "lifecycle", "outcome-awareness-state.json"),
             rel("brain", "_state", "lifecycle", "imaginarium-mode-state.json"),
         ),
-        "cfc_temporal_prior_state",
+        "temporal_prior_compiler_state",
         "open_only_when_requested_or_required",
         4200,
         "latest_prior",
-        "CFC temporal priors are advisory evidence only; they cannot route meaning, speak, mutate, schedule, or activate a learned world model.",
+        "Temporal priors are advisory evidence only; they cannot route meaning, speak, mutate, schedule, activate a learned world model, or claim to be a neural CfC model.",
         "Compact P21 recurrence, timing, salience, freshness, failure-pressure, instability, confidence-drift, and outcome-trend priors.",
+    ),
+    OrganSurfaceSpec(
+        "hermes_donor_surface",
+        "Hermes Donor Registry",
+        ("main_ctl", "hermes_donor_registry", "proposal_compiler", "operator_evolution_contract"),
+        "donor_evidence_surface",
+        "hermes_donor_evidence_only",
+        "openable_compact",
+        "phase22_hermes_donor_registry",
+        (
+            rel("brain", "_state", "lifecycle", "hermes-donor-registry-state.json"),
+            rel("brain", "_state", "lifecycle", "hermes-donor-registry-events.jsonl"),
+        ),
+        "hermes_donor_registry_state",
+        "open_only_when_requested_or_required",
+        5200,
+        "latest_donor_candidate",
+        "Hermes donor records are evidence only; they cannot execute skills, train RL, route meaning, speak, mutate, schedule, or widen authority.",
+        "Compact P22 donor mechanism, skill-pattern, trajectory, RL-signal, proof-hint, and downstream-hook evidence.",
     ),
     OrganSurfaceSpec(
         "browser_surface",
@@ -629,7 +666,7 @@ SURFACE_SPECS: tuple[OrganSurfaceSpec, ...] = (
     OrganSurfaceSpec("model_provider_surface", "Model Provider", ("model_provider",), "provider_surface", "provider_evidence_only", "catalogued_only", "future_provider", (rel("brain", "_state", "lifecycle", "auth-lock-state.json"),), "model_provider_state", "open_only_when_adapter_proven", 5000, "fresh_within_minutes:240", "Provider/auth status is runtime evidence, not selfhood truth.", "Model provider/auth/profile/rate-limit/reasoning status."),
     OrganSurfaceSpec("budget_surface", "Budget", ("budget_accounting",), "budget_surface", "policy_evidence_only", "catalogued_only", "future_budget", (rel("brain", "_state", "lifecycle", "budget-observations.jsonl"),), "budget_accounting_state", "open_only_when_adapter_proven", 5000, "latest_observation", "Budget explains context cost; it must not suppress legitimate thinking below hard policy.", "Hidden Main/CTL and outer OpenClaw budget records."),
     OrganSurfaceSpec("recovery_healing_surface", "Recovery Healing", ("recovery", "healing"), "recovery_surface", "evidence_only", "catalogued_only", "future_recovery", (rel("brain", "_state", "lifecycle", "healing-state.json"),), "recovery_healing_state", "open_only_when_adapter_proven", 5000, "current_state", "Recovery state can recommend bounded repair, not widen authority.", "Failover, healing, backup, recovery snapshot state."),
-    OrganSurfaceSpec("source_catalog_surface", "Source Catalog", ("source_catalog",), "source_catalog_surface", "catalog_evidence_only", "catalogued_only", "future_source_catalog", (rel("brain", "_state", "lifecycle", "source-catalog-state.json"),), "source_catalog_state", "open_only_when_adapter_proven", 5000, "current_catalog", "Source catalog lists truth refs; it does not make absent evidence true.", "Local truth source catalog, digests, missing required sources."),
+    OrganSurfaceSpec("source_catalog_surface", "Source Catalog", ("source_catalog",), "source_catalog_surface", "catalog_evidence_only", "openable_compact", "phase21_local_roadmap_source_truth", (rel("PLANS.md"), rel("AGENTS.md"), rel("docs", "ME_ANNA_PHASE_12_13_PROBLEM_FIX_LEDGER_2026-04-24.md")), "source_catalog_state", "open_only_on_main_ctl_request", 3600, "current_catalog", "Source catalog supports local project/controller truth from repo docs and state refs; it does not verify public web facts.", "Local truth source catalog, project roadmap/ledger refs, digests, and missing required sources."),
     OrganSurfaceSpec("approval_boundary_surface", "Approval Boundary", ("approval_boundary",), "approval_surface", "controller_law_evidence", "catalogued_only", "future_approval", (rel("brain", "_state", "lifecycle", "approval-boundary-state.json"),), "approval_boundary_state", "approval_required", 5000, "current_boundary", "Approval boundaries are controller law; destructive/external actions remain gated.", "External source approval, mutation authority, destructive confirmation gates."),
 )
 
@@ -876,18 +913,35 @@ def source_aliases() -> dict[str, str]:
             "imaginarium_mode": "imaginarium_trace_surface",
             "imaginarium_trace": "imaginarium_trace_surface",
             "imaginarium_trace_surface": "imaginarium_trace_surface",
-            "cfc": "cfc_temporal_prior_surface",
-            "cfc_temporal": "cfc_temporal_prior_surface",
-            "cfc_temporal_prior": "cfc_temporal_prior_surface",
-            "cfc_temporal_priors": "cfc_temporal_prior_surface",
-            "cfc_temporal_prior_surface": "cfc_temporal_prior_surface",
-            "temporal_prior": "cfc_temporal_prior_surface",
-            "temporal_priors": "cfc_temporal_prior_surface",
+            "cfc": "temporal_prior_surface",
+            "cfc_temporal": "temporal_prior_surface",
+            "cfc_temporal_prior": "temporal_prior_surface",
+            "cfc_temporal_priors": "temporal_prior_surface",
+            "cfc_temporal_prior_surface": "temporal_prior_surface",
+            "temporal_prior": "temporal_prior_surface",
+            "temporal_priors": "temporal_prior_surface",
+            "temporal_prior_compiler": "temporal_prior_surface",
+            "temporal_prior_surface": "temporal_prior_surface",
+            "hermes_donor": "hermes_donor_surface",
+            "hermes_donor_registry": "hermes_donor_surface",
+            "hermes_donor_surface": "hermes_donor_surface",
+            "donor_registry": "hermes_donor_surface",
+            "donor_mechanism": "hermes_donor_surface",
+            "donor_skill": "hermes_donor_surface",
+            "trajectory_import": "hermes_donor_surface",
+            "rl_evidence": "hermes_donor_surface",
             "delivery_receipt": "delivery_receipt_surface",
             "delivery_receipt_state": "delivery_receipt_surface",
             "delivery_receipt_surface": "delivery_receipt_surface",
             "telegram_delivery_receipt": "delivery_receipt_surface",
             "direct_deliver_reconcile": "delivery_receipt_surface",
+            "source_catalog": "source_catalog_surface",
+            "source_catalog_state": "source_catalog_surface",
+            "source_catalog_surface": "source_catalog_surface",
+            "project_roadmap": "source_catalog_surface",
+            "project_plan": "source_catalog_surface",
+            "phase_ledger": "source_catalog_surface",
+            "repo_law": "source_catalog_surface",
             "backvoice_status": "backvoice_advisory_surface",
             "backvoice_status_surface": "backvoice_advisory_surface",
             "backvoice_status_content_surface": "backvoice_advisory_surface",
@@ -1254,10 +1308,12 @@ OPENERS = {
     "operator_evolution_contract_surface": lambda base_deck, request=None: me_anna_operator_evolution_contract.surface_payload(base_deck, request=request),
     "context_attention_surface": lambda base_deck, request=None: me_anna_context_attention.surface_payload(base_deck, request=request),
     "imaginarium_trace_surface": lambda base_deck, request=None: me_anna_imaginarium_mode.surface_payload(base_deck, request=request),
-    "cfc_temporal_prior_surface": lambda base_deck, request=None: me_anna_cfc_temporal_priors.surface_payload(base_deck, request=request),
+    "temporal_prior_surface": lambda base_deck, request=None: me_anna_temporal_prior_compiler.surface_payload(base_deck, request=request),
+    "hermes_donor_surface": lambda base_deck, request=None: me_anna_hermes_donor_registry.surface_payload(base_deck, request=request),
     "browser_surface": lambda base_deck, request=None: me_anna_browser_surface.surface_payload(base_deck, request=request),
     "external_action_surface": lambda base_deck, request=None: me_anna_external_action_contract.surface_payload(base_deck, request=request),
     "delivery_receipt_surface": lambda base_deck, request=None: me_anna_direct_deliver_reconcile.surface_payload(base_deck, request=request),
+    "source_catalog_surface": lambda base_deck, request=None: me_anna_source_catalog.surface_payload(base_deck, request=request),
     "prediction_trace_surface": lambda base_deck, request=None: me_anna_turn_experience_trace.surface_payload(base_deck, "prediction_trace_surface", request=request),
     "attention_trace_surface": lambda base_deck, request=None: me_anna_turn_experience_trace.surface_payload(base_deck, "attention_trace_surface", request=request),
     "turn_experience_trace_surface": lambda base_deck, request=None: me_anna_turn_experience_trace.surface_payload(base_deck, "turn_experience_trace_surface", request=request),
@@ -1293,10 +1349,12 @@ def open_surface(base_deck: dict[str, Any], surface_id: str, request: dict[str, 
         or surface_id in OPERATOR_EVOLUTION_SURFACES
         or surface_id in CONTEXT_ATTENTION_SURFACES
         or surface_id in IMAGINARIUM_SURFACES
-        or surface_id in CFC_TEMPORAL_SURFACES
+        or surface_id in TEMPORAL_PRIOR_SURFACES
+        or surface_id in HERMES_DONOR_SURFACES
         or surface_id in BROWSER_SURFACES
         or surface_id in EXTERNAL_ACTION_SURFACES
         or surface_id in DELIVERY_RECEIPT_SURFACES
+        or surface_id in SOURCE_CATALOG_SURFACES
     ):
         return {wrapper_key(surface_id): opener(base_deck, request)}
     return {wrapper_key(surface_id): opener(base_deck)}
@@ -1317,5 +1375,8 @@ def surface_required_for_fact_ref(ref: Any) -> str:
     text = coerce_text(ref)
     if text in SURFACE_SPEC_BY_ID:
         return text
+    alias = source_aliases().get(text)
+    if alias:
+        return alias
     prefix = text.split(":", 1)[0]
     return FACT_PREFIX_TO_SURFACE.get(prefix, "")

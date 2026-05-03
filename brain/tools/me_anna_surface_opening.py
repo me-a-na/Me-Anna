@@ -211,7 +211,7 @@ SURFACE_BUNDLES: dict[str, list[str]] = {
         "operator_evolution_contract_surface",
     ],
     "temporal_prior_bundle": [
-        "cfc_temporal_prior_surface",
+        "temporal_prior_surface",
         "context_attention_surface",
         "turn_experience_trace_surface",
     ],
@@ -343,8 +343,10 @@ def compact_surface_catalog_handle(item: dict[str, Any]) -> dict[str, Any]:
     into every turn.
     """
     source_refs = item.get("sourceStateRefs") if isinstance(item.get("sourceStateRefs"), list) else []
-    return {
+    handle = {
         "surfaceId": coerce_text(item.get("surfaceId")),
+        "title": compact_text(item.get("title"), 80),
+        "kind": compact_text(item.get("kind"), 80),
         "status": compact_text(item.get("status"), 40),
         "authority": compact_text(item.get("authority"), 70),
         "openPolicy": compact_text(item.get("defaultOpenPolicy"), 60),
@@ -353,6 +355,13 @@ def compact_surface_catalog_handle(item: dict[str, Any]) -> dict[str, Any]:
         "sourceRefs": len(source_refs),
         "payloadOmitted": True,
     }
+    if handle["surfaceId"] == "source_catalog_surface":
+        handle["factHandles"] = [
+            "source_catalog:local_truth_refs",
+            "source_catalog:p21_current_label",
+            "source_catalog:p25_neural_cfc_candidate",
+        ]
+    return handle
 
 
 def compact_visible_transcript_frame(frame: Any) -> dict[str, Any]:
@@ -367,6 +376,10 @@ def compact_visible_transcript_frame(frame: Any) -> dict[str, Any]:
         "deliveryMessageId": coerce_text(item.get("deliveryMessageId")),
         "visibilityClass": coerce_text(item.get("visibilityClass")),
         "answerFrameKind": coerce_text(item.get("answerFrameKind")),
+        "truthStatus": coerce_text(item.get("truthStatus") or item.get("status")),
+        "provenanceClass": coerce_text(item.get("provenanceClass")),
+        "supersededBy": coerce_text(item.get("supersededBy") or item.get("supersededByFrameId")),
+        "retractionReason": coerce_text(item.get("retractionReason")),
         "visibleTextPreview": compact_text(item.get("visibleTextPreview") or item.get("visibleText"), 520),
     }
 
@@ -656,6 +669,45 @@ def evidence_requests_explicitly_need_surface(evidence_plan: dict[str, Any], sur
     return False
 
 
+def source_catalog_local_truth_request_present(evidence_plan: dict[str, Any]) -> bool:
+    plan = evidence_plan if isinstance(evidence_plan, dict) else {}
+    for req in plan.get("evidenceRequests") if isinstance(plan.get("evidenceRequests"), list) else []:
+        if not isinstance(req, dict):
+            continue
+        allowed = [normalize_surface_id(item) for item in (req.get("allowedSources") if isinstance(req.get("allowedSources"), list) else [])]
+        if "source_catalog_surface" in allowed and req.get("requiredForCommit") is not False:
+            return True
+    return False
+
+
+def source_catalog_has_roadmap_fact_handles(base_deck: dict[str, Any] | None) -> bool:
+    for handle in build_surface_catalog(base_deck or {}):
+        if not isinstance(handle, dict) or coerce_text(handle.get("surfaceId")) != "source_catalog_surface":
+            continue
+        fact_handles = [coerce_text(item) for item in (handle.get("factHandles") if isinstance(handle.get("factHandles"), list) else [])]
+        return {
+            "source_catalog:p21_current_label",
+            "source_catalog:p25_neural_cfc_candidate",
+        }.issubset(set(fact_handles))
+    return False
+
+
+def defer_external_reference_when_local_source_catalog_is_sufficient(
+    ids: list[str],
+    evidence_plan: dict[str, Any],
+    *,
+    base_deck: dict[str, Any] | None = None,
+) -> tuple[list[str], list[str]]:
+    if "source_catalog_surface" not in ids or "external_reference_surface" not in ids:
+        return ids, []
+    if not source_catalog_local_truth_request_present(evidence_plan):
+        return ids, []
+    if not source_catalog_has_roadmap_fact_handles(base_deck):
+        return ids, []
+    out = [surface_id for surface_id in ids if surface_id != "external_reference_surface"]
+    return out, ["external_reference_surface"]
+
+
 def evidence_requests_are_exact_offset_only(evidence_plan: dict[str, Any]) -> bool:
     plan = evidence_plan if isinstance(evidence_plan, dict) else {}
     raw_requests = plan.get("evidenceRequests")
@@ -788,6 +840,11 @@ def build_external_action_open_request(evidence_plan: dict[str, Any], *, base_de
 
 def build_surface_open_request(evidence_plan: dict[str, Any], *, base_deck: dict[str, Any] | None = None) -> dict[str, Any]:
     ids = surface_ids_from_evidence_plan(evidence_plan)
+    ids, deferred_surface_ids = defer_external_reference_when_local_source_catalog_is_sufficient(
+        ids,
+        evidence_plan,
+        base_deck=base_deck,
+    )
     if authority_boundary_surface_required(evidence_plan):
         if "authority_profiles" not in ids:
             ids.append("authority_profiles")
@@ -819,6 +876,11 @@ def build_surface_open_request(evidence_plan: dict[str, Any], *, base_deck: dict
         "reason": compact_text((evidence_plan or {}).get("visibleAnswerScopeHint"), 240),
         "openedBy": "controller_after_main_ctl_planner",
     }
+    if deferred_surface_ids:
+        request["deferredSurfaceIds"] = deferred_surface_ids
+        request["deferredReason"] = (
+            "source_catalog_surface has local roadmap fact handles; external reference may be opened later only if claim validation requires public-source support."
+        )
     if "external_reference_surface" in valid:
         request["externalReferenceOpenRequest"] = build_external_reference_open_request(evidence_plan, base_deck=base_deck)
     if "browser_surface" in valid:
@@ -1052,10 +1114,12 @@ def required_surface_ids_for_decision(decision: dict[str, Any]) -> set[str]:
         required.add("context_attention_surface")
     if coerce_text(item.get("requiredSurfaceClass")) in {"imaginarium_trace_surface", "imaginarium", "imaginarium_mode", "imaginarium_trace"}:
         required.add("imaginarium_trace_surface")
-    if coerce_text(item.get("requiredSurfaceClass")) in {"cfc_temporal_prior_surface", "cfc", "cfc_temporal", "cfc_temporal_prior", "cfc_temporal_priors", "temporal_prior", "temporal_priors"}:
-        required.add("cfc_temporal_prior_surface")
+    if coerce_text(item.get("requiredSurfaceClass")) in {"temporal_prior_surface", "temporal_prior", "temporal_priors", "temporal_prior_compiler", "cfc_temporal_prior_surface", "cfc", "cfc_temporal", "cfc_temporal_prior", "cfc_temporal_priors"}:
+        required.add("temporal_prior_surface")
     if coerce_text(item.get("requiredSurfaceClass")) in {"delivery_receipt_surface", "delivery_receipt", "telegram_delivery_receipt", "direct_deliver_reconcile"}:
         required.add("delivery_receipt_surface")
+    if coerce_text(item.get("requiredSurfaceClass")) in {"source_catalog_surface", "source_catalog", "project_roadmap", "project_plan", "phase_ledger", "repo_law", "controller_roadmap_truth"}:
+        required.add("source_catalog_surface")
     if coerce_text(item.get("requiredSurfaceClass")) in {"canonical_identity_spine_surface", "canonical_identity_spine", "canonical_name", "identity_spine"}:
         required.add("canonical_identity_spine_surface")
     for ref in refs:

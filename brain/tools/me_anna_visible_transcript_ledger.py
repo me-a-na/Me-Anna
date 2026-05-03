@@ -16,6 +16,7 @@ VISIBLE_TRANSCRIPT_STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / 
 VISIBLE_CLASSES = {"visible_operator", "visible_me_anna", "leaked_internal_residue"}
 INTERNAL_RESIDUE_CLASSES = {"none", "leaked_11d", "leaked_fail_closed", "leaked_debug", "leaked_review_notice"}
 VISIBLE_CHANNELS = {"telegram", "proof_harness", "browser", "web", "local", "cli", "other"}
+RETRACTED_FRAME_STATUSES = {"retracted", "superseded", "proof_artifact_retracted", "invalidated"}
 
 MACHINERY_DIAGNOSTICS = (
     "Main/CTL structured semantic ownership is unavailable",
@@ -164,6 +165,7 @@ def classify_internal_residue(text: Any, *, source_lane: Any = "", source_role: 
 def normalize_frame(value: Any) -> dict[str, Any]:
     payload = value if isinstance(value, dict) else {}
     text = coerce_text(payload.get("visibleText") or payload.get("text") or payload.get("message"))
+    truth_status = coerce_text(payload.get("truthStatus") or payload.get("status")) or "current"
     residue = coerce_text(payload.get("internalResidueClass"))
     if residue not in INTERNAL_RESIDUE_CLASSES:
         residue = classify_internal_residue(
@@ -203,11 +205,21 @@ def normalize_frame(value: Any) -> dict[str, Any]:
         "sourceLane": coerce_text(payload.get("sourceLane")) or ("operator" if speaker == "operator" else "main"),
         "sourceRole": coerce_text(payload.get("sourceRole")) or ("operator" if speaker == "operator" else "main_visible"),
         "answerFrameKind": coerce_text(payload.get("answerFrameKind")) or ("operator_message" if speaker == "operator" else "answer"),
+        "truthStatus": truth_status,
+        "provenanceClass": coerce_text(payload.get("provenanceClass")),
+        "supersededBy": coerce_text(payload.get("supersededBy") or payload.get("supersededByFrameId")),
+        "retractionReason": coerce_text(payload.get("retractionReason")),
         "sourceBundleId": coerce_text(payload.get("sourceBundleId")),
         "referentRefs": [coerce_text(item) for item in (payload.get("referentRefs") if isinstance(payload.get("referentRefs"), list) else []) if coerce_text(item)][:12],
         "supersedesFrameId": coerce_text(payload.get("supersedesFrameId")),
         "createdAt": coerce_text(payload.get("createdAt")) or now_iso(),
     }
+
+
+def frame_is_retracted(frame: dict[str, Any] | None) -> bool:
+    item = frame if isinstance(frame, dict) else {}
+    status = coerce_text(item.get("truthStatus") or item.get("status")).lower()
+    return status in RETRACTED_FRAME_STATUSES or bool(coerce_text(item.get("retractionReason")))
 
 
 def default_state() -> dict[str, Any]:
@@ -252,13 +264,19 @@ def record_visible_frame(workspace: pathlib.Path, payload: dict[str, Any]) -> di
             continue
         if coerce_text(existing.get("speaker")) != frame["speaker"]:
             continue
-        if coerce_text(existing.get("visibleText")) == frame["visibleText"]:
-            existing_delivery_id = coerce_text(existing.get("deliveryMessageId"))
-            frame_delivery_id = coerce_text(frame.get("deliveryMessageId"))
-            existing_message_id = coerce_text(existing.get("messageId"))
-            frame_message_id = coerce_text(frame.get("messageId"))
-            existing_source_id = coerce_text(existing.get("sourceMessageId"))
-            frame_source_id = coerce_text(frame.get("sourceMessageId"))
+        existing_delivery_id = coerce_text(existing.get("deliveryMessageId"))
+        frame_delivery_id = coerce_text(frame.get("deliveryMessageId"))
+        existing_message_id = coerce_text(existing.get("messageId"))
+        frame_message_id = coerce_text(frame.get("messageId"))
+        existing_source_id = coerce_text(existing.get("sourceMessageId"))
+        frame_source_id = coerce_text(frame.get("sourceMessageId"))
+        same_visible_text = coerce_text(existing.get("visibleText")) == frame["visibleText"]
+        same_delivery_identity = bool(
+            (frame_delivery_id and frame_delivery_id in {existing_delivery_id, existing_message_id})
+            or (frame_message_id and frame_message_id in {existing_delivery_id, existing_message_id})
+            or (frame_source_id and frame_source_id == existing_source_id)
+        )
+        if same_visible_text or same_delivery_identity:
             if existing_delivery_id and frame_delivery_id and existing_delivery_id != frame_delivery_id:
                 continue
             if not (existing_delivery_id or frame_delivery_id):
@@ -291,6 +309,9 @@ def record_visible_frame(workspace: pathlib.Path, payload: dict[str, Any]) -> di
                 merged["sourceLane"] = coerce_text(frame.get("sourceLane"))
             if not coerce_text(merged.get("sourceRole")) and coerce_text(frame.get("sourceRole")):
                 merged["sourceRole"] = coerce_text(frame.get("sourceRole"))
+            for provenance_key in ("truthStatus", "provenanceClass", "supersededBy", "retractionReason"):
+                if coerce_text(frame.get(provenance_key)):
+                    merged[provenance_key] = coerce_text(frame.get(provenance_key))
             normalized_frames[index] = normalize_frame(merged)
             ledger_path.parent.mkdir(parents=True, exist_ok=True)
             ledger_path.write_text(
@@ -542,6 +563,10 @@ def compact_frame(frame: dict[str, Any]) -> dict[str, Any]:
         "visibilityClass": item["visibilityClass"],
         "internalResidueClass": item["internalResidueClass"],
         "answerFrameKind": item["answerFrameKind"],
+        "truthStatus": item["truthStatus"],
+        "provenanceClass": item["provenanceClass"],
+        "supersededBy": item["supersededBy"],
+        "retractionReason": item["retractionReason"],
         "createdAt": item["createdAt"],
     }
 
@@ -555,6 +580,10 @@ def frame_anchor(frame: dict[str, Any], *, anchor_kind: str, offset_field: str, 
         "speaker": coerce_text(frame.get("speaker")),
         "visibilityClass": coerce_text(frame.get("visibilityClass")),
         "internalResidueClass": coerce_text(frame.get("internalResidueClass")),
+        "truthStatus": coerce_text(frame.get("truthStatus")),
+        "provenanceClass": coerce_text(frame.get("provenanceClass")),
+        "supersededBy": coerce_text(frame.get("supersededBy")),
+        "retractionReason": coerce_text(frame.get("retractionReason")),
         "offsetField": offset_field,
         "offsetValue": coerce_int(offset_value, 0),
         "messageId": coerce_text(frame.get("messageId")),
@@ -581,18 +610,29 @@ def visible_transcript_deck(workspace: pathlib.Path, *, session_key: str = "", l
     me_anna_frame_by_offset: list[dict[str, Any]] = []
     operator_frame_by_offset: list[dict[str, Any]] = []
     leaked_internal_residue_frames: list[dict[str, Any]] = []
+    retracted_frame_by_offset: list[dict[str, Any]] = []
     for offset, frame in enumerate(compact):
+        retracted = frame_is_retracted(frame)
         frame["visibleFrameOffset"] = offset
         frame["discoursePosition"] = "current_visible_frame" if offset == 0 else f"previous_visible_frame_{offset}"
-        visible_frame_by_offset.append(frame_anchor(frame, anchor_kind="visible_frame", offset_field="visibleFrameOffset", offset_value=offset))
+        anchor = frame_anchor(
+            frame,
+            anchor_kind="retracted_visible_frame" if retracted else "visible_frame",
+            offset_field="visibleFrameOffset",
+            offset_value=offset,
+        )
+        if retracted:
+            retracted_frame_by_offset.append(anchor)
+        else:
+            visible_frame_by_offset.append(anchor)
         speaker = coerce_text(frame.get("speaker"))
-        if speaker == "me_anna":
+        if speaker == "me_anna" and not retracted:
             me_anna_ordinal += 1
             frame["sameSpeakerFrameOffset"] = me_anna_ordinal
             frame["meAnnaAnswerOffset"] = me_anna_ordinal
             frame["speakerDiscoursePosition"] = f"me_anna_visible_answer_{me_anna_ordinal}"
             me_anna_frame_by_offset.append(frame_anchor(frame, anchor_kind="previous_me_anna_frame", offset_field="meAnnaAnswerOffset", offset_value=me_anna_ordinal))
-        elif speaker == "operator":
+        elif speaker == "operator" and not retracted:
             operator_ordinal += 1
             frame["sameSpeakerFrameOffset"] = operator_ordinal
             frame["operatorMessageOffset"] = operator_ordinal
@@ -600,11 +640,12 @@ def visible_transcript_deck(workspace: pathlib.Path, *, session_key: str = "", l
             operator_frame_by_offset.append(frame_anchor(frame, anchor_kind="previous_operator_frame", offset_field="operatorMessageOffset", offset_value=operator_ordinal))
         else:
             frame["sameSpeakerFrameOffset"] = 0
-            frame["speakerDiscoursePosition"] = "unknown_speaker_visible_frame"
+            frame["speakerDiscoursePosition"] = "retracted_visible_frame" if retracted else "unknown_speaker_visible_frame"
         if coerce_text(frame.get("visibilityClass")) == "leaked_internal_residue":
             leaked_internal_residue_frames.append(frame_anchor(frame, anchor_kind="internal_leak_residue", offset_field="visibleFrameOffset", offset_value=offset))
     current_frame = compact[0] if compact else {}
-    prior_frames = compact[1:] if coerce_text(current_frame.get("speaker")) == "operator" else compact
+    active_compact = [item for item in compact if not frame_is_retracted(item)]
+    prior_frames = active_compact[1:] if active_compact and coerce_text(active_compact[0].get("speaker")) == "operator" else active_compact
     previous_visible_frame = prior_frames[0] if prior_frames else {}
     previous_me_anna_frame = next((item for item in prior_frames if coerce_text(item.get("speaker")) == "me_anna"), {})
     second_previous_me_anna_frame = next(
@@ -637,6 +678,7 @@ def visible_transcript_deck(workspace: pathlib.Path, *, session_key: str = "", l
             "meAnnaFrameByOffset": me_anna_frame_by_offset,
             "operatorFrameByOffset": operator_frame_by_offset,
             "leakedInternalResidueFrames": leaked_internal_residue_frames,
+            "retractedFrameByOffset": retracted_frame_by_offset,
         },
         "deicticAnchor": {
             "currentOperatorFrameId": coerce_text(current_frame.get("frameId")) if coerce_text(current_frame.get("speaker")) == "operator" else "",
@@ -656,17 +698,18 @@ def visible_transcript_deck(workspace: pathlib.Path, *, session_key: str = "", l
             "meAnnaFrameByOffset": me_anna_frame_by_offset,
             "operatorFrameByOffset": operator_frame_by_offset,
             "leakedInternalResidueFrameIds": [coerce_text(item.get("frameId")) for item in leaked_internal_residue_frames if coerce_text(item.get("frameId"))],
+            "retractedFrameIds": [coerce_text(item.get("frameId")) for item in retracted_frame_by_offset if coerce_text(item.get("frameId"))],
         },
         "latestFrameId": coerce_text((compact[0] if compact else {}).get("frameId")),
         "summary": " / ".join(
             f"{item.get('speaker')}:{item.get('visibleText')}"
-            for item in compact[:3]
+            for item in active_compact[:3]
             if coerce_text(item.get("visibleText"))
         ),
         "summaryPreview": normalize_preview(
             " / ".join(
                 f"{item.get('speaker')}:{item.get('visibleText')}"
-                for item in compact[:3]
+                for item in active_compact[:3]
                 if coerce_text(item.get("visibleText"))
             ),
             500,

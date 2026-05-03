@@ -346,15 +346,17 @@ def run_cycle(workspace: Path, payload: dict[str, Any] | None = None) -> dict[st
     proposal = build_proposal(finding, item.get("proposal") if isinstance(item.get("proposal"), dict) else item, created_at)
     proposal["contextAttentionDecisionId"] = context_decision.get("decisionId")
     proposal["contextAttentionRefs"] = [context_decision.get("decisionId")]
-    proposal["futureBacktraceSlots"] = {
-        "p21Cfc": {
+    p21_temporal_prior = {
             "recurrenceKey": seed.get("source") or seed.get("traceId"),
             "salience": round(max(float(seed.get("curiosityScore") or 0.0), float(seed.get("boredomPressure") or 0.0)), 3),
             "curiosityPressure": seed.get("curiosityScore"),
             "boredomExplorationPressure": seed.get("boredomPressure"),
             "timingFreshnessRef": created_at,
             "unresolvedInterestRefs": [finding.get("traceId")],
-        },
+    }
+    proposal["futureBacktraceSlots"] = {
+        "p21TemporalPrior": p21_temporal_prior,
+        "p21Cfc": p21_temporal_prior,
         "p22Hermes": {
             "contributorSourceRefs": [ref for contributor in seed.get("contributors", []) for ref in contributor.get("sourceRefs", [])],
             "allowedScope": "evidence_only_until_p19_p18_approval",

@@ -62,9 +62,10 @@ import me_anna_memory_promotion
 import me_anna_memory_readback
 import me_anna_notice_truth
 import me_anna_outcome_awareness
-import me_anna_cfc_temporal_priors
+import me_anna_temporal_prior_compiler
 import me_anna_commit_decision
 import me_anna_evaluation_plan
+import me_anna_hermes_donor_registry
 import me_anna_operator_evolution_contract
 import me_anna_proposal_compiler
 import me_anna_reasoning_tiers
@@ -3165,6 +3166,71 @@ def turn_understanding_contract_requests_memory_write(contract: dict[str, Any] |
     return turn_understanding_contract_has_executable_memory_write(contract)
 
 
+def turn_understanding_contract_requests_hermes_donor_record(contract: dict[str, Any] | None) -> bool:
+    raw = contract if isinstance(contract, dict) else {}
+    return me_anna_hermes_donor_registry.has_structured_record_request(raw)
+
+
+def hermes_donor_record_current_for_runtime(record: dict[str, Any] | None, runtime: dict[str, Any] | None) -> bool:
+    item = record if isinstance(record, dict) else {}
+    state = runtime if isinstance(runtime, dict) else {}
+    current_turn_id = runtime_current_turn_id_for_write_result(state)
+    if not current_turn_id:
+        return bool(item)
+    refs = [
+        *coerce_string_list(item.get("operatorRequestRefs"), max_items=12),
+        *coerce_string_list(item.get("sourceRefs"), max_items=12),
+    ]
+    return current_turn_id in refs
+
+
+def hermes_donor_registry_result_passed(runtime: dict[str, Any] | None) -> bool:
+    state = runtime if isinstance(runtime, dict) else {}
+    result = state.get("hermesDonorRegistryResult") if isinstance(state.get("hermesDonorRegistryResult"), dict) else {}
+    records = result.get("records") if isinstance(result.get("records"), list) else []
+    return bool(
+        coerce_text(result.get("status")).upper() == "PASS"
+        and records
+        and any(hermes_donor_record_current_for_runtime(record, state) for record in records if isinstance(record, dict))
+    )
+
+
+def hermes_donor_registry_result_visible_answer(runtime: dict[str, Any] | None) -> str:
+    state = runtime if isinstance(runtime, dict) else {}
+    if not hermes_donor_registry_result_passed(state):
+        return ""
+    result = state.get("hermesDonorRegistryResult") if isinstance(state.get("hermesDonorRegistryResult"), dict) else {}
+    records = [
+        record
+        for record in (result.get("records") if isinstance(result.get("records"), list) else [])
+        if isinstance(record, dict) and hermes_donor_record_current_for_runtime(record, state)
+    ]
+    record = records[0] if records else {}
+    record_id = coerce_text(record.get("recordId"))
+    record_kind = coerce_text(record.get("recordKind"))
+    mechanism_type = coerce_text(record.get("mechanismType"))
+    status = coerce_text(record.get("status"))
+    state_path = coerce_text(result.get("statePath")) or str(me_anna_hermes_donor_registry.HERMES_DONOR_STATE_REL)
+    parts = ["Recorded as bounded Hermes donor registry evidence."]
+    receipt_bits = []
+    if record_id:
+        receipt_bits.append(f"recordId={record_id}")
+    if record_kind:
+        receipt_bits.append(f"recordKind={record_kind}")
+    if mechanism_type:
+        receipt_bits.append(f"mechanismType={mechanism_type}")
+    if status:
+        receipt_bits.append(f"status={status}")
+    if state_path:
+        receipt_bits.append(f"statePath={state_path}")
+    if receipt_bits:
+        parts.append("Record receipt: " + ", ".join(receipt_bits) + ".")
+    parts.append(
+        "Boundary: this is evidence-only P22 donor infrastructure. It does not execute a skill, change code, install anything, train RL, write memory/doctrine, schedule actions, route semantic meaning, or widen authority."
+    )
+    return normalize_visible_reply_text("\n\n".join(parts))
+
+
 def runtime_final_visible_answer_issues(
     text: Any,
     *,
@@ -3183,8 +3249,14 @@ def runtime_final_visible_answer_issues(
     contract = committed_turn_understanding_contract(state)
     if not contract:
         raw_contract = state.get("turnUnderstandingContract") if isinstance(state.get("turnUnderstandingContract"), dict) else {}
-        if turn_understanding_contract_requests_self_doctrine_write(raw_contract) or turn_understanding_contract_requests_memory_write(raw_contract):
+        if (
+            turn_understanding_contract_requests_self_doctrine_write(raw_contract)
+            or turn_understanding_contract_requests_memory_write(raw_contract)
+            or turn_understanding_contract_requests_hermes_donor_record(raw_contract)
+        ):
             contract = normalize_turn_understanding_contract(raw_contract)
+    raw_hermes_contract = state.get("turnUnderstandingContract") if isinstance(state.get("turnUnderstandingContract"), dict) else {}
+    hermes_record_requested = turn_understanding_contract_requests_hermes_donor_record(contract) or turn_understanding_contract_requests_hermes_donor_record(raw_hermes_contract)
     if turn_understanding_contract_requests_self_doctrine_write(contract) and not operator_doctrine_write_result_passed(state):
         issues.append("operator_doctrine_write_missing_durable_result")
     post_write_reply = operator_doctrine_write_result_visible_answer(state)
@@ -3203,6 +3275,15 @@ def runtime_final_visible_answer_issues(
         and normalize_visible_reply_text(text) != post_memory_write_reply
     ):
         issues.append("operator_memory_write_not_durable_result_reply")
+    if hermes_record_requested and not hermes_donor_registry_result_passed(state):
+        issues.append("hermes_donor_registry_missing_durable_result")
+    post_hermes_record_reply = hermes_donor_registry_result_visible_answer(state)
+    if (
+        post_hermes_record_reply
+        and hermes_record_requested
+        and normalize_visible_reply_text(text) != post_hermes_record_reply
+    ):
+        issues.append("hermes_donor_registry_not_durable_result_reply")
     return dedupe_strings(issues, max_items=16)
 
 
@@ -3213,6 +3294,11 @@ def final_visible_repair_candidate(runtime: dict[str, Any] | None, *, prompt_tex
             committed_temporal_outbound_visible_answer(state),
             "controller_committed_temporal_outbound_reply",
             "codexTemporalDirective.commit",
+        ),
+        (
+            hermes_donor_registry_result_visible_answer(state),
+            "hermes_donor_registry_durable_result_reply",
+            "hermesDonorRegistryResult.records",
         ),
         (
             main_ctl_controller_truth_candidate_reply_only(state),
@@ -3433,6 +3519,15 @@ def apply_final_visible_answer_contract(
     committed_visible_contract = build_final_visible_output_source_contract(merged_state, prompt_text=prompt_text)
     if committed_visible_contract:
         item["finalVisibleOutputSourceContract"] = committed_visible_contract
+        committed_text = normalize_visible_reply_text(committed_visible_contract.get("text"))
+        if committed_text:
+            # The gateway clamps on controllerReplyOnly before turn-end delivery.
+            # Once a controller-owned final-visible contract exists, all live reply
+            # carriers must point at the same committed text.
+            item["controllerReplyOnly"] = committed_text
+            item["assistantText"] = committed_text
+            if coerce_text(item.get("directReplyText")):
+                item["directReplyText"] = committed_text
     selected_source_kind = coerce_text(item.get("visibleAnswerSourceKind"))
     selected_source_path = coerce_text(item.get("visibleAnswerSourcePath"))
     for visible_key in ("controllerReplyOnly", "assistantText", "directReplyText", "context"):
@@ -20350,29 +20445,31 @@ def attach_operator_evolution_contract_result_from_decisions(
     return result
 
 
-def attach_cfc_temporal_prior_result_from_evidence(
+def attach_temporal_prior_result_from_evidence(
     workspace: pathlib.Path,
     bundle: dict[str, Any],
 ) -> dict[str, Any]:
-    """Attach P21 CFC temporal-prior evidence after P15-P20 records exist.
+    """Attach P21 temporal-prior evidence after P15-P20 records exist.
 
-    CFC observes typed lifecycle evidence only. It cannot alter Main/CTL
-    decisions, route meaning, speak, write, schedule, or execute.
+    The Temporal Prior Compiler observes typed lifecycle evidence only. It is
+    not the neural CfC architecture and cannot alter Main/CTL decisions, route
+    meaning, speak, write, schedule, or execute.
     """
 
     if not isinstance(bundle, dict):
         return {"status": "SKIP", "reason": "missing_bundle", "authority": "evidence_only"}
     try:
-        result = me_anna_cfc_temporal_priors.compile_cfc_temporal_priors(workspace)
+        result = me_anna_temporal_prior_compiler.compile_temporal_priors(workspace)
     except Exception as exc:
         result = {
             "status": "FAIL",
-            "reason": "cfc_temporal_prior_compile_failed",
+            "reason": "temporal_prior_compile_failed",
             "error": str(exc)[:300],
             "authority": "evidence_only",
             "activatesCfc": False,
+            "activatesNeuralCfC": False,
         }
-    bundle["cfcTemporalPriorResult"] = {
+    compact_result = {
         "status": result.get("status"),
         "compiledAt": result.get("compiledAt"),
         "signalCount": result.get("signalCount"),
@@ -20380,17 +20477,81 @@ def attach_cfc_temporal_prior_result_from_evidence(
         "updatedPriorCount": result.get("updatedPriorCount"),
         "authority": "evidence_only",
         "activatesCfc": False,
+        "activatesNeuralCfC": False,
     }
+    bundle["temporalPriorResult"] = compact_result
+    bundle["cfcTemporalPriorResult"] = compact_result
     state = result.get("state") if isinstance(result.get("state"), dict) else {}
-    bundle["cfcTemporalPriorStateRef"] = {
-        "schemaVersion": me_anna_cfc_temporal_priors.CFC_SCHEMA_VERSION,
-        "statePath": str(me_anna_cfc_temporal_priors.CFC_STATE_REL),
-        "eventsPath": str(me_anna_cfc_temporal_priors.CFC_EVENTS_REL),
+    state_ref = {
+        "schemaVersion": me_anna_temporal_prior_compiler.TEMPORAL_PRIOR_SCHEMA_VERSION,
+        "statePath": str(me_anna_temporal_prior_compiler.TEMPORAL_PRIOR_STATE_REL),
+        "eventsPath": str(me_anna_temporal_prior_compiler.TEMPORAL_PRIOR_EVENTS_REL),
         "latestPriorIds": state.get("latestPriorIds") if isinstance(state.get("latestPriorIds"), list) else [],
         "authority": "evidence_only",
         "activatesCfc": False,
+        "activatesNeuralCfC": False,
+    }
+    bundle["temporalPriorStateRef"] = state_ref
+    bundle["cfcTemporalPriorStateRef"] = state_ref
+    return result
+
+
+def attach_hermes_donor_registry_result_from_turn_understanding(
+    workspace: pathlib.Path,
+    bundle: dict[str, Any],
+) -> dict[str, Any]:
+    """Attach P22 Hermes donor registry evidence from structured controller intent.
+
+    This records donor/skill/trajectory/RL candidates only. It does not execute
+    donor skills, mutate memory/doctrine/code, schedule, own answer text, or
+    widen authority.
+    """
+    if not isinstance(bundle, dict):
+        return {"status": "SKIP", "reason": "missing_bundle", "authority": "evidence_only"}
+    turn_contract = bundle.get("turnUnderstandingContract") if isinstance(bundle.get("turnUnderstandingContract"), dict) else bundle.get("turnUnderstandingCommitted")
+    if not isinstance(turn_contract, dict):
+        return {"status": "SKIP", "reason": "missing_turn_understanding_contract", "authority": "evidence_only"}
+    current_turn_id = coerce_text(bundle.get("turnId") or turn_contract.get("turnId"))
+    existing_result = bundle.get("hermesDonorRegistryResult") if isinstance(bundle.get("hermesDonorRegistryResult"), dict) else {}
+    existing_records = existing_result.get("records") if isinstance(existing_result.get("records"), list) else []
+    if (
+        coerce_text(existing_result.get("status")).upper() == "PASS"
+        and current_turn_id
+        and any(
+            current_turn_id in [
+                *coerce_string_list((record if isinstance(record, dict) else {}).get("operatorRequestRefs"), max_items=12),
+                *coerce_string_list((record if isinstance(record, dict) else {}).get("sourceRefs"), max_items=12),
+            ]
+            for record in existing_records
+        )
+    ):
+        return existing_result
+    result = me_anna_hermes_donor_registry.create_records_from_turn_understanding(
+        workspace,
+        turn_contract,
+        turn_id=current_turn_id,
+        source_ref=coerce_text(bundle.get("visibleAnswerSourcePath") or "turnUnderstandingContract"),
+    )
+    bundle["hermesDonorRegistryResult"] = result
+    bundle["hermesDonorRecords"] = result.get("records") if isinstance(result.get("records"), list) else []
+    bundle["hermesDonorRegistryStateRef"] = {
+        "schemaVersion": me_anna_hermes_donor_registry.HERMES_DONOR_SCHEMA_VERSION,
+        "statePath": str(me_anna_hermes_donor_registry.HERMES_DONOR_STATE_REL),
+        "eventsPath": str(me_anna_hermes_donor_registry.HERMES_DONOR_EVENTS_REL),
+        "authority": "evidence_only",
+        "activatesDonorSkill": False,
+        "activatesRlTraining": False,
+        "activatesDynamicDomainExpansion": False,
     }
     return result
+
+
+def attach_cfc_temporal_prior_result_from_evidence(
+    workspace: pathlib.Path,
+    bundle: dict[str, Any],
+) -> dict[str, Any]:
+    """Compatibility wrapper for the pre-rename P21 function."""
+    return attach_temporal_prior_result_from_evidence(workspace, bundle)
 
 
 IMAGINARIUM_MODE_STRUCTURED_FAMILIES = {
@@ -88574,7 +88735,8 @@ def persist_canonical_turn_state_bundle(
             attach_evaluation_plan_result_from_proposals(workspace, bundle)
             attach_commit_decision_result_from_evaluations(workspace, bundle)
             attach_operator_evolution_contract_result_from_decisions(workspace, bundle)
-            attach_cfc_temporal_prior_result_from_evidence(workspace, bundle)
+            attach_temporal_prior_result_from_evidence(workspace, bundle)
+            attach_hermes_donor_registry_result_from_turn_understanding(workspace, bundle)
         except Exception as exc:
             bundle["turnExperienceTraceError"] = {
                 "status": "trace_compile_failed",
@@ -89624,6 +89786,44 @@ def finalize_turn_start_result(
         debug_context_bundle=debug_bundle,
     )
     persisted_plan = persisted.get("turnPlan") if isinstance(persisted.get("turnPlan"), dict) else plan_payload
+    persisted_bundle = persisted.get("bundle") if isinstance(persisted.get("bundle"), dict) else {}
+    if persisted_bundle:
+        enriched_item = {**item}
+        for key, value in persisted_bundle.items():
+            if key in {
+                "turnUnderstandingContract",
+                "turnUnderstandingCommitted",
+                "operatorDoctrineWriteResult",
+                "operatorMemoryWriteResult",
+                "hermesDonorRegistryResult",
+                "finalVisibleOutputSourceContract",
+                "visibleAnswerSourceKind",
+                "visibleAnswerSourcePath",
+                "visibleAnswerValidation",
+            }:
+                enriched_item[key] = value
+        item = apply_final_visible_answer_contract(
+            enriched_item,
+            persisted_bundle,
+            prompt_text=coerce_text(item.get("promptText")) or coerce_text(plan_payload.get("promptText")) or coerce_text(plan_payload.get("planSummary")),
+        )
+        visible_updates = {
+            key: item.get(key)
+            for key in (
+                "controllerReplyOnly",
+                "assistantText",
+                "directReplyText",
+                "context",
+                "finalVisibleOutputSourceContract",
+                "visibleAnswerSourceKind",
+                "visibleAnswerSourcePath",
+                "visibleAnswerValidation",
+            )
+            if key in item
+        }
+        if visible_updates:
+            persisted_bundle.update(visible_updates)
+            write_json_file(workspace / turn_state_bundle_rel(turn_id), persisted_bundle)
     return build_lean_turn_start_response(item, persisted_plan, runtime_payload)
 
 
@@ -95815,7 +96015,8 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
                 attach_evaluation_plan_result_from_proposals(workspace, bundle)
                 attach_commit_decision_result_from_evaluations(workspace, bundle)
                 attach_operator_evolution_contract_result_from_decisions(workspace, bundle)
-                attach_cfc_temporal_prior_result_from_evidence(workspace, bundle)
+                attach_temporal_prior_result_from_evidence(workspace, bundle)
+                attach_hermes_donor_registry_result_from_turn_understanding(workspace, bundle)
             except Exception as exc:
                 bundle["turnExperienceTraceError"] = {
                     "status": "trace_compile_failed_after_receipt",
@@ -95893,7 +96094,8 @@ def cmd_record_telegram_delivery_receipt(args: argparse.Namespace) -> dict[str, 
             attach_evaluation_plan_result_from_proposals(workspace, bundle)
             attach_commit_decision_result_from_evaluations(workspace, bundle)
             attach_operator_evolution_contract_result_from_decisions(workspace, bundle)
-            attach_cfc_temporal_prior_result_from_evidence(workspace, bundle)
+            attach_temporal_prior_result_from_evidence(workspace, bundle)
+            attach_hermes_donor_registry_result_from_turn_understanding(workspace, bundle)
         except Exception as exc:
             bundle["turnExperienceTraceError"] = {
                 "status": "trace_compile_failed_after_receipt",
@@ -96528,6 +96730,15 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         runtime.get("selfModel") if isinstance(runtime.get("selfModel"), dict) else turn_state_bundle.get("selfModel") if isinstance(turn_state_bundle.get("selfModel"), dict) else {}
     )
     turn_end_call_metadata = normalize_turn_end_call_metadata(payload, turn_state_bundle)
+    try:
+        attach_hermes_donor_registry_result_from_turn_understanding(workspace, turn_state_bundle)
+    except Exception as exc:
+        turn_state_bundle["hermesDonorRegistryError"] = {
+            "status": "FAIL",
+            "reason": "turn_end_hermes_donor_attach_failed",
+            "error": compact_text(str(exc), 240),
+            "authority": "diagnostic_only",
+        }
     assistant_text = recover_turn_end_assistant_text(
         payload,
         turn_state_bundle=turn_state_bundle,
@@ -96538,6 +96749,17 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         turn_state_bundle,
         prompt_text=prompt_text or coerce_text(turn_plan.get("promptPreview")),
     )
+    if assistant_text:
+        turn_state_bundle["assistantText"] = assistant_text
+        turn_state_bundle["controllerReplyOnly"] = assistant_text
+        if coerce_text(turn_state_bundle.get("directReplyText")):
+            turn_state_bundle["directReplyText"] = assistant_text
+        committed_visible_contract = build_final_visible_output_source_contract(
+            turn_state_bundle,
+            prompt_text=prompt_text or coerce_text(turn_plan.get("promptPreview")),
+        )
+        if committed_visible_contract:
+            turn_state_bundle["finalVisibleOutputSourceContract"] = committed_visible_contract
     turn_state_bundle["visibleAnswerSourceKind"] = (
         coerce_text(final_visible_validation.get("replacementSourceKind"))
         or coerce_text(final_visible_validation.get("sourceKind"))
