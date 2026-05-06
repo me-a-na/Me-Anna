@@ -35,12 +35,18 @@ Shared self-awareness does not widen authority.
 
 - Preserve the current working boundary when one already exists.
 - Fix the smallest real layer that explains the failure.
+- Before implementation, run a full-stack backtrace for the behavior family: producer, canonical carrier, commit/persistence owner, downstream consumer, sanitizer/export path, verifier, final proof surface, downstream learning/evaluation consumers, authority denied, and rollback boundary.
+- If any backtrace slot is unknown or missing, treat that as a blocker or explicit plan item before patching. Do not discover obvious downstream consumers by repeated patch/try loops.
+- Every new carrier field or authority change must be proven at the producer, carrier, commit/persistence, final exported proof surface, and at least one regression consumer. A green internal producer test is not closure if the final sanitizer/export path drops the evidence.
 - Keep truth, permission, temporal legality, sent/failed/expired state, provenance, and approval law outside SDK/gateway/model/Temporal ownership.
 - Prefer one canonical owner per semantic field. Do not introduce competing writers for the same turn-truth surface.
 - Keep hot paths thin. Heavy debug truth belongs in status/recover/debug/query surfaces, not ordinary turn flow.
 - Synthetic/test/probe traffic must be tagged and quarantined so it cannot pollute visible turn truth.
 - When sources conflict, prefer current controller/runtime truth over stale summaries and residue.
 - Final-answer obedience contracts and universal-turn candidate answers must be current-turn anchored. A prior frame-bound contract with no matching current `turnId` / source contract id is stale evidence and must not choose or constrain the new visible answer.
+- Turn-bound final-visible candidate surfaces require a known expected current `turnId`; if the expected turn id is missing, reject the surface instead of accepting a prior universal/final-answer contract.
+- Timed outbound execution law after P24-005/WB-007: all operator-facing future tasks must wake as `deferred_live_turn_due_task` / `main_ctl_deferred_turn` so ME-ANNA answers at due time from current controller truth. Quoted or literal-looking text is task evidence for ME-ANNA, not direct copy-send due content. The due-time wrapper is protocol context only; the stored original request remains the answer subject and timing words must not trigger a second schedule.
+- Direct-deliver reconcile proofs must be run-window-bound. Duplicate prompt text from an older turn is not proof for a current run unless the exact `turnId` was explicitly supplied and the delivered text/receipt still matches.
 - Bounded live operator-surface testing is allowed when it is genuinely needed to prove a real user-visible behavior family.
   - Prefer internal/controller/synthetic checks first.
   - Use live tests at tranche boundaries or when the failure cannot be honestly proved any other way.
@@ -86,6 +92,7 @@ Shared self-awareness does not widen authority.
 - P22 Hermes donor / skills / trajectory / RL is controller-owned donor evidence only. It may record donor mechanism candidates, skill/tool pattern candidates, trajectory import records, and RL/outcome signals with source/proof/rollback refs; it may not execute donor skills, vendor donor code, train RL, alter prompts, patch controller behavior, route semantic meaning, speak, schedule, mutate memory/doctrine/code, or widen browser/GitHub/external action authority.
 - P23 Dreamer-Lite WorldModelRolloutTrace is controller-owned rollout evidence only. It may compile expected-vs-observed hypotheses from P15-P22 traces, proposals, proofs, decisions, contracts, Imaginarium/context, temporal priors, and Hermes donor records; it may not execute actions, schedule, write memory/doctrine/code, use browser/GitHub, route semantic meaning, speak, train a learned world model, activate DreamerV3, or activate neural CfC. Existing `headvoice_dreamer_*` files are older dream/reflection lanes and must not be treated as the P23 owner.
 - P24 DreamerV3-Style World Model Candidate is controller-owned dataset/readiness/evaluation evidence only. It may compile versioned state/action/outcome/reward/error tuples and deterministic baseline metrics from P15-P23 evidence; it may not train or activate DreamerV3, activate a learned world model, execute actions, schedule, write memory/doctrine/code, use browser/GitHub, route semantic meaning, speak, or override Main/CTL. If data is insufficient or labels are dirty, record the blocker instead of claiming readiness.
+- P24-002 proof hygiene must keep local roadmap/source-catalog claim validation strict. Local project/controller roadmap facts must carry `controller_local_project_truth`; do not silence `claim_source_role_violation`. P24 dataset quality must distinguish context snapshots from trainable transitions so context evidence does not become dirty training data.
 - Local project/controller roadmap claims, phase labels, repo-law claims, and implementation-source status must open `source_catalog_surface` as local controller truth. Do not use public web/external-reference evidence to answer ME-ANNA's own roadmap/status unless the operator explicitly asks for external/public verification of that roadmap.
 - For P18-002 CLI-backed browser proof on the current installed OpenClaw, use `openclaw --profile fastlane browser --json --browser-profile me-anna <command>` when machine-readable output is needed. Local proof shows `--json` must be placed after `browser` and before the concrete browser command such as `status`; `status --json` fails.
 - SearXNG is a search provider, not browser automation and not account mutation. It may close read-only search only when paired with fetched authoritative source receipts; a search results page alone is not external verification.
@@ -119,6 +126,8 @@ When work spans more than one bounded behavior family, more than one canonical o
 
 Before any new phase implementation, perform a roadmap backtrace from the latest planned dependent phase back to the current phase. Install only the fields, refs, proof hooks, and rollback slots that later phases will need now; do not activate future behavior early.
 
+Before any code implementation, perform a build-path backtrace for the exact behavior family. The ExecPlan or implementation notes must name the producer, canonical carrier, commit/persistence owner, downstream consumer, sanitizer/export path, verifier, final proof surface, downstream learning/evaluation consumers, denied authority, and rollback boundary. If one is absent, patch that layer deliberately or record the blocker before continuing.
+
 ## Working style
 
 - Work in the real workspace repo, not outer wrapper repos.
@@ -139,7 +148,8 @@ Every implementation report must include:
 5. tests run
 6. exact restart/reload actions
 7. live verification results
-8. one honest remaining boundary
+8. if there are honest remaining boundaries
+
 
 ## Repo discipline
 

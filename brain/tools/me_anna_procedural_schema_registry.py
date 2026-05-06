@@ -13,7 +13,8 @@ CONFIG_REL = pathlib.Path("brain") / "config" / "me_anna_procedural_schema_regis
 STATE_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "procedural-schema-registry-state.json"
 EVENTS_REL = pathlib.Path("brain") / "_state" / "lifecycle" / "procedural-schema-registry-events.jsonl"
 STATE_KIND = "me_anna_procedural_schema_registry_state_v1"
-SCHEMA_CLASSES = ("outbound_action_kind", "due_task_class", "fastpath_case")
+SCHEMA_CLASSES = ("outbound_action_kind", "due_task_class", "fastpath_case", "workbench_task_kind")
+DEFAULT_WORKBENCH_TASK_KINDS = ("openclaw_workbench_task_prepare", "openclaw_workbench_task_execute")
 
 
 def now_iso() -> str:
@@ -91,6 +92,11 @@ def default_config() -> dict[str, Any]:
                 "executionOwner": "controller",
                 "enabled": True,
             },
+            "workbench_task_kind": {
+                "routeFamily": "openclaw_workbench_task",
+                "executionOwner": "controller",
+                "enabled": False,
+            },
         },
         "matchOverrides": {
             "outbound_action_kind:long_silence_checkin": {
@@ -102,9 +108,6 @@ def default_config() -> dict[str, Any]:
             "outbound_action_kind:bounded_followup": {
                 "summary": "Controller-owned bounded outbound follow-up schema.",
             },
-            "due_task_class:operator_message_due_task": {
-                "summary": "Deferred present-time operator-message realization schema.",
-            },
             "due_task_class:deferred_live_turn_due_task": {
                 "summary": "Deferred live Main/CTL turn realization schema for time-anchored operator prompts.",
             },
@@ -113,11 +116,21 @@ def default_config() -> dict[str, Any]:
             },
             "fastpath_case:obvious_timed_outbound": {
                 "routeFamily": "turn_start_outbound_fastpath",
-                "summary": "Obvious timed outbound controller fast path.",
+                "summary": "Retired non-executable shadow for the old obvious timed outbound controller fast path.",
             },
             "fastpath_case:obvious_timed_directive": {
                 "routeFamily": "turn_start_directive_fastpath",
                 "summary": "Obvious timed directive controller fast path.",
+            },
+            "workbench_task_kind:openclaw_workbench_task_prepare": {
+                "routeFamily": "openclaw_workbench_task",
+                "enabled": False,
+                "summary": "WB-002 controller-owned OpenClaw workbench task preparation schema; disabled until sandbox/tool proof passes.",
+            },
+            "workbench_task_kind:openclaw_workbench_task_execute": {
+                "routeFamily": "openclaw_workbench_task",
+                "enabled": False,
+                "summary": "WB-002 bounded OpenClaw workbench execution schema; disabled until explicit sandbox/tool proof and approval pass.",
             },
         },
     }
@@ -162,6 +175,11 @@ def due_task_class_schema_id(task_class: Any) -> str:
 def fastpath_case_schema_id(fastpath_class: Any) -> str:
     text = coerce_text(fastpath_class)
     return schema_id("fastpath_case", text) if text else ""
+
+
+def workbench_task_schema_id(task_kind: Any) -> str:
+    text = coerce_text(task_kind)
+    return schema_id("workbench_task_kind", text) if text else ""
 
 
 def schema_class_from_id(value: Any) -> str:
@@ -322,6 +340,7 @@ def build_registry_state(
     action_kinds: list[str] | tuple[str, ...],
     due_task_classes: list[str] | tuple[str, ...] | set[str],
     consult_registry: dict[str, Any] | None,
+    workbench_task_kinds: list[str] | tuple[str, ...] | set[str] = DEFAULT_WORKBENCH_TASK_KINDS,
 ) -> dict[str, Any]:
     config = load_config(workspace)
     entries: list[dict[str, Any]] = []
@@ -355,7 +374,7 @@ def build_registry_state(
         )
 
     fastpath_pairs = [
-        ("obvious_timed_outbound", "turn_start_outbound_fastpath", "PF-0 shadow schema for the obvious timed outbound controller fast path."),
+        ("obvious_timed_outbound", "turn_start_outbound_fastpath", "PF-0 shadow schema for the retired non-executable obvious timed outbound controller fast path."),
         ("obvious_timed_directive", "turn_start_directive_fastpath", "PF-0 shadow schema for the obvious timed directive controller fast path."),
     ]
     for match_key, route_family, summary in fastpath_pairs:
@@ -367,6 +386,18 @@ def build_registry_state(
                 route_family=route_family,
                 summary=summary,
                 source_refs=["brain/tools/me_anna_fastpath_semantics.py"],
+            )
+        )
+
+    for task_kind in sorted({coerce_text(item) for item in workbench_task_kinds if coerce_text(item)}):
+        entries.append(
+            entry_from_defaults(
+                config,
+                schema_class="workbench_task_kind",
+                match_key=task_kind,
+                route_family="openclaw_workbench_task",
+                summary=f"PF-0 shadow schema for WB-002 OpenClaw workbench task kind {task_kind}.",
+                source_refs=["brain/tools/me_anna_openclaw_workbench_task_env.py"],
             )
         )
 
@@ -414,12 +445,14 @@ def refresh_registry_state(
     action_kinds: list[str] | tuple[str, ...],
     due_task_classes: list[str] | tuple[str, ...] | set[str],
     consult_registry: dict[str, Any] | None,
+    workbench_task_kinds: list[str] | tuple[str, ...] | set[str] = DEFAULT_WORKBENCH_TASK_KINDS,
 ) -> dict[str, Any]:
     state = build_registry_state(
         workspace,
         action_kinds=action_kinds,
         due_task_classes=due_task_classes,
         consult_registry=consult_registry,
+        workbench_task_kinds=workbench_task_kinds,
     )
     previous = load_state(workspace)
     persisted = write_state(workspace, state)

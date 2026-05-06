@@ -79,14 +79,24 @@ def default_config() -> dict[str, Any]:
         "kind": "me_anna_procedural_execution_allowlist_config_v1",
         "entries": [
             {
-                "schemaId": "pf0:fastpath_case:obvious_timed_outbound",
+                "schemaId": "pf0:outbound_action_kind:timed_commitment",
                 "enabled": True,
-                "executionClass": "controller_fastpath_commit",
+                "executionClass": "controller_timed_action_contract_commit",
                 "allowedAuthorities": list(SAFE_AUTHORITIES_DEFAULT),
                 "excludedTurnModes": list(TURN_MODE_EXCLUSIONS_DEFAULT),
                 "excludedPrimaryFamilies": list(PRIMARY_FAMILY_EXCLUSIONS_DEFAULT),
                 "requiresNoBackvoice": True,
-                "summary": "PF-2 executable allowlist entry for obvious timed outbound fast-path commits.",
+                "summary": "PF-2 executable allowlist entry for structured timed outbound commitment contracts.",
+            },
+            {
+                "schemaId": "pf0:fastpath_case:obvious_timed_outbound",
+                "enabled": False,
+                "executionClass": "",
+                "allowedAuthorities": list(SAFE_AUTHORITIES_DEFAULT),
+                "excludedTurnModes": list(TURN_MODE_EXCLUSIONS_DEFAULT),
+                "excludedPrimaryFamilies": list(PRIMARY_FAMILY_EXCLUSIONS_DEFAULT),
+                "requiresNoBackvoice": True,
+                "summary": "Visible in PF-2 but not executable after P24-004; timed outbound uses the structured timed_commitment contract.",
             },
             {
                 "schemaId": "pf0:fastpath_case:obvious_timed_directive",
@@ -117,6 +127,26 @@ def default_config() -> dict[str, Any]:
                 "excludedPrimaryFamilies": list(PRIMARY_FAMILY_EXCLUSIONS_DEFAULT),
                 "requiresNoBackvoice": True,
                 "summary": "Visible in PF-2 but not executable yet; operator-relationship consult remains non-allowlisted.",
+            },
+            {
+                "schemaId": "pf0:workbench_task_kind:openclaw_workbench_task_prepare",
+                "enabled": False,
+                "executionClass": "",
+                "allowedAuthorities": list(SAFE_AUTHORITIES_DEFAULT),
+                "excludedTurnModes": list(TURN_MODE_EXCLUSIONS_DEFAULT),
+                "excludedPrimaryFamilies": list(PRIMARY_FAMILY_EXCLUSIONS_DEFAULT),
+                "requiresNoBackvoice": True,
+                "summary": "Visible in PF-2 but not executable in WB-002; OpenClaw workbench preparation waits for sandbox/tool proof.",
+            },
+            {
+                "schemaId": "pf0:workbench_task_kind:openclaw_workbench_task_execute",
+                "enabled": False,
+                "executionClass": "",
+                "allowedAuthorities": list(SAFE_AUTHORITIES_DEFAULT),
+                "excludedTurnModes": list(TURN_MODE_EXCLUSIONS_DEFAULT),
+                "excludedPrimaryFamilies": list(PRIMARY_FAMILY_EXCLUSIONS_DEFAULT),
+                "requiresNoBackvoice": True,
+                "summary": "Visible in PF-2 but not executable in WB-002; bounded workbench execution requires explicit proof and approval.",
             },
         ],
     }
@@ -269,7 +299,7 @@ def refresh_state(workspace: pathlib.Path, registry_state: dict[str, Any] | None
             registry = me_anna_procedural_schema_registry.build_registry_state(
                 workspace,
                 action_kinds=["long_silence_checkin", "timed_commitment", "bounded_followup"],
-                due_task_classes=["operator_message_due_task", "directive_state_write_due_task"],
+                due_task_classes=["deferred_live_turn_due_task", "directive_state_write_due_task"],
                 consult_registry={},
             )
     config = load_config(workspace)
@@ -320,6 +350,15 @@ def find_entry(state: dict[str, Any] | None, schema_id_value: Any) -> dict[str, 
     return {}
 
 
+def state_is_older_than_config(workspace: pathlib.Path) -> bool:
+    config_path = workspace / CONFIG_REL
+    state_path = workspace / STATE_REL
+    try:
+        return config_path.exists() and state_path.exists() and config_path.stat().st_mtime > state_path.stat().st_mtime
+    except OSError:
+        return False
+
+
 def evaluate_route_allowlist(
     workspace: pathlib.Path,
     *,
@@ -330,9 +369,12 @@ def evaluate_route_allowlist(
     route_primary_family: Any,
 ) -> dict[str, Any]:
     state = load_state(workspace)
-    if not bool(state.get("available")):
+    if not bool(state.get("available")) or state_is_older_than_config(workspace):
         state = refresh_state(workspace)
     entry = find_entry(state, schema_id_value)
+    if not entry:
+        state = refresh_state(workspace)
+        entry = find_entry(state, schema_id_value)
     schema_id_text = coerce_text(schema_id_value)
     allowed = False
     reason_class = "no_allowlist_entry"

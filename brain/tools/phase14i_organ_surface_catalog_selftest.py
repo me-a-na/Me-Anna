@@ -24,6 +24,8 @@ EXPECTED_SURFACES = {
     "reflection_memory_surface",
     "learning_findings_surface",
     "proposal_candidates_surface",
+    "openclaw_workbench_task_surface",
+    "workbench_trajectory_surface",
     "evaluation_plan_surface",
     "commit_decision_surface",
     "operator_evolution_contract_surface",
@@ -168,6 +170,10 @@ def main() -> int:
     for surface_id in proposal_surfaces:
         require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P16 proposal surface", failures)
         require(definitions[surface_id]["authority"] == "proposal_evidence_only", f"{surface_id} must remain proposal evidence only", failures)
+    workbench_surfaces = getattr(catalog, "WORKBENCH_SURFACES", set())
+    for surface_id in workbench_surfaces:
+        require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a WB evidence surface", failures)
+        require(definitions[surface_id]["authority"] == "workbench_evidence_only", f"{surface_id} must remain workbench evidence only", failures)
     evaluation_surfaces = getattr(catalog, "EVALUATION_SURFACES", set())
     for surface_id in evaluation_surfaces:
         require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P17 evaluation surface", failures)
@@ -224,7 +230,7 @@ def main() -> int:
     for surface_id in compact_identity_surfaces:
         require(definitions[surface_id]["status"] == "openable_compact", f"{surface_id} must be openable_compact as a P15 compact identity surface", failures)
         require(definitions[surface_id]["authority"] == "controller_self_evidence_only", f"{surface_id} must remain controller self evidence only", failures)
-    for surface_id in EXPECTED_SURFACES - catalog.FIRST_BATCH_SURFACES - catalog.READ_ONLY_MASTER_SURFACES - trace_surfaces - proposal_surfaces - evaluation_surfaces - commit_decision_surfaces - operator_evolution_surfaces - context_attention_surfaces - imaginarium_surfaces - temporal_prior_surfaces - hermes_donor_surfaces - dreamer_lite_surfaces - dreamerv3_candidate_surfaces - browser_surfaces - external_action_surfaces - delivery_receipt_surfaces - source_catalog_surfaces - compact_identity_surfaces - outcome_awareness_surfaces:
+    for surface_id in EXPECTED_SURFACES - catalog.FIRST_BATCH_SURFACES - catalog.READ_ONLY_MASTER_SURFACES - trace_surfaces - proposal_surfaces - workbench_surfaces - evaluation_surfaces - commit_decision_surfaces - operator_evolution_surfaces - context_attention_surfaces - imaginarium_surfaces - temporal_prior_surfaces - hermes_donor_surfaces - dreamer_lite_surfaces - dreamerv3_candidate_surfaces - browser_surfaces - external_action_surfaces - delivery_receipt_surfaces - source_catalog_surfaces - compact_identity_surfaces - outcome_awareness_surfaces:
         require(definitions[surface_id]["status"] != "openable_compact", f"{surface_id} must not be openable without a proven tranche", failures)
 
     always = surfaces.build_always_core_deck(base)

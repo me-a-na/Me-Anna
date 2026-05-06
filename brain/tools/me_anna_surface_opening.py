@@ -620,6 +620,8 @@ def surface_ids_from_evidence_plan(evidence_plan: dict[str, Any]) -> list[str]:
     for req in plan.get("evidenceRequests") if isinstance(plan.get("evidenceRequests"), list) else []:
         if not isinstance(req, dict):
             continue
+        if explicit_surface_request and bool(req.get("optionalForVisibleAnswer")) and not bool(req.get("requiredForCommit")):
+            continue
         for surface_id in expand_surface_ids(req.get("allowedSources") if isinstance(req.get("allowedSources"), list) else []):
             if surface_id not in ids:
                 ids.append(surface_id)

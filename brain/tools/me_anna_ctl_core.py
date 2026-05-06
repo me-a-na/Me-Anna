@@ -47,6 +47,7 @@ import me_anna_kernel_validators
 import me_anna_ctl_probe_cache as ctl_probe_cache
 import me_anna_ctl_internal_self_introspection
 import me_anna_due_tasks
+import me_anna_scheduled_due_task_contract
 import me_anna_external_reference
 import me_anna_internal_events
 import me_anna_fastpath_semantics
@@ -3519,6 +3520,11 @@ def apply_final_visible_answer_contract(
         **item,
     }
     committed_visible_contract = build_final_visible_output_source_contract(merged_state, prompt_text=prompt_text)
+    original_visible_values = {
+        key: normalize_visible_reply_text(item.get(key))
+        for key in ("controllerReplyOnly", "assistantText", "directReplyText", "context")
+        if coerce_text(item.get(key))
+    }
     if committed_visible_contract:
         item["finalVisibleOutputSourceContract"] = committed_visible_contract
         committed_text = normalize_visible_reply_text(committed_visible_contract.get("text"))
@@ -3541,6 +3547,9 @@ def apply_final_visible_answer_contract(
             committed_text = normalize_visible_reply_text(committed_visible_contract.get("text"))
             if committed_text and normalize_visible_reply_text(visible_text) != committed_text:
                 visible_text = committed_text
+                mismatch = True
+            original_visible_text = normalize_visible_reply_text(original_visible_values.get(visible_key))
+            if committed_text and original_visible_text and original_visible_text != committed_text:
                 mismatch = True
             source_kind = coerce_text(committed_visible_contract.get("sourceKind")) or selected_source_kind or f"{visible_key}_surface"
             source_path = coerce_text(committed_visible_contract.get("sourcePath")) or selected_source_path or f"turn_result.{visible_key}"
@@ -26629,7 +26638,13 @@ def normalize_continuity_state(value: Any) -> dict[str, Any]:
         "latestPacketId": latest_packet_id,
         "latestPacketCreatedAt": latest_packet_created_at,
         "exactTail": normalize_continuity_exact_tail(payload.get("exactTail") if isinstance(payload.get("exactTail"), list) else payload.get("continuityExactTail")),
-        "deltaSummary": normalize_preview(payload.get("deltaSummary") or payload.get("continuityDeltaSummary"), 220),
+        "deltaSummary": (
+            ""
+            if text_is_deferred_due_protocol_envelope_artifact(
+                normalize_preview(payload.get("deltaSummary") or payload.get("continuityDeltaSummary"), 220)
+            )
+            else normalize_preview(payload.get("deltaSummary") or payload.get("continuityDeltaSummary"), 220)
+        ),
         "freshness": freshness,
         "consumptionState": consumption_state,
         "statePath": coerce_text(payload.get("statePath")) or str(CONTINUITY_STATE_REL),
@@ -33739,7 +33754,7 @@ def bind_semantic_directive_subject_from_state(
     ):
         return default_domain, default_subject_key
     lowered_prompt = ordinary_turn_consult_prompt_text(prompt_text).lower()
-    if not any(token in lowered_prompt for token in ("contact me", "message me", "reach out to me", "initiate contact", "permission to contact", "contact you", "contact me for")):
+    if not any(token in lowered_prompt for token in ("contact me", "message me", "text me", "reach out to me", "initiate contact", "permission to contact", "contact you", "contact me for")):
         return default_domain, default_subject_key
     contact_candidates = [
         item for item in active_or_pending
@@ -34564,7 +34579,7 @@ def record_semantic_control_rollout_observation(
 
 def classify_operator_directive_domain(prompt: str) -> tuple[str, str]:
     lowered = ordinary_turn_consult_prompt_text(prompt).lower()
-    if any(token in lowered for token in ("contact me", "message me", "reach out to me", "initiate contact", "permission to contact", "contact you", "contact me for")):
+    if any(token in lowered for token in ("contact me", "message me", "text me", "reach out to me", "initiate contact", "permission to contact", "contact you", "contact me for")):
         return "contact_initiation", "contact:operator"
     if any(token in lowered for token in ("reply in", "respond in", "use bullets", "don't use bullets", "be concise", "be terse", "be verbose", "reply style", "interaction style", "tone")):
         return "interaction_style", "style:default_reply"
@@ -37523,7 +37538,7 @@ def choose_control_coordination_hint(
     if top_entry and coerce_text(top_entry.get("approvalBoundary")):
         return "I am still holding this high-risk request at the boundary. I need your clarification before I let anything proceed."
     if int(activity.get("idleMinutes") or 0) >= 720:
-        return "I have not heard from you in a long while. I am checking in once, calmly, instead of guessing what your silence means."
+        return "Long-silence contact is due; Main/CTL must decide whether and what to say from current controller truth."
     return "I am still waiting on your answer to a bounded question that matters to the current floor."
 
 
@@ -38893,10 +38908,22 @@ def authority_text_is_transient_system_residue(text: str) -> bool:
     return False
 
 
+def text_is_deferred_due_protocol_envelope_artifact(text: Any) -> bool:
+    normalized = coerce_text(text).strip()
+    if not normalized:
+        return False
+    return (
+        "Due-time execution context:" in normalized
+        or "[deferred_due_task_protocol_envelope_quarantined" in normalized
+        or "[deferred_due_task_protocol_envelope_omitted" in normalized
+    )
+
+
 def authority_text_is_non_authoritative_residue(text: str) -> bool:
     normalized = coerce_text(text).strip()
     return bool(normalized) and (
         authority_text_is_transient_system_residue(normalized)
+        or text_is_deferred_due_protocol_envelope_artifact(normalized)
         or normalized.lower() == "answer the user directly"
     )
 
@@ -38907,13 +38934,14 @@ def commitment_is_transient_authority_residue(commitment: dict[str, Any] | None)
     if status not in {"open", "blocked", "deferred", "watch", "question"}:
         return False
     title = coerce_text(item.get("title"))
+    detail = coerce_text(item.get("detail"))
     next_action = coerce_text(item.get("nextAction"))
     origin_kind = coerce_text(item.get("originKind") or item.get("origin_kind")).lower()
     owner_role = coerce_text(item.get("ownerRole") or item.get("owner_role")).lower()
-    if authority_text_is_transient_system_residue(title):
+    if authority_text_is_non_authoritative_residue(title) or authority_text_is_non_authoritative_residue(detail):
         return True
     if authority_text_is_non_authoritative_residue(next_action) and (
-        authority_text_is_transient_system_residue(title)
+        authority_text_is_non_authoritative_residue(title)
         or origin_kind == "turn_end"
         or owner_role == "main"
     ):
@@ -39012,6 +39040,8 @@ def decision_candidate_is_contextual_residue(candidate: str, runtime: dict[str, 
     lowered = normalized.lower()
     if not normalized:
         return False
+    if text_is_deferred_due_protocol_envelope_artifact(normalized):
+        return True
     if has_synthetic_prompt_marker(normalized):
         return True
     if normalized.startswith("[") and ("[message_id:" in normalized or "neutral restatement:" in lowered):
@@ -40089,7 +40119,7 @@ def codex_temporal_directive_proposal_errors(proposal: dict[str, Any]) -> list[s
     if proposal_class == "temporal_outbound":
         if coerce_text(item.get("domainKey")) != "operator_contact":
             errors.append("temporal_outbound_requires_operator_contact")
-        if coerce_text(item.get("executorKey")) not in {"operator_message_delivery", "main_ctl_deferred_turn"}:
+        if coerce_text(item.get("executorKey")) != "main_ctl_deferred_turn":
             errors.append("temporal_outbound_requires_valid_executor")
         if int(item.get("requestedDispatchCount") or 0) < 1:
             errors.append("temporal_outbound_requires_dispatch_count")
@@ -40366,7 +40396,7 @@ def main_ctl_temporal_outbound_bridge_request(
             item
             for item in action_requests
             if coerce_text(item.get("actionClass")) == "temporal_outbound"
-            and coerce_text(item.get("executorKey")) in {"operator_message_delivery", "main_ctl_deferred_turn"}
+            and coerce_text(item.get("executorKey")) == "main_ctl_deferred_turn"
         ),
         {},
     )
@@ -40424,19 +40454,37 @@ def main_ctl_due_time_task_prompt(
 ) -> str:
     item = bridge if isinstance(bridge, dict) else {}
     action_request = item.get("actionRequest") if isinstance(item.get("actionRequest"), dict) else {}
+    contract = (
+        action_request.get("scheduledDueTaskContract")
+        if isinstance(action_request.get("scheduledDueTaskContract"), dict)
+        else item.get("scheduledDueTaskContract")
+        if isinstance(item.get("scheduledDueTaskContract"), dict)
+        else {}
+    )
+    if contract:
+        normalized_contract = me_anna_scheduled_due_task_contract.normalize_scheduled_due_task_contract(contract)
+        due_prompt_from_contract = (
+            coerce_text(normalized_contract.get("answerSubjectText"))
+            or coerce_text(normalized_contract.get("taskPromptText"))
+            or coerce_text(normalized_contract.get("originalPromptText"))
+        )
+        if due_prompt_from_contract:
+            return me_anna_outbound_actions.normalize_task_prompt_text(due_prompt_from_contract, 6000)
     due_prompt = (
-        coerce_text(action_request.get("deferredTaskPrompt"))
-        or coerce_text(action_request.get("taskPromptText"))
+        coerce_text(action_request.get("taskPromptText"))
+        or coerce_text(action_request.get("answerSubjectText"))
+        or coerce_text(action_request.get("deferredTaskPrompt"))
+        or coerce_text(item.get("taskPromptText"))
+        or coerce_text(item.get("answerSubjectText"))
         or coerce_text(item.get("deferredTaskPrompt"))
     )
     if due_prompt:
-        return me_anna_outbound_actions.normalize_task_prompt_text(due_prompt, 6000)
+        return me_anna_outbound_actions.normalize_task_prompt_text(
+            me_anna_scheduled_due_task_contract.strip_due_protocol_envelope_text(due_prompt),
+            6000,
+        )
     summary = coerce_text(operator_summary) or coerce_text(item.get("primaryQuestion")) or ordinary_turn_consult_prompt_text(prompt)
-    return me_anna_outbound_actions.normalize_task_prompt_text(
-        "The scheduled time has arrived. Do not schedule this again; perform the operator's scheduled ME-ANNA task now: "
-        + summary,
-        6000,
-    )
+    return me_anna_outbound_actions.normalize_task_prompt_text(summary, 6000)
 
 
 def build_main_ctl_temporal_outbound_proposal(
@@ -40541,7 +40589,31 @@ def build_main_ctl_temporal_outbound_proposal(
     )
     action_request = bridge.get("actionRequest") if isinstance(bridge.get("actionRequest"), dict) else {}
     deferred_task_prompt = main_ctl_due_time_task_prompt(prompt_text, bridge, operator_summary)
+    scheduled_due_task_contract = me_anna_scheduled_due_task_contract.build_scheduled_due_task_contract(
+        content_mode=me_anna_scheduled_due_task_contract.CONTENT_MODE_MAIN_CTL_LIVE_TURN,
+        original_prompt_text=prompt_text,
+        task_prompt_text=deferred_task_prompt,
+        answer_subject_text=deferred_task_prompt,
+        source_surface=source_surface,
+        session_key=session_key,
+        timezone_basis=coerce_text(spec.get("timezoneBasis")) or timezone_basis,
+        external_reference_policy=coerce_text(action_request.get("externalReferencePolicy")) or "open_external_reference_surface_when_needed",
+        allow_external_reference=bool(action_request.get("allowExternalReference")),
+    )
     executor_key = "main_ctl_deferred_turn"
+    controller_timed_action_contract = {
+        "kind": "controller_timed_action_contract_v1",
+        "contractSource": "main_ctl_temporal_outbound_bridge",
+        "actionKind": "timed_commitment",
+        "executorKey": executor_key,
+        "sourceSurface": source_surface,
+        "sessionKey": session_key,
+        "bridgeSource": coerce_text(bridge.get("source")),
+        "semanticFamily": coerce_text(bridge.get("semanticFamily")),
+        "requiresMainCtlDueExecution": True,
+        "dueContentAuthority": "main_ctl_live_turn_only",
+        "dueBySemantics": "sla_only_late_due_remains_owed",
+    }
     proposal = {
         "proposalClass": "temporal_outbound",
         "domainKey": "operator_contact",
@@ -40555,8 +40627,9 @@ def build_main_ctl_temporal_outbound_proposal(
         "timezoneBasis": coerce_text(spec.get("timezoneBasis")) or timezone_basis,
         "authorityClass": "operator_instruction",
         "executorKey": executor_key,
+        "controllerTimedActionContract": controller_timed_action_contract,
         "approvalBoundary": "Current chat/channel only; no broader authority is implied.",
-        "stopBoundary": f"Stop after {dispatch_count} dispatched contact(s) or when the bounded time window expires.",
+        "stopBoundary": f"Stop after {dispatch_count} dispatched contact(s), explicit cancel, supersede, or permanent delivery failure; dueBy/windowEnd is SLA only and does not expire the owed task.",
         "replyCountsAsDispatch": prompt_reply_counts_as_dispatch(prompt_text),
         "ambiguityFlags": [],
         "operatorSummary": operator_summary,
@@ -40576,6 +40649,8 @@ def build_main_ctl_temporal_outbound_proposal(
         "replyTarget": coerce_text(reply_target),
         "deferredTaskClass": "deferred_live_turn_due_task",
         "deferredTaskPrompt": deferred_task_prompt,
+        "deferredTaskAnswerSubject": deferred_task_prompt,
+        "scheduledDueTaskContract": scheduled_due_task_contract,
         "deferredTaskPromptMode": coerce_text(action_request.get("deferredTaskPromptMode")) or "fresh_main_ctl_due_turn",
             "externalReferencePolicy": coerce_text(action_request.get("externalReferencePolicy")) or "open_external_reference_surface_when_needed",
         "allowExternalReference": bool(action_request.get("allowExternalReference")),
@@ -40766,7 +40841,7 @@ def canonicalize_future_action_proposal(
                 "timezoneBasis": coerce_text(time_state.get("timezone")) or "Europe/Bucharest",
                 "executorKey": "main_ctl_deferred_turn",
                 "approvalBoundary": "Current chat/channel only; no broader authority is implied.",
-                "stopBoundary": f"Stop after {dispatch_count} dispatched contact(s) or when the bounded time window expires.",
+                "stopBoundary": f"Stop after {dispatch_count} dispatched contact(s), explicit cancel, supersede, or permanent delivery failure; dueBy/windowEnd is SLA only and does not expire the owed task.",
                 "replyCountsAsDispatch": False,
                 "needsClarification": False,
                 "clarificationQuestion": "",
@@ -40902,6 +40977,42 @@ def canonicalize_future_action_proposal(
                 220,
             )
         dispatch_count = max(1, int(spec.get("dispatchCount") or 1))
+        existing_due_contract = (
+            canonical.get("scheduledDueTaskContract")
+            if isinstance(canonical.get("scheduledDueTaskContract"), dict)
+            else {}
+        )
+        existing_due_contract = (
+            me_anna_scheduled_due_task_contract.normalize_scheduled_due_task_contract(existing_due_contract)
+            if existing_due_contract
+            else {}
+        )
+        structured_task_prompt = (
+            coerce_text(canonical.get("taskPromptText"))
+            or coerce_text(canonical.get("answerSubjectText"))
+            or coerce_text(canonical.get("deferredTaskPrompt"))
+            or coerce_text(existing_due_contract.get("taskPromptText"))
+        )
+        structured_answer_subject = (
+            coerce_text(canonical.get("taskPromptText"))
+            or coerce_text(canonical.get("deferredTaskAnswerSubject"))
+            or coerce_text(canonical.get("answerSubjectText"))
+            or coerce_text(existing_due_contract.get("answerSubjectText"))
+            or structured_task_prompt
+        )
+        scheduled_due_task_contract = me_anna_scheduled_due_task_contract.build_scheduled_due_task_contract(
+            content_mode=me_anna_scheduled_due_task_contract.CONTENT_MODE_MAIN_CTL_LIVE_TURN,
+            original_prompt_text=coerce_text(existing_due_contract.get("originalPromptText")) or prompt_text,
+            task_prompt_text=structured_task_prompt or prompt_text,
+            answer_subject_text=structured_answer_subject or structured_task_prompt or prompt_text,
+            literal_message_text="",
+            source_surface=coerce_text(existing_due_contract.get("sourceSurface")) or source_surface,
+            session_key=coerce_text(existing_due_contract.get("sessionKey")) or session_key,
+            timezone_basis=coerce_text(existing_due_contract.get("timezoneBasis")) or coerce_text(spec.get("timezoneBasis")) or default_timezone,
+            external_reference_policy=coerce_text(canonical.get("externalReferencePolicy")) or coerce_text(existing_due_contract.get("externalReferencePolicy")) or "open_external_reference_surface_when_needed",
+            allow_external_reference=bool(canonical.get("allowExternalReference")) or bool(existing_due_contract.get("allowExternalReference")),
+        )
+        live_turn_due_task = me_anna_outbound_actions.scheduled_request_requires_live_turn(scheduled_due_task_contract)
         canonical.update(
             {
                 "proposalClass": "temporal_outbound",
@@ -40914,9 +41025,11 @@ def canonicalize_future_action_proposal(
                 "recurrenceRule": "",
                 "signalRule": "",
                 "timezoneBasis": coerce_text(spec.get("timezoneBasis")) or default_timezone,
-                "executorKey": "operator_message_delivery",
+                "executorKey": "main_ctl_deferred_turn",
+                "scheduledDueTaskContract": scheduled_due_task_contract,
+                "literalMessageText": "",
                 "approvalBoundary": "Current chat/channel only; no broader authority is implied.",
-                "stopBoundary": f"Stop after {dispatch_count} dispatched contact(s) or when the bounded time window expires.",
+                "stopBoundary": f"Stop after {dispatch_count} dispatched contact(s), explicit cancel, supersede, or permanent delivery failure; dueBy/windowEnd is SLA only and does not expire the owed task.",
                 "replyCountsAsDispatch": prompt_reply_counts_as_dispatch(prompt_text),
                 "needsClarification": False,
                 "clarificationQuestion": "",
@@ -40931,6 +41044,15 @@ def canonicalize_future_action_proposal(
                 "sourceGapId": "",
             }
         )
+        if live_turn_due_task:
+            canonical.update(
+                {
+                    "deferredTaskClass": "deferred_live_turn_due_task",
+                    "deferredTaskPrompt": coerce_text(scheduled_due_task_contract.get("taskPromptText")) or structured_task_prompt or prompt_text,
+                    "deferredTaskAnswerSubject": coerce_text(scheduled_due_task_contract.get("answerSubjectText")) or structured_answer_subject or structured_task_prompt or prompt_text,
+                    "deferredTaskPromptMode": coerce_text(canonical.get("deferredTaskPromptMode")) or "fresh_main_ctl_due_turn",
+                }
+            )
         canonical_flags = [
             flag
             for flag in coerce_string_list(canonical.get("ambiguityFlags"), max_items=12)
@@ -41010,10 +41132,38 @@ def commit_structured_temporal_proposal(
     action_kind = "timed_commitment" if dispatch_count > 0 else "bounded_followup"
     if coerce_text(proposal.get("intentKind")) == "bounded_followup":
         action_kind = "bounded_followup"
-    content_directive = me_anna_outbound_actions.extract_content_directive(canonical_prompt)
-    executor_key = coerce_text(proposal.get("executorKey")) or "main_ctl_deferred_turn"
-    live_turn_due_task = executor_key == "main_ctl_deferred_turn" or coerce_text(proposal.get("deferredTaskClass")) == "deferred_live_turn_due_task"
-    lane_class = "live_turn" if live_turn_due_task else me_anna_outbound_actions.outbound_lane_class_for_directive(content_directive.get("contentDirectiveClass"), action_kind)
+    executor_key = "main_ctl_deferred_turn"
+    proposal_contract = (
+        proposal.get("scheduledDueTaskContract")
+        if isinstance(proposal.get("scheduledDueTaskContract"), dict)
+        else {}
+    )
+    if not proposal_contract:
+        proposal_contract = me_anna_scheduled_due_task_contract.build_scheduled_due_task_contract(
+            content_mode=me_anna_scheduled_due_task_contract.CONTENT_MODE_MAIN_CTL_LIVE_TURN,
+            original_prompt_text=canonical_prompt,
+            task_prompt_text=coerce_text(proposal.get("deferredTaskPrompt")) or coerce_text(proposal.get("canonicalRestatement")) or coerce_text(proposal.get("operatorSummary")) or canonical_prompt,
+            answer_subject_text=coerce_text(proposal.get("deferredTaskAnswerSubject")) or coerce_text(proposal.get("deferredTaskPrompt")) or canonical_prompt,
+            literal_message_text="",
+            source_turn_id=turn_id,
+            source_directive_id=directive_id,
+            source_surface=source_surface,
+            session_key=effective_session_key,
+            timezone_basis=coerce_text(proposal.get("timezoneBasis")) or me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE,
+            external_reference_policy=coerce_text(proposal.get("externalReferencePolicy")) or "open_external_reference_surface_when_needed",
+            allow_external_reference=bool(proposal.get("allowExternalReference")),
+        )
+    proposal_contract = me_anna_scheduled_due_task_contract.normalize_scheduled_due_task_contract(
+        {
+            **proposal_contract,
+            "sourceTurnId": coerce_text(proposal_contract.get("sourceTurnId")) or turn_id,
+            "sourceDirectiveId": coerce_text(proposal_contract.get("sourceDirectiveId")) or directive_id,
+            "sourceSurface": coerce_text(proposal_contract.get("sourceSurface")) or source_surface,
+            "sessionKey": coerce_text(proposal_contract.get("sessionKey")) or effective_session_key,
+        }
+    )
+    live_turn_due_task = True
+    lane_class = "live_turn"
     first_message, followup_message = me_anna_outbound_actions.operator_summary_for_action(action_kind, dispatch_count)
     not_before = coerce_text(proposal.get("windowStartAt")) or now_iso()
     due_by = coerce_text(proposal.get("windowEndAt")) or not_before
@@ -41021,21 +41171,38 @@ def commit_structured_temporal_proposal(
     commit_dt = parse_iso(commit_recorded_at) or now_utc()
     start_dt = parse_iso(not_before)
     due_dt = parse_iso(due_by)
+    source_anchor_dt = parse_iso(message_timestamp) or parse_iso(proposal.get("messageTimestamp")) or parse_iso(proposal.get("createdAt"))
     commit_timing_class = "future_window"
     commit_lag_seconds = 0.0
+    late = False
+    late_by_seconds = 0
+    due_window_missed = False
+    delivery_timing_class = "on_time"
     if start_dt is not None and start_dt <= commit_dt:
-        if live_turn_due_task and (due_dt is None or due_dt >= commit_dt):
+        if due_dt is not None and due_dt < commit_dt:
+            if source_anchor_dt is None or due_dt < source_anchor_dt:
+                return {
+                    "status": "FAIL",
+                    "reason": "temporal_window_elapsed_before_commit",
+                    "action": {},
+                    "intent": {},
+                    "proposal": proposal,
+                    "commitRecordedAt": commit_recorded_at,
+                    "commitTimingClass": "elapsed_before_commit",
+                }
+            commit_timing_class = "after_window_end_late_catchup"
+            commit_lag_seconds = round(max(0.0, (commit_dt - start_dt).total_seconds()), 3)
+            late = True
+            late_by_seconds = max(0, int((commit_dt - due_dt).total_seconds()))
+            due_window_missed = True
+            delivery_timing_class = "late_catchup"
+        elif due_dt is None or due_dt >= commit_dt:
             commit_timing_class = "after_window_start_within_window"
             commit_lag_seconds = round(max(0.0, (commit_dt - start_dt).total_seconds()), 3)
         else:
-            failure_reason = (
-                "temporal_window_elapsed_before_commit"
-                if due_dt is not None and due_dt < commit_dt
-                else "temporal_window_already_elapsed_before_commit"
-            )
             return {
                 "status": "FAIL",
-                "reason": failure_reason,
+                "reason": "temporal_window_already_elapsed_before_commit",
                 "action": {},
                 "intent": {},
                 "proposal": proposal,
@@ -41043,15 +41210,22 @@ def commit_structured_temporal_proposal(
                 "commitTimingClass": "elapsed_before_commit",
             }
     if start_dt is not None and due_dt is not None and due_dt < commit_dt:
-        return {
-            "status": "FAIL",
-            "reason": "temporal_window_elapsed_before_commit",
-            "action": {},
-            "intent": {},
-            "proposal": proposal,
-            "commitRecordedAt": commit_recorded_at,
-            "commitTimingClass": "elapsed_before_commit",
-        }
+        if source_anchor_dt is None or due_dt < source_anchor_dt:
+            return {
+                "status": "FAIL",
+                "reason": "temporal_window_elapsed_before_commit",
+                "action": {},
+                "intent": {},
+                "proposal": proposal,
+                "commitRecordedAt": commit_recorded_at,
+                "commitTimingClass": "elapsed_before_commit",
+            }
+        commit_timing_class = "after_window_end_late_catchup"
+        commit_lag_seconds = round(max(0.0, (commit_dt - start_dt).total_seconds()), 3)
+        late = True
+        late_by_seconds = max(0, int((commit_dt - due_dt).total_seconds()))
+        due_window_missed = True
+        delivery_timing_class = "late_catchup"
     grace_expires_at = ""
     if lane_class in {"thematic", "live_turn"}:
         due_dt_obj = parse_iso(due_by)
@@ -41059,6 +41233,7 @@ def commit_structured_temporal_proposal(
             grace_expires_at = (due_dt_obj + timedelta(minutes=15)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     task_prompt_text = (
         coerce_text(proposal.get("deferredTaskPrompt"))
+        or coerce_text(proposal_contract.get("taskPromptText"))
         or coerce_text(proposal.get("canonicalRestatement"))
         or coerce_text(proposal.get("operatorSummary"))
         or canonical_prompt
@@ -41080,10 +41255,12 @@ def commit_structured_temporal_proposal(
         origin_class=normalize_origin_class(proposal.get("originClass"), "operator"),
         visibility_class=normalize_visibility_class(proposal.get("visibilityClass"), "operator_visible"),
         origin_ref=normalize_origin_ref(proposal.get("originRef")),
-        task_class="deferred_live_turn_due_task" if live_turn_due_task else "operator_message_due_task",
-        executor_key="main_ctl_deferred_turn" if live_turn_due_task else "operator_message_delivery",
-        task_prompt_text=task_prompt_text,
-        task_prompt_mode=coerce_text(proposal.get("deferredTaskPromptMode")) or ("fresh_main_ctl_due_turn" if live_turn_due_task else ""),
+        task_class="deferred_live_turn_due_task",
+        executor_key="main_ctl_deferred_turn",
+        answer_subject_text=coerce_text(proposal.get("deferredTaskAnswerSubject")) or task_prompt_text,
+        literal_message_text="",
+        scheduled_due_task_contract=proposal_contract,
+        task_prompt_mode=coerce_text(proposal.get("deferredTaskPromptMode")) or "fresh_main_ctl_due_turn",
         external_reference_policy=coerce_text(proposal.get("externalReferencePolicy")) or "open_external_reference_surface_when_needed",
         allow_external_reference=False,
     )
@@ -41107,6 +41284,10 @@ def commit_structured_temporal_proposal(
             "priority": 900 if action_kind == "timed_commitment" else 700,
             "notBefore": not_before,
             "dueBy": due_by,
+            "late": late,
+            "lateBySeconds": late_by_seconds,
+            "dueWindowMissed": due_window_missed,
+            "deliveryTimingClass": delivery_timing_class,
             "desiredDispatchCount": dispatch_count,
             "cooldownUntil": due_by if action_kind == "timed_commitment" else "",
             "state": "pending" if permission_state == "active" else "blocked",
@@ -41129,6 +41310,7 @@ def commit_structured_temporal_proposal(
                 due_by=due_by,
                 first_message=first_message,
                 followup_message=followup_message,
+                message_text_policy="realize_from_main_ctl_at_due_time",
             ),
         },
         supersede_same_kind=False,
@@ -41142,6 +41324,10 @@ def commit_structured_temporal_proposal(
         "commitTimingClass": commit_timing_class,
         "commitRecordedAt": commit_recorded_at,
         "commitLagSeconds": commit_lag_seconds,
+        "late": late,
+        "lateBySeconds": late_by_seconds,
+        "dueWindowMissed": due_window_missed,
+        "deliveryTimingClass": delivery_timing_class,
     }
 
 
@@ -42114,6 +42300,7 @@ def resolve_route_turn(
     ordinary_turn_consult_rollout_state = load_ordinary_turn_consult_rollout_state(workspace)
     ordinary_turn_consult_mode = coerce_text(ordinary_turn_consult_rollout_state.get("mode")) or ORDINARY_TURN_CONSULT_MODE_DEFAULT
     policy = load_policy(workspace)
+    controller_protocol_route = payload.get("_controllerProtocolRoute") if isinstance(payload.get("_controllerProtocolRoute"), dict) else {}
     local_fastpath_hints = payload.get("_localFastpathHints") if isinstance(payload.get("_localFastpathHints"), dict) else payload.get("localFastpathHints") if isinstance(payload.get("localFastpathHints"), dict) else {}
 
     legacy_turn_mode = coerce_text(payload.get("legacyTurnMode")) or classify_turn_mode(prompt, agent_id)
@@ -42149,6 +42336,9 @@ def resolve_route_turn(
             frame = build_declared_awareness_route_frame(prompt)
         elif explicit_mutation_target_frame(prompt, workspace=workspace):
             frame = explicit_mutation_target_frame(prompt, workspace=workspace)
+        elif bool(controller_protocol_route.get("timedActionContract")):
+            frame = route_fallback_frame_from_legacy(prompt, role, legacy_turn_mode, legacy_authority_class)
+            route_reason = "controller_protocol_timed_action_contract"
         elif bool(local_fastpath_hints.get("used")):
             frame = route_fallback_frame_from_legacy(prompt, role, legacy_turn_mode, legacy_authority_class)
             route_reason = "controller_local_fastpath"
@@ -42202,7 +42392,15 @@ def resolve_route_turn(
         "latencyMs": route_latency_ms,
         "fastpathUsed": route_fastpath_used,
         "fastpathClass": route_fastpath_class,
-        "parserProvenance": "controller_local_fastpath" if route_fastpath_used else "semantic_router" if route_latency_ms > 0 else "deterministic_bypass",
+        "parserProvenance": (
+            "controller_local_fastpath"
+            if route_fastpath_used
+            else "semantic_router"
+            if route_latency_ms > 0
+            else route_reason
+            if route_reason == "controller_protocol_timed_action_contract"
+            else "deterministic_bypass"
+        ),
         "avoidedSubprocesses": route_avoided_subprocesses,
     }
 
@@ -42244,6 +42442,8 @@ def self_model_signal_text(value: Any) -> str:
     normalized = coerce_text(value)
     lowered = normalized.lower()
     if not normalized:
+        return ""
+    if authority_text_is_non_authoritative_residue(normalized):
         return ""
     if prompt_is_awareness_eval_surface(normalized):
         return ""
@@ -54834,6 +55034,7 @@ def mirror_continuity_packet_artifacts(workspace: pathlib.Path, packet: dict[str
     packet_id = coerce_text(normalized.get("packetId"))
     if not packet_id:
         return
+    normalized["exactTail"] = normalize_continuity_exact_tail(normalized.get("exactTail"))
     write_json_file(workspace / HEADVOICE_CONTINUITY_LATEST_REL, normalized)
     history_tail = read_jsonl_tail(workspace / HEADVOICE_CONTINUITY_HISTORY_REL, max_items=24)
     if not any(coerce_text(item.get("packetId")) == packet_id for item in history_tail if isinstance(item, dict)):
@@ -54994,11 +55195,14 @@ def normalize_continuity_exact_tail(raw: Any) -> list[dict[str, Any]]:
     for item in list(raw or [])[:CONTINUITY_EXACT_TAIL_LIMIT]:
         if not isinstance(item, dict):
             continue
+        event_text = normalize_preview(item.get("event"), 280)
+        if text_is_deferred_due_protocol_envelope_artifact(event_text):
+            continue
         tail.append(
             {
                 "at": coerce_text(item.get("at")),
                 "lane": coerce_text(item.get("lane")),
-                "event": normalize_preview(item.get("event"), 280),
+                "event": event_text,
             }
         )
     return tail
@@ -55201,6 +55405,8 @@ def build_continuity_exact_tail(
         "event": normalize_preview(event_text, 280),
     }
     normalized_tail = normalize_continuity_exact_tail(tail)
+    if text_is_deferred_due_protocol_envelope_artifact(entry.get("event")):
+        return normalized_tail[:CONTINUITY_EXACT_TAIL_LIMIT]
     return [entry, *normalized_tail][:CONTINUITY_EXACT_TAIL_LIMIT]
 
 
@@ -55227,8 +55433,11 @@ def build_continuity_rolling_delta(
     current_next = coerce_text(verified_snapshot.get("nextAction"))
     if current_next and current_next != previous_next:
         changes.append(f"next action -> {current_next}")
+    fallback_summary = normalize_preview(event_text, 220)
+    if text_is_deferred_due_protocol_envelope_artifact(fallback_summary):
+        fallback_summary = "deferred due-task protocol envelope quarantined from continuity delta"
     return {
-        "summary": "; ".join(changes) or normalize_preview(event_text, 220),
+        "summary": "; ".join(changes) or fallback_summary,
         "changes": changes,
         "expiresAt": (now_utc() + timedelta(minutes=90)).isoformat().replace("+00:00", "Z"),
     }
@@ -55362,7 +55571,13 @@ def build_continuity_runtime_view(
     latest_packet = dict(packet) if isinstance(packet, dict) else {}
     freshness = latest_packet.get("freshness") if isinstance(latest_packet.get("freshness"), dict) else build_continuity_freshness("")
     exact_tail = normalize_continuity_exact_tail(latest_packet.get("exactTail"))
+    latest_packet["exactTail"] = exact_tail
     delta_summary = coerce_text(((latest_packet.get("rollingDelta") or {}) if isinstance(latest_packet.get("rollingDelta"), dict) else {}).get("summary"))
+    if text_is_deferred_due_protocol_envelope_artifact(delta_summary):
+        delta_summary = ""
+        rolling_delta = latest_packet.get("rollingDelta") if isinstance(latest_packet.get("rollingDelta"), dict) else {}
+        rolling_delta["summary"] = ""
+        latest_packet["rollingDelta"] = rolling_delta
     source_lane = coerce_text(latest_packet.get("sourceLane"))
     consumption_state = latest_packet.get("consumptionState") if isinstance(latest_packet.get("consumptionState"), dict) else {}
     consumed_by = coerce_string_list(consumption_state.get("consumedBy"), max_items=8)
@@ -68177,7 +68392,7 @@ def build_idle_backvoice_prompt(
     )
     if due_task_lines:
         lines.extend(due_task_lines)
-        lines.append("If you summarize an operator-facing realization, make it sound like the message ME-ANNA could send now in first person.")
+        lines.append("Do not turn this review into a direct send; the due Main/CTL turn owns the operator-facing answer.")
     for item in commitments[:4]:
         lines.append(f"Commitment: [{coerce_text(item.get('status'))}] {coerce_text(item.get('title'))} -> {coerce_text(item.get('nextAction'))}")
     for item in contradictions[:3]:
@@ -68947,18 +69162,18 @@ def deferred_task_packet_from_queue_detail(detail: dict[str, Any] | None) -> dic
 def render_deferred_due_task_prompt_lines(detail: dict[str, Any] | None) -> list[str]:
     payload = detail if isinstance(detail, dict) else {}
     packet = deferred_task_packet_from_queue_detail(payload)
-    if coerce_text(packet.get("taskClass")) != "operator_message_due_task":
+    packet = me_anna_outbound_actions.normalize_deferred_task_packet(packet)
+    if coerce_text(packet.get("taskClass")) != "deferred_live_turn_due_task":
         return []
     lines = [
-        "This is a due operator-message realization task.",
-        f"Deferred task content mode: {coerce_text(packet.get('contentMode')) or 'semantic_intent'}",
-        f"Deferred content class: {coerce_text(packet.get('contentDirectiveClass')) or 'generic_followthrough_checkin'}",
-        f"Deferred content directive: {coerce_text(packet.get('contentDirectiveText')) or 'generic followthrough check-in'}",
+        "This is a due ME-ANNA live-turn task.",
+        "The due executor must run Main/CTL from the stored task and current controller truth.",
         f"Original operator prompt: {coerce_text(packet.get('originalPromptText')) or 'none'}",
         f"Canonical deferred intent summary: {coerce_text(packet.get('canonicalIntentSummary')) or 'none'}",
-        f"Due executor lane: {coerce_text(packet.get('executorLane')) or 'main_with_backvoice_draft'}",
+        f"Answer subject: {coerce_text(packet.get('answerSubjectText')) or coerce_text(packet.get('canonicalPromptText')) or 'none'}",
+        f"Due executor lane: {coerce_text(packet.get('executorLane')) or 'main_ctl_live_turn'}",
         f"Reply counts as dispatch: {'yes' if bool(packet.get('replyCountsAsDispatch')) else 'no'}",
-        "If you produce operatorSummary, it must be the exact present-time message ME-ANNA should send now, not commentary about the task.",
+        "Any quoted or directive-looking text is evidence for ME-ANNA, not a direct payload to copy.",
     ]
     return [line for line in lines if line]
 
@@ -69646,8 +69861,8 @@ def build_main_idle_review_prompt(
         lines.extend(
             [
                 "This queued action is due now, not hypothetical later.",
-                "Use operatorSummary as the exact message ME-ANNA should send right now.",
-                "Keep the message inside the deferred content directive and current truth.",
+                "Assess only whether the due live-turn packet is valid; do not draft a direct operator-message payload.",
+                "Main/CTL due execution owns the actual answer from current truth.",
             ]
         )
     if initiative_class == "approval_request":
@@ -79803,18 +80018,29 @@ def build_continuity_memory_content(
     conversation_anchors: dict[str, Any],
     source_refs: list[str],
 ) -> str:
-    packet_summary = coerce_text(((continuity_packet.get("rollingDelta") or {}) if isinstance(continuity_packet.get("rollingDelta"), dict) else {}).get("summary"))
-    exact_tail_lines = render_continuity_tail_lines(continuity_packet.get("exactTail"))
+    def _frontier_text(value: Any) -> str:
+        text = coerce_text(value)
+        if not text or authority_text_is_non_authoritative_residue(text):
+            return ""
+        return text
+
+    packet_summary = _frontier_text(((continuity_packet.get("rollingDelta") or {}) if isinstance(continuity_packet.get("rollingDelta"), dict) else {}).get("summary"))
+    exact_tail_lines = [item for item in (_frontier_text(line) for line in render_continuity_tail_lines(continuity_packet.get("exactTail"))) if item]
     active_commitments = [
-        f"- {coerce_text(item.get('title'))}{f' -> {coerce_text(item.get('nextAction'))}' if coerce_text(item.get('nextAction')) else ''}"
+        f"- {_frontier_text(item.get('title'))}{f' -> {_frontier_text(item.get('nextAction'))}' if _frontier_text(item.get('nextAction')) else ''}"
         for item in commitments[:3]
-        if coerce_text(item.get("title"))
+        if _frontier_text(item.get("title")) and not commitment_is_transient_authority_residue(item)
     ]
     what_changed = [f"- {packet_summary}"] if packet_summary else []
     what_changed.extend([f"- {item}" for item in exact_tail_lines if item])
     sources = [f"- {item}" for item in source_refs if item]
-    subjective_summary = coerce_text(subjective_state.get("summary"))
-    reentry_summary = coerce_text(((subjective_state.get("reentryState") or {}) if isinstance(subjective_state.get("reentryState"), dict) else {}).get("summary"))
+    safe_next_action = _frontier_text(next_action)
+    safe_body_event_summary = _frontier_text(body_event_summary)
+    safe_backvoice_summary = _frontier_text(backvoice_summary)
+    safe_main_summary = _frontier_text(main_summary)
+    safe_active_conversation_summary = _frontier_text(active_conversation_summary)
+    subjective_summary = _frontier_text(subjective_state.get("summary"))
+    reentry_summary = _frontier_text(((subjective_state.get("reentryState") or {}) if isinstance(subjective_state.get("reentryState"), dict) else {}).get("summary"))
     main_perspective = ((subjective_state.get("mainPerspective") or {}) if isinstance(subjective_state.get("mainPerspective"), dict) else {})
     backvoice_perspective = ((subjective_state.get("backvoicePerspective") or {}) if isinstance(subjective_state.get("backvoicePerspective"), dict) else {})
     anchor_lines = [
@@ -79831,8 +80057,9 @@ def build_continuity_memory_content(
     )
     if coerce_text(conversation_anchors.get("continuityFrontierPath")):
         anchor_lines.append(f"- Frontier: {coerce_text(conversation_anchors.get('continuityFrontierPath'))}")
-    if coerce_text(conversation_anchors.get("expectedNextReplySummary")):
-        anchor_lines.append(f"- Expected next reply: {coerce_text(conversation_anchors.get('expectedNextReplySummary'))}")
+    expected_next_reply = _frontier_text(conversation_anchors.get("expectedNextReplySummary"))
+    if expected_next_reply:
+        anchor_lines.append(f"- Expected next reply: {expected_next_reply}")
     return "\n".join(
         [
             "# Live continuity frontier",
@@ -79842,18 +80069,18 @@ def build_continuity_memory_content(
             "",
             "## What matters now",
             *(active_commitments or ["- No active commitments recorded."]),
-            *(["- " + body_event_summary] if body_event_summary else []),
-            *(["- " + backvoice_summary] if backvoice_summary else []),
-            *(["- " + main_summary] if main_summary else []),
+            *(["- " + safe_body_event_summary] if safe_body_event_summary else []),
+            *(["- " + safe_backvoice_summary] if safe_backvoice_summary else []),
+            *(["- " + safe_main_summary] if safe_main_summary else []),
             "",
             "## What changed",
             *(what_changed or ["- No bounded delta was captured beyond the verified continuity packet write."]),
             "",
             "## Backvoice state",
-            backvoice_summary or "No backvoice lifecycle summary is available yet.",
+            safe_backvoice_summary or "No backvoice lifecycle summary is available yet.",
             "",
             "## Main lane state",
-            main_summary or "No main lifecycle summary is available yet.",
+            safe_main_summary or "No main lifecycle summary is available yet.",
             "",
             "## Subjective state",
             subjective_summary or "No controller-owned subjective state is available yet.",
@@ -79865,23 +80092,23 @@ def build_continuity_memory_content(
             *(["- Next probe: " + coerce_text(subjective_state.get("nextProbeAt"))] if coerce_text(subjective_state.get("nextProbeAt")) else []),
             "",
             "## Main perspective",
-            coerce_text(main_perspective.get("summary")) or "No main perspective summary is available yet.",
-            *(["- Re-entry: " + coerce_text(((main_perspective.get("reentryAssessment") or {}) if isinstance(main_perspective.get("reentryAssessment"), dict) else {}).get("summary"))]
-              if coerce_text(((main_perspective.get("reentryAssessment") or {}) if isinstance(main_perspective.get("reentryAssessment"), dict) else {}).get("summary")) else []),
+            _frontier_text(main_perspective.get("summary")) or "No main perspective summary is available yet.",
+            *(["- Re-entry: " + _frontier_text(((main_perspective.get("reentryAssessment") or {}) if isinstance(main_perspective.get("reentryAssessment"), dict) else {}).get("summary"))]
+              if _frontier_text(((main_perspective.get("reentryAssessment") or {}) if isinstance(main_perspective.get("reentryAssessment"), dict) else {}).get("summary")) else []),
             "",
             "## Backvoice perspective",
-            coerce_text(backvoice_perspective.get("summary")) or "No backvoice perspective summary is available yet.",
-            *(["- Re-entry: " + coerce_text(((backvoice_perspective.get("reentryAssessment") or {}) if isinstance(backvoice_perspective.get("reentryAssessment"), dict) else {}).get("summary"))]
-              if coerce_text(((backvoice_perspective.get("reentryAssessment") or {}) if isinstance(backvoice_perspective.get("reentryAssessment"), dict) else {}).get("summary")) else []),
+            _frontier_text(backvoice_perspective.get("summary")) or "No backvoice perspective summary is available yet.",
+            *(["- Re-entry: " + _frontier_text(((backvoice_perspective.get("reentryAssessment") or {}) if isinstance(backvoice_perspective.get("reentryAssessment"), dict) else {}).get("summary"))]
+              if _frontier_text(((backvoice_perspective.get("reentryAssessment") or {}) if isinstance(backvoice_perspective.get("reentryAssessment"), dict) else {}).get("summary")) else []),
             "",
             "## Active conversation",
-            active_conversation_summary or "No bounded conversation summary is available yet.",
+            safe_active_conversation_summary or "No bounded conversation summary is available yet.",
             "",
             "## Transcript anchors",
             *(anchor_lines or ["- No transcript anchors are available yet."]),
             "",
             "## Next bounded action",
-            next_action or "Reconstruct the next bounded step from the latest verified recovery state.",
+            safe_next_action or "Reconstruct the next bounded step from the latest verified recovery state.",
             "",
             "## Sources",
             *(sources or ["- continuity packet and recovery snapshot were available but no explicit source refs were recorded."]),
@@ -82864,6 +83091,7 @@ def prompt_currently_is_nonbinding_contact_question(
         for token in (
             "contact me",
             "message me",
+            "text me",
             "reach out to me",
             "permission to contact",
             "contact you",
@@ -88906,68 +89134,57 @@ def ordinary_turn_surface_fields(runtime: dict[str, Any], result: dict[str, Any]
     focus_state = item.get("foregroundFocusState") if isinstance(item.get("foregroundFocusState"), dict) else runtime.get("foregroundFocusState") if isinstance(runtime.get("foregroundFocusState"), dict) else {}
     active_self_workspace = item.get("activeSelfWorkspace") if isinstance(item.get("activeSelfWorkspace"), dict) else runtime.get("activeSelfWorkspace") if isinstance(runtime.get("activeSelfWorkspace"), dict) else {}
     canonical_self_inventory = item.get("canonicalSelfInventory") if isinstance(item.get("canonicalSelfInventory"), dict) else runtime.get("canonicalSelfInventory") if isinstance(runtime.get("canonicalSelfInventory"), dict) else {}
+    item_packet = item.get("turnSelfPacket") if isinstance(item.get("turnSelfPacket"), dict) else {}
+    runtime_packet = runtime.get("turnSelfPacket") if isinstance(runtime.get("turnSelfPacket"), dict) else {}
+    current_self_shape_id = coerce_text(
+        item_packet.get("selfShapeId")
+        or item.get("selfShapeId")
+        or ((item.get("selfShapeState") or {}) if isinstance(item.get("selfShapeState"), dict) else {}).get("selfShapeId")
+        or active_self_workspace.get("selfShapeId")
+        or runtime_packet.get("selfShapeId")
+        or ((runtime.get("selfShapeState") or {}) if isinstance(runtime.get("selfShapeState"), dict) else {}).get("selfShapeId")
+    )
+    current_canonical_self_inventory_id = coerce_text(
+        item.get("canonicalSelfInventoryId")
+        or active_self_workspace.get("canonicalSelfInventoryId")
+        or canonical_self_inventory.get("inventoryId")
+        or runtime.get("canonicalSelfInventoryId")
+        or item_packet.get("canonicalSelfInventoryId")
+        or runtime_packet.get("canonicalSelfInventoryId")
+    )
+    current_canonical_self_summary = coerce_text(
+        item.get("canonicalSelfInventorySummary")
+        or active_self_workspace.get("canonicalSelfSummary")
+        or canonical_self_inventory.get("summary")
+        or runtime.get("canonicalSelfInventorySummary")
+        or item_packet.get("canonicalSelfSummary")
+        or runtime_packet.get("canonicalSelfSummary")
+    )
     turn_self_packet = normalize_turn_self_packet(
         {
-            **(
-                item.get("turnSelfPacket")
-                if isinstance(item.get("turnSelfPacket"), dict)
-                else runtime.get("turnSelfPacket")
-                if isinstance(runtime.get("turnSelfPacket"), dict)
-                else {}
-            ),
-            "selfShapeId": coerce_text(
-                (
-                    (item.get("turnSelfPacket") or {}) if isinstance(item.get("turnSelfPacket"), dict) else {}
-                ).get("selfShapeId")
-                or (
-                    (runtime.get("turnSelfPacket") or {}) if isinstance(runtime.get("turnSelfPacket"), dict) else {}
-                ).get("selfShapeId")
-                or (
-                    (item.get("selfShapeState") or {}) if isinstance(item.get("selfShapeState"), dict) else runtime.get("selfShapeState") if isinstance(runtime.get("selfShapeState"), dict) else {}
-                ).get("selfShapeId")
-                or active_self_workspace.get("selfShapeId")
-            ),
-            "canonicalSelfInventoryId": coerce_text(
-                (
-                    (item.get("turnSelfPacket") or {}) if isinstance(item.get("turnSelfPacket"), dict) else {}
-                ).get("canonicalSelfInventoryId")
-                or (
-                    (runtime.get("turnSelfPacket") or {}) if isinstance(runtime.get("turnSelfPacket"), dict) else {}
-                ).get("canonicalSelfInventoryId")
-                or item.get("canonicalSelfInventoryId")
-                or runtime.get("canonicalSelfInventoryId")
-                or active_self_workspace.get("canonicalSelfInventoryId")
-                or canonical_self_inventory.get("inventoryId")
-            ),
-            "canonicalSelfSummary": coerce_text(
-                (
-                    (item.get("turnSelfPacket") or {}) if isinstance(item.get("turnSelfPacket"), dict) else {}
-                ).get("canonicalSelfSummary")
-                or (
-                    (runtime.get("turnSelfPacket") or {}) if isinstance(runtime.get("turnSelfPacket"), dict) else {}
-                ).get("canonicalSelfSummary")
-                or item.get("canonicalSelfInventorySummary")
-                or runtime.get("canonicalSelfInventorySummary")
-                or active_self_workspace.get("canonicalSelfSummary")
-                or canonical_self_inventory.get("summary")
-            ),
+            **(item_packet or runtime_packet),
+            "selfShapeId": current_self_shape_id,
+            "canonicalSelfInventoryId": current_canonical_self_inventory_id,
+            "canonicalSelfSummary": current_canonical_self_summary,
         }
     )
     exported_canonical_self_inventory_id = coerce_text(
-        item.get("canonicalSelfInventoryId")
-        or runtime.get("canonicalSelfInventoryId")
+        current_canonical_self_inventory_id
         or turn_self_packet.get("canonicalSelfInventoryId")
-        or active_self_workspace.get("canonicalSelfInventoryId")
-        or canonical_self_inventory.get("inventoryId")
     )
     exported_canonical_self_inventory_summary = coerce_text(
-        item.get("canonicalSelfInventorySummary")
-        or runtime.get("canonicalSelfInventorySummary")
+        current_canonical_self_summary
         or turn_self_packet.get("canonicalSelfSummary")
-        or active_self_workspace.get("canonicalSelfSummary")
-        or canonical_self_inventory.get("summary")
     )
-    exported_canonical_self_inventory = canonical_self_inventory if canonical_self_inventory else {}
+    exported_canonical_self_inventory = (
+        canonical_self_inventory
+        if canonical_self_inventory
+        and (
+            not exported_canonical_self_inventory_id
+            or coerce_text(canonical_self_inventory.get("inventoryId")) == exported_canonical_self_inventory_id
+        )
+        else {}
+    )
     if not exported_canonical_self_inventory and exported_canonical_self_inventory_id:
         exported_canonical_self_inventory = {
             "available": True,
@@ -89330,12 +89547,35 @@ def turn_bound_dict_surface(value: Any, *, turn_id: str, require_turn_id: bool =
     payload = value if isinstance(value, dict) else {}
     if not payload:
         return {}
+    expected_turn_id = coerce_text(turn_id)
+    if require_turn_id and not expected_turn_id:
+        return {}
     payload_turn_id = coerce_text(payload.get("turnId"))
     if require_turn_id and not payload_turn_id:
         return {}
-    if payload_turn_id and turn_id and payload_turn_id != turn_id:
+    if payload_turn_id and expected_turn_id and payload_turn_id != expected_turn_id:
         return {}
     return payload
+
+
+def controller_timed_action_contract_surface(result: dict[str, Any], runtime: dict[str, Any] | None = None) -> dict[str, Any]:
+    def _from(container: Any) -> dict[str, Any]:
+        source = container if isinstance(container, dict) else {}
+        direct = source.get("controllerTimedActionContract")
+        if isinstance(direct, dict) and direct:
+            return direct
+        directive = source.get("codexTemporalDirective") if isinstance(source.get("codexTemporalDirective"), dict) else {}
+        nested = directive.get("controllerTimedActionContract")
+        if isinstance(nested, dict) and nested:
+            return nested
+        commit = directive.get("commit") if isinstance(directive.get("commit"), dict) else {}
+        action = commit.get("action") if isinstance(commit.get("action"), dict) else {}
+        committed = action.get("controllerTimedActionContract")
+        if isinstance(committed, dict) and committed:
+            return committed
+        return {}
+
+    return _from(result) or _from(runtime)
 
 
 def build_turn_state_bundle(result: dict[str, Any], plan: dict[str, Any], runtime: dict[str, Any]) -> dict[str, Any]:
@@ -89373,6 +89613,7 @@ def build_turn_state_bundle(result: dict[str, Any], plan: dict[str, Any], runtim
     bundle_turn_orientation = preferred_turn_dict_surface(result, runtime, bundle_evidence, bundle_shadow, "turnOrientationFrame")
     bundle_turn_orientation_validation = preferred_turn_dict_surface(result, runtime, bundle_evidence, bundle_shadow, "turnOrientationValidation")
     bundle_memory_evidence = preferred_turn_dict_surface(result, runtime, bundle_evidence, bundle_shadow, "memoryEvidenceDeck")
+    controller_timed_action_contract = controller_timed_action_contract_surface(result, runtime)
     derived_main_ctl_authoritative = main_ctl_authoritative_contract_active(
         result.get("turnUnderstandingContract") if isinstance(result.get("turnUnderstandingContract"), dict) else committed_turn_understanding,
         bundle_rollout,
@@ -89460,8 +89701,12 @@ def build_turn_state_bundle(result: dict[str, Any], plan: dict[str, Any], runtim
         "schemaValid": bool(result.get("schemaValid")),
         "latencyMs": max(0, coerce_int(result.get("latencyMs"))),
         "mainVisibleHandoff": normalize_main_visible_handoff(result.get("mainVisibleHandoff")),
+        "sourceSurface": coerce_text(result.get("sourceSurface")),
         "sourceMessageId": coerce_text(result.get("sourceMessageId")),
         "sourceMessageTimestamp": coerce_text(result.get("sourceMessageTimestamp")),
+        "deferredDueTaskSourceSurface": bool(result.get("deferredDueTaskSourceSurface"))
+        or bool(runtime.get("deferredDueTaskSourceSurface"))
+        or coerce_text(result.get("sourceSurface")).endswith("_deferred_due_task"),
         "controllerTurnStartAt": coerce_text(result.get("controllerTurnStartAt")),
         "backvoiceCompletedAt": coerce_text(result.get("backvoiceCompletedAt")),
         "hotPathFailureClass": coerce_text(result.get("hotPathFailureClass")),
@@ -89478,6 +89723,7 @@ def build_turn_state_bundle(result: dict[str, Any], plan: dict[str, Any], runtim
         "fastpathClass": coerce_text(result.get("fastpathClass")),
         "proceduralSchemaId": coerce_text(result.get("proceduralSchemaId")),
         "proceduralExecutionAllowlist": result.get("proceduralExecutionAllowlist") if isinstance(result.get("proceduralExecutionAllowlist"), dict) else {},
+        "controllerTimedActionContract": controller_timed_action_contract,
         "proceduralArbitrationShadow": result.get("proceduralArbitrationShadow") if isinstance(result.get("proceduralArbitrationShadow"), dict) else {},
         "parserProvenance": result.get("parserProvenance") if isinstance(result.get("parserProvenance"), dict) else {},
         "phaseTimingsMs": result.get("phaseTimingsMs") if isinstance(result.get("phaseTimingsMs"), dict) else {},
@@ -89592,6 +89838,7 @@ def build_debug_context_bundle(result: dict[str, Any], plan: dict[str, Any], run
     bundle_turn_orientation = preferred_turn_dict_surface(result, runtime, bundle_evidence, bundle_shadow, "turnOrientationFrame")
     bundle_turn_orientation_validation = preferred_turn_dict_surface(result, runtime, bundle_evidence, bundle_shadow, "turnOrientationValidation")
     bundle_memory_evidence = preferred_turn_dict_surface(result, runtime, bundle_evidence, bundle_shadow, "memoryEvidenceDeck")
+    controller_timed_action_contract = controller_timed_action_contract_surface(result, runtime)
     derived_main_ctl_authoritative = main_ctl_authoritative_contract_active(
         result.get("turnUnderstandingContract") if isinstance(result.get("turnUnderstandingContract"), dict) else committed_turn_understanding,
         bundle_rollout,
@@ -89727,6 +89974,7 @@ def build_debug_context_bundle(result: dict[str, Any], plan: dict[str, Any], run
         "fastpathClass": coerce_text(result.get("fastpathClass")),
         "proceduralSchemaId": coerce_text(result.get("proceduralSchemaId")),
         "proceduralExecutionAllowlist": result.get("proceduralExecutionAllowlist") if isinstance(result.get("proceduralExecutionAllowlist"), dict) else {},
+        "controllerTimedActionContract": controller_timed_action_contract,
         "proceduralArbitrationShadow": result.get("proceduralArbitrationShadow") if isinstance(result.get("proceduralArbitrationShadow"), dict) else {},
         "parserProvenance": result.get("parserProvenance") if isinstance(result.get("parserProvenance"), dict) else {},
         "phaseTimingsMs": result.get("phaseTimingsMs") if isinstance(result.get("phaseTimingsMs"), dict) else {},
@@ -89784,6 +90032,7 @@ def build_lean_turn_start_response(result: dict[str, Any], plan: dict[str, Any],
     bundle_turn_orientation = preferred_turn_dict_surface(result, runtime, bundle_evidence, bundle_shadow, "turnOrientationFrame")
     bundle_turn_orientation_validation = preferred_turn_dict_surface(result, runtime, bundle_evidence, bundle_shadow, "turnOrientationValidation")
     bundle_memory_evidence = preferred_turn_dict_surface(result, runtime, bundle_evidence, bundle_shadow, "memoryEvidenceDeck")
+    controller_timed_action_contract = controller_timed_action_contract_surface(result, runtime)
     out = {
         "status": coerce_text(result.get("status")) or "PASS",
         "reason": coerce_text(result.get("reason")),
@@ -89802,8 +90051,12 @@ def build_lean_turn_start_response(result: dict[str, Any], plan: dict[str, Any],
             else {}
         ),
         "latencyMs": max(0, coerce_int(result.get("latencyMs"))),
+        "sourceSurface": coerce_text(result.get("sourceSurface")),
         "sourceMessageId": coerce_text(result.get("sourceMessageId")),
         "sourceMessageTimestamp": coerce_text(result.get("sourceMessageTimestamp")),
+        "deferredDueTaskSourceSurface": bool(result.get("deferredDueTaskSourceSurface"))
+        or bool(runtime.get("deferredDueTaskSourceSurface"))
+        or coerce_text(result.get("sourceSurface")).endswith("_deferred_due_task"),
         "gatewayIngressAt": coerce_text(result.get("gatewayIngressAt")),
         "controllerTurnStartAt": coerce_text(result.get("controllerTurnStartAt")),
         "backvoiceCompletedAt": coerce_text(result.get("backvoiceCompletedAt")),
@@ -89822,6 +90075,7 @@ def build_lean_turn_start_response(result: dict[str, Any], plan: dict[str, Any],
         "fastpathClass": coerce_text(result.get("fastpathClass")),
         "proceduralSchemaId": coerce_text(result.get("proceduralSchemaId")),
         "proceduralExecutionAllowlist": result.get("proceduralExecutionAllowlist") if isinstance(result.get("proceduralExecutionAllowlist"), dict) else {},
+        "controllerTimedActionContract": controller_timed_action_contract,
         "proceduralArbitrationShadow": result.get("proceduralArbitrationShadow") if isinstance(result.get("proceduralArbitrationShadow"), dict) else {},
         "mainCallBudget": result.get("mainCallBudget") if isinstance(result.get("mainCallBudget"), dict) else {},
         "mainRequestAttribution": result.get("mainRequestAttribution") if isinstance(result.get("mainRequestAttribution"), dict) else {},
@@ -89847,6 +90101,8 @@ def build_lean_turn_start_response(result: dict[str, Any], plan: dict[str, Any],
         "turnUnderstandingPrecontractHash": coerce_text(result.get("turnUnderstandingPrecontractHash") or runtime.get("turnUnderstandingPrecontractHash")),
         "turnUnderstandingContract": result.get("turnUnderstandingContract") if isinstance(result.get("turnUnderstandingContract"), dict) else runtime.get("turnUnderstandingContract") if isinstance(runtime.get("turnUnderstandingContract"), dict) else {},
         "turnUnderstandingRolloutMeta": result.get("turnUnderstandingRolloutMeta") if isinstance(result.get("turnUnderstandingRolloutMeta"), dict) else runtime.get("turnUnderstandingRolloutMeta") if isinstance(runtime.get("turnUnderstandingRolloutMeta"), dict) else {},
+        "turnUnderstandingFailClosedBypassReason": coerce_text(result.get("turnUnderstandingFailClosedBypassReason") or runtime.get("turnUnderstandingFailClosedBypassReason")),
+        "turnUnderstandingLegacyFallbackBypassReason": coerce_text(result.get("turnUnderstandingLegacyFallbackBypassReason") or runtime.get("turnUnderstandingLegacyFallbackBypassReason")),
         "universalTurnContract": bundle_universal_contract,
         "universalTurnContractValidation": bundle_universal_validation,
         "turnOrientationFrame": bundle_turn_orientation,
@@ -91049,6 +91305,8 @@ def build_controller_direct_self_reply(
 
 def controller_direct_self_fastpath_allowed(runtime: dict[str, Any] | None) -> bool:
     state = runtime if isinstance(runtime, dict) else {}
+    if bool(state.get("deferredDueTaskSourceSurface")) or coerce_text(state.get("sourceSurface")).endswith("_deferred_due_task"):
+        return False
     if committed_main_ctl_controller_truth_turn(state):
         return False
     committed_contract = committed_turn_understanding_contract(state)
@@ -91214,11 +91472,19 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     source_message_timestamp = source_message_timestamp_pre
     gateway_ingress_at = coerce_text(payload.get("gatewayIngressAt")) or now_iso()
     controller_turn_start_at = now_iso()
-    early_obvious_timed_outbound_prompt = proposal_is_obvious_timed_outbound(prompt, workspace=workspace, session_key=session_key)
+    due_task_source_surface = coerce_text(source_surface_pre).endswith("_deferred_due_task")
+    early_obvious_timed_outbound_prompt = (
+        False
+        if due_task_source_surface
+        else proposal_is_obvious_timed_outbound(prompt, workspace=workspace, session_key=session_key)
+    )
     policy = load_policy(workspace)
     if not hot_self_turn_candidate:
         purge_expired_working_memory(conn, workspace)
     runtime = load_runtime_state(conn, policy)
+    runtime["sourceSurface"] = source_surface_pre
+    runtime["sourceMessageId"] = source_message_id_pre
+    runtime["deferredDueTaskSourceSurface"] = due_task_source_surface
     runtime = scrub_bound_term_drilldown_runtime_state(runtime, session_key=session_key)
     runtime = scrub_reply_choice_runtime_state(runtime, session_key=session_key)
     runtime = apply_mutation_request_runtime_state(runtime, load_mutation_request_state(workspace))
@@ -91255,6 +91521,16 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             coerce_text(payload.get("originRef")) or session_key or hidden_synthetic_turn_reason or normalize_preview(prompt, 120),
         )
         if hidden_synthetic_turn
+        else {}
+    ) or (
+        normalize_origin_visibility_contract(
+            "system",
+            "internal_only",
+            coerce_text(payload.get("originRef")) or source_message_id_pre or source_surface_pre,
+            default_origin_class="system",
+            default_visibility_class="internal_only",
+        )
+        if due_task_source_surface
         else {}
     ) or normalize_origin_visibility_contract(
         payload.get("originClass"),
@@ -91374,6 +91650,7 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     }
     hot_path_avoided_subprocesses: list[str] = []
     hot_path_fastpath_class = ""
+    initial_timed_direct_return_enabled = False
     procedural_execution_allowlist_decision: dict[str, Any] = {}
     direct_reply_surface: dict[str, Any] = {}
     direct_reply_text = ""
@@ -91459,6 +91736,28 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             max_items=16,
         )
 
+    def ensure_obvious_timed_outbound_allowlist_decision() -> dict[str, Any]:
+        nonlocal procedural_execution_allowlist_decision
+        if procedural_execution_allowlist_decision:
+            return procedural_execution_allowlist_decision
+        early_timed_turn_mode = classify_turn_mode(prompt, agent_id)
+        early_timed_authority_class = choose_authority_class(
+            prompt,
+            policy,
+            float(((runtime.get("autonomy") or {}) if isinstance(runtime.get("autonomy"), dict) else {}).get("confidence") or 0.45),
+            None,
+            early_timed_turn_mode,
+        )
+        procedural_execution_allowlist_decision = me_anna_procedural_execution_allowlist.evaluate_route_allowlist(
+            workspace,
+            schema_id_value=me_anna_procedural_schema_registry.action_kind_schema_id("timed_commitment"),
+            authority_class=early_timed_authority_class,
+            turn_mode=early_timed_turn_mode,
+            backvoice_required=False,
+            route_primary_family="",
+        )
+        return procedural_execution_allowlist_decision
+
     def finalize_turn_result(
         result: dict[str, Any],
         *,
@@ -91470,6 +91769,12 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         hot_path_phase_timings_ms["total"] = max(0, int(round((time.perf_counter() - hot_path_started_at) * 1000)))
         item = dict(result if isinstance(result, dict) else {})
         item["promptText"] = coerce_text(item.get("promptText")) or coerce_text(effective_plan.get("promptText")) or coerce_text(prompt)
+        current_result_turn_id = coerce_text(item.get("turnId")) or coerce_text(effective_plan.get("turnId")) or turn_id
+        if current_result_turn_id:
+            effective_runtime["turnId"] = current_result_turn_id
+        current_result_session_key = coerce_text(item.get("sessionKey")) or coerce_text(effective_plan.get("sessionKey")) or session_key
+        if current_result_session_key:
+            effective_runtime["sessionKey"] = current_result_session_key
         current_turn_understanding_precontract = normalize_turn_understanding_precontract(turn_understanding_precontract)
         current_turn_understanding_contract = normalize_turn_understanding_contract(turn_understanding_contract)
         current_turn_understanding_rollout = normalize_turn_understanding_rollout_meta(turn_understanding_rollout_meta)
@@ -91551,7 +91856,6 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         else:
             item["fastpathUsed"] = bool(existing_fastpath_class or hot_path_fastpath_class)
             item["fastpathClass"] = existing_fastpath_class or coerce_text(hot_path_fastpath_class)
-        item["proceduralSchemaId"] = me_anna_procedural_schema_registry.fastpath_case_schema_id(item.get("fastpathClass"))
         item["proceduralExecutionAllowlist"] = (
             item.get("proceduralExecutionAllowlist")
             if isinstance(item.get("proceduralExecutionAllowlist"), dict)
@@ -91559,11 +91863,25 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             if isinstance(procedural_execution_allowlist_decision, dict)
             else {}
         )
+        allowlist_schema_id = coerce_text(
+            ((item.get("proceduralExecutionAllowlist") or {}) if isinstance(item.get("proceduralExecutionAllowlist"), dict) else {}).get("schemaId")
+        )
+        item["proceduralSchemaId"] = (
+            me_anna_procedural_schema_registry.fastpath_case_schema_id(item.get("fastpathClass"))
+            if coerce_text(item.get("fastpathClass"))
+            else allowlist_schema_id
+            if allowlist_schema_id.startswith("pf0:outbound_action_kind:")
+            else ""
+        )
         item["mainDirectTurnClass"] = coerce_text(item.get("mainDirectTurnClass")) or coerce_text(
             effective_runtime.get("mainDirectTurnClass")
         )
+        item["sourceSurface"] = coerce_text(item.get("sourceSurface")) or source_surface_pre
         item["sourceMessageId"] = coerce_text(item.get("sourceMessageId")) or source_message_id
         item["sourceMessageTimestamp"] = coerce_text(item.get("sourceMessageTimestamp")) or source_message_timestamp
+        item["deferredDueTaskSourceSurface"] = bool(
+            effective_runtime.get("deferredDueTaskSourceSurface")
+        ) or coerce_text(item.get("sourceSurface")).endswith("_deferred_due_task")
         item["gatewayIngressAt"] = coerce_text(item.get("gatewayIngressAt")) or gateway_ingress_at
         item["controllerTurnStartAt"] = coerce_text(item.get("controllerTurnStartAt")) or controller_turn_start_at
         item["backvoiceCompletedAt"] = coerce_text(item.get("backvoiceCompletedAt")) or backvoice_completed_at
@@ -91983,8 +92301,10 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         main_ctl_shadow_skip = True
         main_ctl_shadow_skip_reason = "shadow_skipped_for_controller_truth_direct_turn"
     if early_obvious_timed_outbound_prompt and not main_ctl_shadow_skip:
-        main_ctl_shadow_skip = True
-        main_ctl_shadow_skip_reason = "shadow_skipped_for_controller_pinned_timed_outbound"
+        main_ctl_shadow_policy = {
+            **main_ctl_shadow_policy,
+            "shadowEnabled": True,
+        }
     if main_ctl_shadow_skip:
         main_ctl_shadow_policy = {
             **main_ctl_shadow_policy,
@@ -92163,6 +92483,18 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         turn_understanding_judge_meta,
         committed_source=turn_understanding_contract_source,
     )
+    if early_obvious_timed_outbound_prompt and bool(turn_understanding_fail_closed_state.get("failClosed")):
+        if bool(ensure_obvious_timed_outbound_allowlist_decision().get("allowed")):
+            turn_understanding_fail_closed_state = {
+                **turn_understanding_fail_closed_state,
+                "failClosed": False,
+                "requiredEvidenceUnresolved": False,
+                "transportFailed": False,
+                "contractInvalid": False,
+                "reason": "suppressed_by_controller_pinned_timed_action_contract",
+                "suppressedBy": "controller_pinned_timed_action_contract",
+            }
+            runtime["turnUnderstandingFailClosedBypassReason"] = "controller_pinned_timed_action_contract"
     turn_understanding_required_evidence_unresolved = bool(turn_understanding_fail_closed_state.get("requiredEvidenceUnresolved"))
     turn_understanding_transport_failed = bool(turn_understanding_fail_closed_state.get("transportFailed"))
     turn_understanding_contract_invalid = bool(turn_understanding_fail_closed_state.get("contractInvalid"))
@@ -92265,6 +92597,10 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         and normalize_self_answer_surface_class(authoritative_turn_understanding_answer_seed.get("requiredSurfaceClass")) in {"none", ""}
     ):
         authoritative_turn_understanding_notice = turn_understanding_fail_closed_notice(turn_understanding_contract)
+    if authoritative_turn_understanding_notice and early_obvious_timed_outbound_prompt:
+        if bool(ensure_obvious_timed_outbound_allowlist_decision().get("allowed")):
+            authoritative_turn_understanding_notice = ""
+            runtime["turnUnderstandingLegacyFallbackBypassReason"] = "controller_pinned_timed_action_contract"
     if turn_understanding_fail_closed:
         notice = turn_understanding_fail_closed_notice(turn_understanding_contract)
         runtime = apply_ordinary_turn_consult_runtime_state(
@@ -92814,23 +93150,40 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     source_surface = source_surface_pre
     message_id = source_message_id_pre or coerce_text(payload.get("messageId") or payload.get("message_id"))
     reply_target = reply_target_pre
-    message_timestamp = source_message_timestamp_pre or coerce_text(payload.get("messageTimestamp") or payload.get("message_timestamp") or payload.get("timestamp"))
+    message_timestamp = (
+        source_message_timestamp_pre
+        or coerce_text(payload.get("messageTimestamp") or payload.get("message_timestamp") or payload.get("timestamp"))
+        or gateway_ingress_at
+        or controller_turn_start_at
+    )
     for transient_key in ("mainCtlTemporalOutboundBridge", "codexTemporalDirective"):
         runtime.pop(transient_key, None)
-    main_ctl_temporal_outbound_proposal, main_ctl_temporal_outbound_bridge = build_main_ctl_temporal_outbound_proposal(
-        prompt,
-        main_ctl_shadow_bundle,
-        runtime=runtime,
-        message_timestamp=message_timestamp,
-        source_surface=source_surface,
-        session_key=session_key,
-        reply_target=reply_target,
-    )
+    if due_task_source_surface:
+        main_ctl_temporal_outbound_proposal = {}
+        main_ctl_temporal_outbound_bridge = {
+            "accepted": False,
+            "reason": "deferred_due_task_source_no_reschedule",
+            "sourceSurface": source_surface,
+            "sourceMessageId": message_id,
+        }
+        runtime["deferredDueTaskNoRescheduleReason"] = "deferred_due_task_source_no_reschedule"
+    else:
+        main_ctl_temporal_outbound_proposal, main_ctl_temporal_outbound_bridge = build_main_ctl_temporal_outbound_proposal(
+            prompt,
+            main_ctl_shadow_bundle,
+            runtime=runtime,
+            message_timestamp=message_timestamp,
+            source_surface=source_surface,
+            session_key=session_key,
+            reply_target=reply_target,
+        )
     if main_ctl_temporal_outbound_bridge:
         runtime["mainCtlTemporalOutboundBridge"] = main_ctl_temporal_outbound_bridge
     if main_ctl_temporal_outbound_proposal:
         runtime["mainCtlTemporalOutboundProposal"] = main_ctl_temporal_outbound_proposal
-    structured_future_action_hint = False if contract_first_turn else prompt_requests_structured_future_action(prompt)
+    structured_future_action_hint = (
+        False if contract_first_turn or due_task_source_surface else prompt_requests_structured_future_action(prompt)
+    )
     directive_phase_started = time.perf_counter()
     local_directive_fast_parse = (
         me_anna_fastpath_semantics.build_local_directive_parse(
@@ -92855,12 +93208,16 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         coerce_text((((runtime.get("timeState") or {}) if isinstance(runtime.get("timeState"), dict) else {}).get("timezone")))
         or me_anna_outbound_actions.DEFAULT_OUTBOUND_TIMEZONE
     )
-    obvious_timed_directive_proposal = build_obvious_timed_directive_proposal(
-        prompt,
-        workspace=workspace,
-        runtime=runtime,
-        message_timestamp=message_timestamp,
-        default_timezone=default_timezone,
+    obvious_timed_directive_proposal = (
+        {}
+        if due_task_source_surface
+        else build_obvious_timed_directive_proposal(
+            prompt,
+            workspace=workspace,
+            runtime=runtime,
+            message_timestamp=message_timestamp,
+            default_timezone=default_timezone,
+        )
     )
     local_consult_fast_parse: dict[str, Any] = {}
     role_for_fastpath = normalize_route_role(agent_id)
@@ -92885,7 +93242,7 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             reply_target=reply_target,
         )
     local_fastpath_case = me_anna_fastpath_semantics.classify_fastpath_case(
-        obvious_timed_outbound=early_obvious_timed_outbound_prompt,
+        obvious_timed_outbound=False,
         obvious_timed_directive=bool(obvious_timed_directive_proposal),
         consult_parse=local_consult_fast_parse if me_anna_fastpath_semantics.local_consult_fastpath_available(local_consult_fast_parse) else None,
     )
@@ -92917,7 +93274,11 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     )
     if not early_obvious_timed_outbound_prompt:
         runtime = apply_backvoice_worker_runtime_state(runtime, build_backvoice_worker_runtime(workspace))
-    operator_directive_phrase_shadow = {} if contract_first_turn else normalize_operator_directive_phrase(prompt, workspace=workspace, session_key=session_key)
+    operator_directive_phrase_shadow = (
+        {}
+        if contract_first_turn or due_task_source_surface
+        else normalize_operator_directive_phrase(prompt, workspace=workspace, session_key=session_key)
+    )
     if operator_directive_phrase_shadow:
         phrase_result = resolve_operator_directive_phrase(
             workspace,
@@ -93077,15 +93438,14 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             None,
             turn_mode,
         )
-        procedural_execution_allowlist_decision = me_anna_procedural_execution_allowlist.evaluate_route_allowlist(
-            workspace,
-            schema_id_value=me_anna_procedural_schema_registry.fastpath_case_schema_id("obvious_timed_outbound"),
-            authority_class=authority_class,
-            turn_mode=turn_mode,
-            backvoice_required=False,
-            route_primary_family="",
-        )
-    if early_obvious_timed_outbound_prompt and bool(procedural_execution_allowlist_decision.get("allowed")):
+        procedural_execution_allowlist_decision = ensure_obvious_timed_outbound_allowlist_decision()
+    # P24-004 retires the initial timed direct return. Timed scheduling now
+    # reaches the structured temporal proposal/commit path below.
+    if (
+        initial_timed_direct_return_enabled
+        and early_obvious_timed_outbound_prompt
+        and bool(procedural_execution_allowlist_decision.get("allowed"))
+    ):
         hot_path_parser_provenance["route"] = "controller_local_fastpath"
         hot_path_parser_provenance["consult"] = "skipped_obvious_timed_outbound"
         hot_path_parser_provenance["futureActionProposal"] = "controller_local_fastpath"
@@ -93201,13 +93561,17 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         not_before = coerce_text(action.get("notBefore"))
         due_by = coerce_text(action.get("dueBy"))
         temporal_intent_id = coerce_text(intent.get("temporalIntentId"))
+        packet = action.get("deferredTaskPacket") if isinstance(action.get("deferredTaskPacket"), dict) else {}
+        live_turn_due_task = coerce_text(packet.get("taskClass")) == "deferred_live_turn_due_task"
+        request_label = "timed ME-ANNA task" if live_turn_due_task else "timed Telegram message"
+        dispatch_label = "run the stored task as a fresh ME-ANNA turn" if live_turn_due_task else "send the stored Telegram message"
         timed_outbound_reply = normalize_visible_reply_text(
-            "Scheduled. I recorded your 5-minute check-up request"
+            f"Scheduled. I recorded your {request_label}"
             + (f" as outbound action {action_id}" if action_id else "")
             + (f", due at {not_before} UTC" if not_before else "")
             + (f" with a delivery window until {due_by} UTC" if due_by and due_by != not_before else "")
             + (f". Temporal intent: {temporal_intent_id}" if temporal_intent_id else "")
-            + ". The temporal/outbound path will send one Telegram check-in when it becomes due; if delivery fails, the failure must be recorded instead of silently pretending it sent."
+            + f". The temporal/outbound path will {dispatch_label} when it becomes due; if delivery fails, the failure must be recorded instead of silently pretending it sent."
         )
         append_lane_lifecycle_event(
             workspace,
@@ -93252,6 +93616,8 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
                 "outboundAction": action,
                 "temporalIntent": intent,
                 "promptFastPathClass": "obvious_timed_outbound",
+                "turnUnderstandingFailClosedBypassReason": coerce_text(runtime.get("turnUnderstandingFailClosedBypassReason")),
+                "turnUnderstandingLegacyFallbackBypassReason": coerce_text(runtime.get("turnUnderstandingLegacyFallbackBypassReason")),
                 "proceduralExecutionAllowlist": procedural_execution_allowlist_decision,
                 "_turnPromptContext": prompt_context,
                 "ordinaryTurnConsultState": "direct_main",
@@ -93271,6 +93637,7 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         route_result = {}
     if (
         direct_turn_interpretation_authoritative
+        and not due_task_source_surface
         and coerce_text(direct_turn_interpretation.get("controllerTruthFamilyClass"))
         and normalize_route_role(agent_id) == "main"
     ):
@@ -93292,6 +93659,7 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             direct_turn_interpretation=direct_turn_interpretation,
         )
         if is_main_direct_operator_session(session_key)
+        and not due_task_source_surface
         and not controller_truth_reply_prefers_detail(
             prompt,
             runtime,
@@ -93316,6 +93684,8 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             route_phase_started = time.perf_counter()
             route_payload = dict(payload)
             route_payload["_localFastpathHints"] = local_fastpath_case
+            if early_obvious_timed_outbound_prompt:
+                route_payload["_controllerProtocolRoute"] = {"timedActionContract": True}
             route_result = normalize_route_turn_result(resolve_route_turn(conn, workspace, prompt, agent_id, route_payload))
             record_phase_timing("route", route_phase_started)
     else:
@@ -93700,16 +94070,25 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             runtime_override=runtime,
             plan_override=plan,
         )
-    main_ctl_temporal_outbound_proposal, main_ctl_temporal_outbound_bridge = refresh_main_ctl_temporal_outbound_proposal_from_runtime(
-        prompt,
-        runtime,
-        current_proposal=main_ctl_temporal_outbound_proposal,
-        current_bridge=main_ctl_temporal_outbound_bridge,
-        message_timestamp=message_timestamp,
-        source_surface=source_surface,
-        session_key=session_key,
-        reply_target=reply_target,
-    )
+    if due_task_source_surface:
+        main_ctl_temporal_outbound_proposal = {}
+        main_ctl_temporal_outbound_bridge = {
+            "accepted": False,
+            "reason": "deferred_due_task_source_no_reschedule",
+            "sourceSurface": source_surface,
+            "sourceMessageId": message_id,
+        }
+    else:
+        main_ctl_temporal_outbound_proposal, main_ctl_temporal_outbound_bridge = refresh_main_ctl_temporal_outbound_proposal_from_runtime(
+            prompt,
+            runtime,
+            current_proposal=main_ctl_temporal_outbound_proposal,
+            current_bridge=main_ctl_temporal_outbound_bridge,
+            message_timestamp=message_timestamp,
+            source_surface=source_surface,
+            session_key=session_key,
+            reply_target=reply_target,
+        )
     if direct_turn_reply_only_notice and not main_ctl_temporal_outbound_proposal:
         plan = with_turn_origin_contract(
             {
@@ -94047,17 +94426,30 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
         "createdAt": now_iso(),
         "updatedAt": now_iso(),
     })
-    main_ctl_temporal_outbound_proposal, main_ctl_temporal_outbound_bridge = refresh_main_ctl_temporal_outbound_proposal_from_runtime(
-        prompt,
-        runtime,
-        current_proposal=main_ctl_temporal_outbound_proposal,
-        current_bridge=main_ctl_temporal_outbound_bridge,
-        message_timestamp=message_timestamp,
-        source_surface=source_surface,
-        session_key=session_key,
-        reply_target=reply_target,
+    if due_task_source_surface:
+        main_ctl_temporal_outbound_proposal = {}
+        main_ctl_temporal_outbound_bridge = {
+            "accepted": False,
+            "reason": "deferred_due_task_source_no_reschedule",
+            "sourceSurface": source_surface,
+            "sourceMessageId": message_id,
+        }
+    else:
+        main_ctl_temporal_outbound_proposal, main_ctl_temporal_outbound_bridge = refresh_main_ctl_temporal_outbound_proposal_from_runtime(
+            prompt,
+            runtime,
+            current_proposal=main_ctl_temporal_outbound_proposal,
+            current_bridge=main_ctl_temporal_outbound_bridge,
+            message_timestamp=message_timestamp,
+            source_surface=source_surface,
+            session_key=session_key,
+            reply_target=reply_target,
+        )
+    structured_future_action_prompt = (
+        bool(structured_future_action_hint or main_ctl_temporal_outbound_proposal or obvious_timed_outbound_prompt)
+        and not provenance_history_prompt
+        and not due_task_source_surface
     )
-    structured_future_action_prompt = bool(structured_future_action_hint or main_ctl_temporal_outbound_proposal) and not provenance_history_prompt
     directives_for_harness = load_operator_directives_state(workspace)
     codex_temporal_directive_input = build_codex_temporal_directive_input(
         prompt,
@@ -94110,15 +94502,27 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
                 "bridge": main_ctl_temporal_outbound_bridge,
             }
         elif obvious_timed_outbound_prompt:
-            proposal_result = {}
-            proposal_reason = "controller_fastpath_obvious_timed_outbound"
+            proposal_result = None
+            proposal_reason = "missing_main_ctl_timed_action_contract"
+            main_ctl_temporal_outbound_bridge = {
+                "accepted": False,
+                "reason": "missing_main_ctl_timed_action_contract",
+                "bridgeClass": "main_ctl_timed_action_contract_required",
+                "primaryQuestion": ordinary_turn_consult_prompt_text(prompt),
+                "sourceSurface": source_surface,
+                "sourceMessageId": message_id,
+                "sessionKey": session_key,
+            }
+            codex_temporal_directive_blocked = True
+            codex_temporal_directive_clarify = True
+            codex_temporal_directive_errors.append("missing_main_ctl_timed_action_contract")
             proposal_provenance = {
-                "transportRef": "controller_fastpath_obvious_timed_outbound",
+                "transportRef": "main_ctl_timed_action_contract_required",
                 "authRef": "",
                 "authProfileRef": "",
                 "proposalLatencyMs": 0,
                 "providerRef": "",
-                "proposalAgentRef": "",
+                "proposalAgentRef": "main_ctl_shadow",
             }
         elif obvious_timed_directive_proposal:
             obvious_timed_directive_allowlist = me_anna_procedural_execution_allowlist.evaluate_route_allowlist(
@@ -94167,6 +94571,18 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
                 runtime=runtime,
             )
             codex_temporal_directive_proposal = canonicalized_proposal
+            source_controller_timed_action_contract = (
+                proposal_result.get("controllerTimedActionContract")
+                if isinstance(proposal_result.get("controllerTimedActionContract"), dict)
+                else {}
+            )
+            existing_controller_timed_action_contract = (
+                codex_temporal_directive_proposal.get("controllerTimedActionContract")
+                if isinstance(codex_temporal_directive_proposal.get("controllerTimedActionContract"), dict)
+                else {}
+            )
+            if source_controller_timed_action_contract and not coerce_text(existing_controller_timed_action_contract.get("kind")):
+                codex_temporal_directive_proposal["controllerTimedActionContract"] = source_controller_timed_action_contract
             codex_temporal_directive_proposal["originClass"] = turn_origin_contract["origin_class"]
             codex_temporal_directive_proposal["visibilityClass"] = turn_origin_contract["visibility_class"]
             codex_temporal_directive_proposal["originRef"] = turn_origin_contract["origin_ref"]
@@ -94368,6 +94784,13 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
     codex_temporal_directive_surface["canonicalization"] = codex_temporal_directive_canonicalization
     codex_temporal_directive_surface["critiqueRequired"] = bool(codex_temporal_directive_critique_required)
     codex_temporal_directive_surface["critiqueSkippedReason"] = codex_temporal_directive_critique_skipped_reason
+    controller_timed_action_contract = (
+        codex_temporal_directive_proposal.get("controllerTimedActionContract")
+        if isinstance(codex_temporal_directive_proposal.get("controllerTimedActionContract"), dict)
+        else {}
+    )
+    if controller_timed_action_contract:
+        codex_temporal_directive_surface["controllerTimedActionContract"] = controller_timed_action_contract
     if main_ctl_temporal_outbound_bridge:
         codex_temporal_directive_surface["mainCtlTemporalOutboundBridge"] = main_ctl_temporal_outbound_bridge
     if coerce_text(directive_candidate_result.get("status")) == "PASS":
@@ -94454,7 +94877,9 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
                 "outboundActionIngestResult": outbound_action_ingest_result,
                 "outboundAction": action,
                 "temporalIntent": intent,
+                **lifecycle_surface_payload(runtime),
                 "mainCtlTemporalOutboundBridge": main_ctl_temporal_outbound_bridge,
+                "controllerTimedActionContract": controller_timed_action_contract,
                 "codexTemporalDirective": codex_temporal_directive_surface,
                 "ordinaryTurnConsultState": "direct_main",
                 "ordinaryTurnConsultClass": "none",
@@ -94462,7 +94887,6 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
                 "ordinaryTurnReplyMode": "direct_main",
                 "ordinaryTurnConsultDecisionSource": "main_ctl_temporal_outbound_bridge",
                 "ordinaryTurnConsultModeLabel": "main_ctl_temporal_outbound_bridge",
-                **lifecycle_surface_payload(runtime),
             }, runtime_override=runtime, plan_override=plan)
     if coerce_text(approval_request_result.get("status")) == "PASS":
         runtime = apply_canonical_capability_gap_queue_runtime_state(workspace, runtime)
@@ -94527,6 +94951,7 @@ def cmd_turn_start(args: argparse.Namespace) -> dict[str, Any]:
             "verificationState": VERIFICATION_PENDING,
             "controllerReplyOnly": controller_notice,
             "codexTemporalDirective": codex_temporal_directive_surface,
+            "mainCtlTemporalOutboundBridge": main_ctl_temporal_outbound_bridge,
             **lifecycle_surface_payload(runtime),
         }, runtime_override=runtime, plan_override=plan)
     route_audit = record_route_self_audit(
@@ -97413,8 +97838,14 @@ def cmd_turn_end(args: argparse.Namespace) -> dict[str, Any]:
         if isinstance(final_answer_obedience_audit, dict) and bool(final_answer_obedience_audit.get("applicable"))
         else {}
     )
+    packet_validation_state = {
+        **runtime,
+        "activeSelfWorkspace": turn_state_bundle.get("activeSelfWorkspace") if isinstance(turn_state_bundle.get("activeSelfWorkspace"), dict) else runtime.get("activeSelfWorkspace") if isinstance(runtime.get("activeSelfWorkspace"), dict) else {},
+        "canonicalSelfInventory": turn_state_bundle.get("canonicalSelfInventory") if isinstance(turn_state_bundle.get("canonicalSelfInventory"), dict) else runtime.get("canonicalSelfInventory") if isinstance(runtime.get("canonicalSelfInventory"), dict) else {},
+        "canonicalSelfInventoryId": coerce_text(turn_state_bundle.get("canonicalSelfInventoryId") or runtime.get("canonicalSelfInventoryId")),
+    }
     turn_end_packet_validation = validate_required_turn_self_packet(
-        runtime,
+        packet_validation_state,
         packet=turn_state_bundle.get("turnSelfPacket") if isinstance(turn_state_bundle.get("turnSelfPacket"), dict) else None,
     )
     if not bool(turn_end_packet_validation.get("valid")):
@@ -99985,9 +100416,9 @@ def promote_delivery_ready_checkin_candidate(
             "riskClass": "low_risk",
             "shouldPause": False,
             "nextEligibleAt": coerce_text(queued.get("nextEligibleAt")),
-            "title": coerce_text(queued.get("title")) or "Check-in: I have not heard from you in a while",
-            "summary": coerce_text(queued.get("summary")) or "I have not heard from the operator in a long while, so a bounded check-in is due.",
-            "operatorSummaryHint": "I have not heard from you in a long while. I am checking in once, calmly, instead of guessing what your silence means.",
+            "title": coerce_text(queued.get("title")) or "Long-silence ME-ANNA live-turn due",
+            "summary": coerce_text(queued.get("summary")) or "Long-silence contact is due; Main/CTL live-turn execution must decide the answer from current controller truth.",
+            "operatorSummaryHint": "Long-silence contact is due; Main/CTL live-turn execution must decide the answer from current controller truth.",
             "whyNowHint": "The long-silence window elapsed and no active question or challenge is open.",
             "boundedNextActionHint": "Reply if you want me to keep something active; otherwise I will stay quiet and keep bounded internal state.",
         }
@@ -100321,9 +100752,9 @@ def apply_operator_reciprocity_pass(
                                 current_ts,
                                 policy_adjustments=state.get("policyAdjustments") if isinstance(state.get("policyAdjustments"), dict) else {},
                             ),
-                            "title": "Check-in: I have not heard from you in a while",
-                            "summary": "I have not heard from the operator in a long while, so a bounded check-in is due.",
-                            "operatorSummaryHint": "I have not heard from you in a long while. I am checking in once, calmly, instead of guessing what your silence means.",
+                            "title": "Long-silence ME-ANNA live-turn due",
+                            "summary": "Long-silence contact is due; Main/CTL live-turn execution must decide the answer from current controller truth.",
+                            "operatorSummaryHint": "Long-silence contact is due; Main/CTL live-turn execution must decide the answer from current controller truth.",
                             "whyNowHint": "The long-silence window elapsed and no active question or challenge is open.",
                             "boundedNextActionHint": "Reply if you want me to keep something active; otherwise I will stay quiet and keep bounded internal state.",
                         }
@@ -101518,6 +101949,8 @@ def cmd_deliver_operator_messages(args: argparse.Namespace) -> dict[str, Any]:
         payload_json: dict[str, Any] | None = None,
     ) -> None:
         detail = queue_detail if isinstance(queue_detail, dict) else {}
+        payload = payload_json if isinstance(payload_json, dict) else {}
+        realization = payload.get("deferredTaskRealization") if isinstance(payload.get("deferredTaskRealization"), dict) else {}
         action_id = coerce_text(detail.get("actionId"))
         me_anna_spacetime_journal.append_spacetime_event(
             workspace,
@@ -101529,7 +101962,13 @@ def cmd_deliver_operator_messages(args: argparse.Namespace) -> dict[str, Any]:
                 "lane": "main_lane",
                 "organ_key": "main_lane",
                 "session_key": coerce_text((queue_item or {}).get("sessionKey")),
-                "turn_id": "",
+                "turn_id": (
+                    coerce_text(payload.get("turnId"))
+                    or coerce_text(payload.get("generatedTurnId"))
+                    or coerce_text(realization.get("turnId"))
+                    or coerce_text(realization.get("mainCtlTurnId"))
+                    or coerce_text(payload.get("sourceTurnId"))
+                ),
                 "action_id": action_id,
                 "temporal_intent_id": f"ti-{action_id}" if action_id else "",
                 "operator_message_id": coerce_text(message_id),
@@ -101538,7 +101977,7 @@ def cmd_deliver_operator_messages(args: argparse.Namespace) -> dict[str, Any]:
                 "summary": normalize_preview(summary, 220),
                 "payload_json": {
                     "deliveryStatus": coerce_text(delivery_status),
-                    **(payload_json if isinstance(payload_json, dict) else {}),
+                    **payload,
                 },
             },
             conn=conn,
@@ -102542,7 +102981,7 @@ def build_outbound_action_queue_detail(action: dict[str, Any], slot: dict[str, A
     question_key = "operator-long-silence-checkin" if action_kind == "long_silence_checkin" else f"outbound-action:{action_id}:{slot_id}"
     title = me_anna_outbound_actions.title_for_action(action_kind)
     packet = me_anna_outbound_actions.deferred_task_packet_for_action(action)
-    message = coerce_text(slot.get("messageText")) or coerce_text(action.get("summary")) or "A bounded outbound action is due."
+    message = coerce_text(slot.get("messageText")) if coerce_text(slot.get("state")) in {"queued", "sent"} else ""
     why_now = (
         "The long-silence window elapsed and a bounded check-in is now due."
         if action_kind == "long_silence_checkin"
@@ -102559,7 +102998,7 @@ def build_outbound_action_queue_detail(action: dict[str, Any], slot: dict[str, A
         "shouldPause": False,
         "nextEligibleAt": coerce_text(slot.get("notBefore")) or coerce_text(action.get("notBefore")),
         "title": title,
-        "summary": coerce_text(action.get("summary")) or message,
+        "summary": coerce_text(action.get("summary")) or "A ME-ANNA live-turn due task is ready for realization.",
         "operatorSummaryHint": message,
         "whyNowHint": why_now,
         "boundedNextActionHint": next_action,
@@ -102679,278 +103118,6 @@ def ensure_timed_outbound_preparation_queue(
     }
 
 
-DIRECT_LITERAL_MESSAGE_BLOCKED_TOKENS = (
-    " feel ",
-    " feelings ",
-    " love ",
-    " miss ",
-    " desire ",
-    "i love",
-    "i miss",
-    "i need",
-    "i want",
-    "i desire",
-    "i feel",
-    "my feelings",
-    "our feelings",
-    "your feelings",
-    "my heart",
-    "our love",
-)
-
-
-def direct_literal_message_text(packet: dict[str, Any] | None) -> str:
-    normalized_packet = me_anna_due_tasks.normalize_due_task_packet(packet if isinstance(packet, dict) else {})
-    content_class = coerce_text(normalized_packet.get("contentDirectiveClass"))
-    literal_text = ""
-    if content_class == "prompted_literal_message":
-        literal_text = me_anna_outbound_actions.clean_content_directive_text(normalized_packet.get("contentDirectiveText"))
-    elif content_class == "prompted_thematic_message":
-        reparsed = me_anna_outbound_actions.extract_content_directive(coerce_text(normalized_packet.get("originalPromptText")))
-        if coerce_text(reparsed.get("contentDirectiveClass")) == "prompted_literal_message":
-            literal_text = me_anna_outbound_actions.clean_content_directive_text(reparsed.get("contentDirectiveText"))
-    if not literal_text:
-        return ""
-    lowered = f" {literal_text.lower()} "
-    if len(literal_text) > 180:
-        return ""
-    if any(token in lowered for token in DIRECT_LITERAL_MESSAGE_BLOCKED_TOKENS):
-        return ""
-    return literal_text
-
-
-def realize_deferred_operator_message_task(
-    conn: sqlite3.Connection,
-    workspace: pathlib.Path,
-    runtime: dict[str, Any],
-    queue_item: dict[str, Any],
-    action: dict[str, Any],
-    slot: dict[str, Any],
-    *,
-    source_ref: str,
-) -> dict[str, Any]:
-    queue_payload = queue_item if isinstance(queue_item, dict) else {}
-    action_payload = me_anna_outbound_actions.normalize_action_record(action or {})
-    slot_payload = me_anna_outbound_actions.normalize_dispatch_slot(
-        slot or {},
-        action_id=coerce_text(action_payload.get("actionId")) or "action",
-        index=int((slot or {}).get("index") or 0),
-    )
-    packet = deferred_task_packet_from_queue_detail(
-        queue_payload.get("detail") if isinstance(queue_payload.get("detail"), dict) else {}
-    ) or me_anna_outbound_actions.deferred_task_packet_for_action(action_payload)
-    if coerce_text(packet.get("kind")) != me_anna_outbound_actions.DEFERRED_TASK_PACKET_KIND:
-        return {
-            "status": "FAIL",
-            "reason": "deferred_task_packet_invalid",
-            "failureClass": "deferred_task_packet_invalid",
-            "blockedReason": "deferred_task_packet_invalid",
-            "title": "",
-            "message": "",
-            "whyNow": "",
-            "boundedNextAction": "",
-            "contextJson": {},
-            "backvoiceReview": {},
-            "mainReview": {},
-        }
-    title = me_anna_outbound_actions.title_for_action(coerce_text(action_payload.get("actionKind")))
-    default_message = coerce_text(slot_payload.get("messageText")) or coerce_text(action_payload.get("summary")) or "A bounded outbound action is due."
-    default_why_now = (
-        "The long-silence window elapsed and a bounded check-in is now due."
-        if coerce_text(action_payload.get("actionKind")) == "long_silence_checkin"
-        else "This outbound follow-through was explicitly requested by the operator and is now due."
-    )
-    default_next_action = "Reply only if you want to change the temporal rule or supersede this timed action."
-    realization_meta: dict[str, Any] = {
-        "packetId": coerce_text(packet.get("packetId")),
-        "taskClass": coerce_text(packet.get("taskClass")),
-        "contentMode": coerce_text(packet.get("contentMode")),
-        "contentDirectiveClass": coerce_text(packet.get("contentDirectiveClass")),
-        "contentDirectiveText": coerce_text(packet.get("contentDirectiveText")),
-        "sourceActionId": coerce_text(action_payload.get("actionId")),
-        "sourceSlotId": coerce_text(slot_payload.get("slotId")),
-        "executorLane": coerce_text(packet.get("executorLane")),
-        "usedBackvoiceDraft": False,
-        "backvoiceReviewId": "",
-        "mainReviewId": "",
-        "realizedAt": now_iso(),
-        "status": "",
-    }
-    direct_literal_text = direct_literal_message_text(packet)
-    if coerce_text(packet.get("contentDirectiveClass")) == "generic_followthrough_checkin":
-        realization_meta["status"] = "realized_generic_followthrough_checkin"
-        context_json = {
-            "deferredTaskPacket": packet,
-            "deferredTaskRealization": realization_meta,
-            "sourceActionId": coerce_text(action_payload.get("actionId")),
-            "sourceSlotId": coerce_text(slot_payload.get("slotId")),
-        }
-        return {
-            "status": "PASS",
-            "reason": "deferred_task_realized",
-            "title": title,
-            "message": default_message,
-            "whyNow": default_why_now,
-            "boundedNextAction": default_next_action,
-            "contextJson": context_json,
-            "packet": packet,
-            "backvoiceReview": {},
-            "mainReview": {},
-        }
-    if direct_literal_text:
-        realization_meta["status"] = "realized_prompted_literal_message"
-        context_json = {
-            "deferredTaskPacket": packet,
-            "deferredTaskRealization": realization_meta,
-            "sourceActionId": coerce_text(action_payload.get("actionId")),
-            "sourceSlotId": coerce_text(slot_payload.get("slotId")),
-        }
-        return {
-            "status": "PASS",
-            "reason": "deferred_task_realized",
-            "title": title,
-            "message": direct_literal_text,
-            "whyNow": default_why_now,
-            "boundedNextAction": default_next_action,
-            "contextJson": context_json,
-            "packet": packet,
-            "backvoiceReview": {},
-            "mainReview": {},
-        }
-
-    resolved_session_key = effective_idle_review_session_key(conn, queue_payload)
-    policy = load_policy(workspace)
-    runtime_snapshot = ensure_runtime_defaults(load_runtime_state(conn, policy), policy)
-    runtime_snapshot = apply_operator_directives_runtime_state(workspace, runtime_snapshot)
-    runtime_snapshot = apply_outbound_action_runtime_state(workspace, runtime_snapshot)
-    runtime_snapshot = apply_backvoice_worker_runtime_state(runtime_snapshot, build_backvoice_worker_runtime(workspace))
-    self_model = load_latest_self_model(conn, runtime_snapshot)
-    commitments = fetch_open_commitments(conn, limit=6)
-    contradictions = fetch_open_contradictions(conn, limit=8)
-    recovery = last_snapshot(conn, continuity_session_key(conn, resolved_session_key))
-    memories = retrieve_relevant_memory(
-        conn,
-        "main_review",
-        commitments,
-        contradictions,
-        self_model=self_model,
-        limit=6,
-    )
-
-    backvoice_review: dict[str, Any] = {}
-    if bool(build_backvoice_worker_runtime(workspace).get("workerReady")):
-        backvoice_review = run_idle_backvoice_review(
-            conn,
-            workspace,
-            queue_payload,
-            self_model,
-            commitments,
-            contradictions,
-            recovery,
-            memories,
-            policy,
-            runtime_snapshot,
-        )
-        if coerce_text(backvoice_review.get("reviewId")):
-            update_idle_queue_item(
-                conn,
-                coerce_text(queue_payload.get("queueId")),
-                backvoiceReviewId=coerce_text(backvoice_review.get("reviewId")),
-                state="pending_main",
-            )
-            queue_payload = fetch_idle_queue_item(conn, coerce_text(queue_payload.get("queueId"))) or queue_payload
-            if coerce_text(action_payload.get("actionId")) and coerce_text(slot_payload.get("slotId")) and coerce_text(queue_payload.get("queueId")):
-                updated_pending_main_action = me_anna_outbound_actions.mark_action_review_pending(
-                    workspace,
-                    action_id=coerce_text(action_payload.get("actionId")),
-                    slot_id=coerce_text(slot_payload.get("slotId")),
-                    delivery_queue_id=coerce_text(queue_payload.get("queueId")),
-                    review_state="pending_main",
-                    source_ref=source_ref or "realize_deferred_operator_message_task",
-                )
-                if updated_pending_main_action:
-                    action_payload = updated_pending_main_action
-                    slot_payload = next(
-                        (
-                            me_anna_outbound_actions.normalize_dispatch_slot(item, action_id=coerce_text(action_payload.get("actionId")), index=index)
-                            for index, item in enumerate(action_payload.get("dispatchSchedule") if isinstance(action_payload.get("dispatchSchedule"), list) else [])
-                            if isinstance(item, dict) and coerce_text(item.get("slotId")) == coerce_text(slot_payload.get("slotId"))
-                        ),
-                        slot_payload,
-                    )
-            realization_meta["usedBackvoiceDraft"] = bool(coerce_text(backvoice_review.get("summary")))
-            realization_meta["backvoiceReviewId"] = coerce_text(backvoice_review.get("reviewId"))
-
-    main_review, runtime_snapshot, _candidate_ids = process_idle_main_review(
-        conn,
-        workspace,
-        queue_payload,
-        backvoice_review,
-        self_model,
-        commitments,
-        contradictions,
-        recovery,
-        memories,
-        policy,
-        runtime_snapshot,
-    )
-    realization_meta["mainReviewId"] = coerce_text(main_review.get("reviewId"))
-    promoted = coerce_text(main_review.get("decision")) in {"promote_important", "promote_urgent_system_risk"}
-    message = coerce_text(main_review.get("operatorSummary"))
-    if not promoted or not message or coerce_text(main_review.get("reviewAuthorityState")) != "authoritative":
-        realization_meta["status"] = "due_task_realization_failed"
-        update_idle_queue_item(
-            conn,
-            coerce_text(queue_payload.get("queueId")),
-            mainReviewId=coerce_text(main_review.get("reviewId")),
-            state="hold",
-        )
-        return {
-            "status": "FAIL",
-            "reason": "due_task_realization_failed",
-            "failureClass": "due_task_realization_failed",
-            "blockedReason": "due_task_realization_failed",
-            "title": "",
-            "message": "",
-            "whyNow": "",
-            "boundedNextAction": "",
-            "contextJson": {
-                "deferredTaskPacket": packet,
-                "deferredTaskRealization": realization_meta,
-                "sourceActionId": coerce_text(action_payload.get("actionId")),
-                "sourceSlotId": coerce_text(slot_payload.get("slotId")),
-            },
-            "packet": packet,
-            "backvoiceReview": backvoice_review,
-            "mainReview": main_review,
-        }
-
-    realization_meta["status"] = "realized_prompted_thematic_message"
-    context_json = {
-        "deferredTaskPacket": packet,
-        "deferredTaskRealization": realization_meta,
-        "sourceActionId": coerce_text(action_payload.get("actionId")),
-        "sourceSlotId": coerce_text(slot_payload.get("slotId")),
-    }
-    update_idle_queue_item(
-        conn,
-        coerce_text(queue_payload.get("queueId")),
-        mainReviewId=coerce_text(main_review.get("reviewId")),
-    )
-    return {
-        "status": "PASS",
-        "reason": "deferred_task_realized",
-        "title": title,
-        "message": message,
-        "whyNow": coerce_text(main_review.get("whyNow")) or default_why_now,
-        "boundedNextAction": coerce_text(main_review.get("boundedNextAction")) or default_next_action,
-        "contextJson": context_json,
-        "packet": packet,
-        "backvoiceReview": backvoice_review,
-        "mainReview": main_review,
-    }
-
-
 def _lookup_due_task_entry(workspace: pathlib.Path, packet_id: str) -> dict[str, Any]:
     state = me_anna_due_tasks.load_due_task_state(workspace)
     entries = state.get("entries") if isinstance(state.get("entries"), list) else []
@@ -103066,6 +103233,7 @@ def realize_deferred_live_turn_task(
         or coerce_text(packet_payload.get("originalPromptText"))
         or coerce_text(intent_payload.get("summary"))
     )
+    task_prompt = me_anna_scheduled_due_task_contract.strip_due_protocol_envelope_text(task_prompt)
     packet_id = coerce_text(packet_payload.get("packetId"))
     execution_started_at = now_iso()
     due_window_start_at = coerce_text(slot_payload.get("windowStartAt")) or coerce_text(action_payload.get("notBefore")) or coerce_text(intent_payload.get("nextEligibleAt"))
@@ -103086,11 +103254,18 @@ def realize_deferred_live_turn_task(
         "executorLane": "main_ctl_live_turn",
         "executorKey": "main_ctl_deferred_turn",
         "taskPromptMode": coerce_text(packet_payload.get("taskPromptMode")) or coerce_text(payload.get("taskPromptMode")) or "fresh_main_ctl_due_turn",
+        "answerSubjectText": coerce_text(packet_payload.get("answerSubjectText")) or coerce_text(payload.get("answerSubjectText")),
+        "dueProtocolInstruction": coerce_text(packet_payload.get("dueProtocolInstruction")) or coerce_text(payload.get("dueProtocolInstruction")),
         "dueWindowStartAt": due_window_start_at,
         "dueWindowEndAt": due_window_end_at,
         "executionStartedAt": execution_started_at,
         "realizedAt": execution_started_at,
         "dueWakeLagSeconds": lag_seconds(execution_started_at, due_window_start_at),
+        "late": lag_seconds(execution_started_at, due_window_end_at) > 0,
+        "lateBySeconds": int(lag_seconds(execution_started_at, due_window_end_at)),
+        "dueWindowMissed": lag_seconds(execution_started_at, due_window_end_at) > 0,
+        "deliveryTimingClass": "late_catchup" if lag_seconds(execution_started_at, due_window_end_at) > 0 else "on_time",
+        "deliveryStillOwed": True,
         "status": "started",
     }
     context_stub = {
@@ -103113,6 +103288,20 @@ def realize_deferred_live_turn_task(
             "contextJson": context_stub,
             "packet": packet_payload,
         }
+    execution_contract = me_anna_scheduled_due_task_contract.build_scheduled_due_task_contract(
+        content_mode=me_anna_scheduled_due_task_contract.CONTENT_MODE_MAIN_CTL_LIVE_TURN,
+        original_prompt_text=coerce_text(packet_payload.get("originalPromptText")) or task_prompt,
+        task_prompt_text=task_prompt,
+        answer_subject_text=coerce_text(packet_payload.get("answerSubjectText")) or coerce_text(payload.get("answerSubjectText")) or task_prompt,
+        source_turn_id=coerce_text(packet_payload.get("sourceTurnId")),
+        source_directive_id=coerce_text(packet_payload.get("sourceDirectiveId")),
+        source_surface=coerce_text(packet_payload.get("sourceSurface")),
+        session_key=coerce_text(intent_payload.get("sessionKey")) or coerce_text(action_payload.get("sessionKey")),
+        timezone_basis=coerce_text(packet_payload.get("timezoneBasis")),
+        external_reference_policy=coerce_text(packet_payload.get("externalReferencePolicy")) or coerce_text(payload.get("externalReferencePolicy")),
+        allow_external_reference=bool(packet_payload.get("allowExternalReference")) or bool(payload.get("allowExternalReference")),
+    )
+    execution_prompt = task_prompt
     try:
         conn.commit()
     except Exception:
@@ -103121,17 +103310,19 @@ def realize_deferred_live_turn_task(
         sys.executable,
         "-X",
         "utf8",
-        str(workspace / "brain" / "tools" / "turn_full_proof_harness.py"),
+        str(pathlib.Path(__file__).resolve().parent / "turn_full_proof_harness.py"),
         "--workspace",
         str(workspace),
         "--prompt",
-        task_prompt,
+        execution_prompt,
         "--session-key",
         coerce_text(intent_payload.get("sessionKey")) or coerce_text(action_payload.get("sessionKey")) or HEARTBEAT_SESSION_KEY,
         "--source-surface",
         "telegram_deferred_due_task",
         "--source-message-id",
         packet_id or coerce_text(intent_payload.get("temporalIntentId")) or "deferred-live-turn",
+        "--thinking",
+        "xhigh",
         "--timeout-seconds",
         "420",
     ]
@@ -103181,7 +103372,8 @@ def realize_deferred_live_turn_task(
     shadow_validation = shadow.get("validation") if isinstance(shadow.get("validation"), dict) else {}
     visible_status = coerce_text(visible_validation.get("status")).upper()
     shadow_status = coerce_text(shadow_validation.get("status")).upper()
-    if proc.returncode != 0 or not answer_text or visible_status != "PASS" or (shadow_status and shadow_status != "PASS"):
+    shadow_validation_failed = bool(shadow_status and shadow_status not in {"PASS", "SKIP"})
+    if proc.returncode != 0 or not answer_text or visible_status != "PASS" or shadow_validation_failed:
         failure = "deferred_live_turn_validation_failed"
         if proc.returncode != 0:
             failure = "deferred_live_turn_harness_failed"
@@ -103196,6 +103388,10 @@ def realize_deferred_live_turn_task(
                 "shadowValidationStatus": shadow_status,
                 "mainCtlCompletedAt": main_ctl_completed_at,
                 "mainCtlExecutionLatencySeconds": lag_seconds(main_ctl_completed_at, execution_started_at),
+                "answerReadyLate": lag_seconds(main_ctl_completed_at, due_window_end_at) > 0,
+                "answerReadyLateBySeconds": int(lag_seconds(main_ctl_completed_at, due_window_end_at)),
+                "dueWindowMissed": lag_seconds(main_ctl_completed_at, due_window_end_at) > 0,
+                "deliveryStillOwed": False,
                 "outputPreview": normalize_preview(raw_output, 800),
             }
         )
@@ -103221,7 +103417,15 @@ def realize_deferred_live_turn_task(
             "shadowValidationStatus": shadow_status,
             "mainCtlCompletedAt": main_ctl_completed_at,
             "mainCtlExecutionLatencySeconds": lag_seconds(main_ctl_completed_at, execution_started_at),
+            "answerReadyLate": lag_seconds(main_ctl_completed_at, due_window_end_at) > 0,
+            "answerReadyLateBySeconds": int(lag_seconds(main_ctl_completed_at, due_window_end_at)),
+            "dueWindowMissed": lag_seconds(main_ctl_completed_at, due_window_end_at) > 0,
+            "late": lag_seconds(main_ctl_completed_at, due_window_end_at) > 0,
+            "lateBySeconds": int(lag_seconds(main_ctl_completed_at, due_window_end_at)),
+            "deliveryTimingClass": "late_catchup" if lag_seconds(main_ctl_completed_at, due_window_end_at) > 0 else "on_time",
+            "deliveryStillOwed": True,
             "taskPromptText": task_prompt,
+            "answerSubjectText": coerce_text(packet_payload.get("answerSubjectText")) or coerce_text(payload.get("answerSubjectText")),
             "externalReferencePolicy": coerce_text(packet_payload.get("externalReferencePolicy")) or coerce_text(payload.get("externalReferencePolicy")),
         }
     )
@@ -103274,63 +103478,6 @@ def execute_due_task_packet(
         source_ref=source_ref or packet_id,
         event_type="due_task_execution_started",
     )
-    if coerce_text(normalized_packet.get("taskClass")) == "operator_message_due_task":
-        realization = realize_deferred_operator_message_task(
-            conn,
-            workspace,
-            runtime,
-            queue_item or {},
-            action or {},
-            slot or {},
-            source_ref=source_ref,
-        )
-        if coerce_text(realization.get("status")).upper() == "PASS":
-            realization_meta = ((realization.get("contextJson") or {}) if isinstance(realization.get("contextJson"), dict) else {}).get("deferredTaskRealization")
-            realized_at = coerce_text((realization_meta or {}).get("realizedAt")) or now_iso()
-            realized_status = coerce_text((realization_meta or {}).get("status")) or "realized"
-            me_anna_due_tasks.update_due_task_entry(
-                workspace,
-                packet_id,
-                state="executing",
-                last_execution_at=realized_at,
-                last_execution_status=realized_status,
-                source_ref=source_ref or packet_id,
-                event_type="due_task_realized",
-            )
-            return {**realization, "packet": normalized_packet, "clarificationMessageId": ""}
-        existing_entry = _lookup_due_task_entry(workspace, packet_id)
-        clarification_message_id = coerce_text(existing_entry.get("clarificationMessageId"))
-        if not clarification_message_id and coerce_text(normalized_packet.get("clarificationPolicy")) == "one_due_time_operator_notice":
-            notice = emit_due_task_clarification_notice(
-                conn,
-                workspace,
-                intent_payload,
-                normalized_packet,
-                failure_class=coerce_text(realization.get("failureClass")) or "due_task_realization_failed",
-                failure_reason=coerce_text(realization.get("blockedReason")) or coerce_text(realization.get("reason")),
-                source_ref=source_ref,
-                action=action,
-                slot=slot,
-            )
-            clarification_message_id = coerce_text(notice.get("messageId"))
-        me_anna_due_tasks.update_due_task_entry(
-            workspace,
-            packet_id,
-            state="clarification_sent" if clarification_message_id else "failed",
-            clarification_message_id=clarification_message_id,
-            last_failure_class=coerce_text(realization.get("failureClass")) or "due_task_realization_failed",
-            last_failure_reason=coerce_text(realization.get("blockedReason")) or coerce_text(realization.get("reason")) or "due_task_realization_failed",
-            last_execution_at=now_iso(),
-            last_execution_status="failed",
-            source_ref=source_ref or packet_id,
-            event_type="due_task_realization_failed",
-        )
-        return {
-            **realization,
-            "packet": normalized_packet,
-            "clarificationMessageId": clarification_message_id,
-        }
-
     if coerce_text(normalized_packet.get("taskClass")) == "deferred_live_turn_due_task":
         realization = realize_deferred_live_turn_task(
             conn,
@@ -103602,95 +103749,19 @@ def dispatch_temporal_due_intents(
             local_evidence = [str(OUTBOUND_ACTION_STATE_REL), str(OUTBOUND_ACTION_EVENTS_REL), str(OUTBOUND_ACTION_PROOFS_DIR_REL)]
             queue_meta = queue_operator_reciprocity_item(conn, coerce_text(action.get("sessionKey")) or HEARTBEAT_SESSION_KEY, detail, local_evidence)
             queue_item = fetch_idle_queue_item(conn, coerce_text(queue_meta.get("queueId"))) if coerce_text(queue_meta.get("queueId")) else {}
-            if coerce_text(action.get("laneClass")) == "thematic" and coerce_text(action.get("actionId")) and coerce_text(slot.get("slotId")) and coerce_text(queue_meta.get("queueId")):
-                pending_review_action = me_anna_outbound_actions.mark_action_review_pending(
-                    workspace,
-                    action_id=coerce_text(action.get("actionId")),
-                    slot_id=coerce_text(slot.get("slotId")),
-                    delivery_queue_id=coerce_text(queue_meta.get("queueId")),
-                    review_state=coerce_text((queue_item or {}).get("state")) or "pending_backvoice",
-                    source_ref=source_ref or "temporal_law_reconcile",
-                )
-                if pending_review_action:
-                    action = pending_review_action
-                    schedule = action.get("dispatchSchedule") if isinstance(action.get("dispatchSchedule"), list) else []
-                    slot = next(
-                        (
-                            me_anna_outbound_actions.normalize_dispatch_slot(item, action_id=coerce_text(action.get("actionId")), index=index)
-                            for index, item in enumerate(schedule)
-                            if isinstance(item, dict) and coerce_text(item.get("slotId")) == coerce_text(slot.get("slotId"))
-                        ),
-                        slot,
-                    )
             operator_message_id = coerce_text((queue_item or {}).get("operatorMessageId"))
             if not operator_message_id:
                 execution: dict[str, Any]
-                if coerce_text(action.get("laneClass")) == "thematic":
-                    preparation_state = coerce_text(action.get("preparationState"))
-                    if preparation_state == "ready" and coerce_text(action.get("preparedMessage")):
-                        execution = {
-                            "status": "PASS",
-                            "reason": "prepared_thematic_message_ready",
-                            "title": coerce_text(action.get("preparedTitle")) or title,
-                            "message": coerce_text(action.get("preparedMessage")),
-                            "whyNow": coerce_text(action.get("preparedWhyNow")) or _default_why_now,
-                            "boundedNextAction": coerce_text(action.get("preparedBoundedNextAction")) or "Reply only if you want to change the temporal rule or supersede this temporal intent.",
-                            "contextJson": {
-                                "deferredTaskPacket": action.get("deferredTaskPacket") if isinstance(action.get("deferredTaskPacket"), dict) else {},
-                                "deferredTaskRealization": {
-                                    "packetId": coerce_text(((action.get("deferredTaskPacket") or {}) if isinstance(action.get("deferredTaskPacket"), dict) else {}).get("packetId")),
-                                    "taskClass": "operator_message_due_task",
-                                    "sourceActionId": coerce_text(action.get("actionId")),
-                                    "sourceSlotId": coerce_text(slot.get("slotId")),
-                                    "executorLane": "prepared_thematic_dispatch",
-                                    "usedBackvoiceDraft": bool(coerce_text(action.get("preparedBackvoiceReviewId"))),
-                                    "backvoiceReviewId": coerce_text(action.get("preparedBackvoiceReviewId")),
-                                    "mainReviewId": coerce_text(action.get("preparedMainReviewId")),
-                                    "realizedAt": now_iso(),
-                                    "status": "realized_prepared_thematic_message",
-                                },
-                                "sourceActionId": coerce_text(action.get("actionId")),
-                                "sourceSlotId": coerce_text(slot.get("slotId")),
-                            },
-                            "packet": action.get("deferredTaskPacket") if isinstance(action.get("deferredTaskPacket"), dict) else {},
-                            "backvoiceReview": {"reviewId": coerce_text(action.get("preparedBackvoiceReviewId"))},
-                            "mainReview": {"reviewId": coerce_text(action.get("preparedMainReviewId"))},
-                        }
-                    elif preparation_state in {"pending_backvoice", "pending_main"}:
-                        queued_action = me_anna_outbound_actions.mark_action_review_pending(
-                            workspace,
-                            action_id=coerce_text(action.get("actionId")),
-                            slot_id=coerce_text(slot.get("slotId")),
-                            delivery_queue_id=coerce_text(queue_meta.get("queueId")),
-                            review_state=preparation_state,
-                            source_ref=source_ref or "temporal_law_reconcile",
-                        )
-                        if queued_action:
-                            me_anna_temporal_law.sync_outbound_action(workspace, queued_action, source_ref=coerce_text(queued_action.get("actionId")) or source_ref or "temporal_law_reconcile")
-                        evidence_paths.extend(local_evidence)
-                        continue
-                    else:
-                        execution = execute_due_task_packet(
-                            conn,
-                            workspace,
-                            runtime,
-                            intent,
-                            queue_item=queue_item,
-                            action=action,
-                            slot=slot,
-                            source_ref=source_ref or "temporal_law_reconcile",
-                        )
-                else:
-                    execution = execute_due_task_packet(
-                        conn,
-                        workspace,
-                        runtime,
-                        intent,
-                        queue_item=queue_item,
-                        action=action,
-                        slot=slot,
-                        source_ref=source_ref or "temporal_law_reconcile",
-                    )
+                execution = execute_due_task_packet(
+                    conn,
+                    workspace,
+                    runtime,
+                    intent,
+                    queue_item=queue_item,
+                    action=action,
+                    slot=slot,
+                    source_ref=source_ref or "temporal_law_reconcile",
+                )
                 if coerce_text(execution.get("status")).upper() != "PASS":
                     failed_action = me_anna_outbound_actions.mark_action_due_task_realization_failed(
                         workspace,

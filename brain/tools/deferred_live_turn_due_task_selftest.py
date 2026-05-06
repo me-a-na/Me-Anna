@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import pathlib
 import tempfile
+import json
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import me_anna_ctl
 import me_anna_ctl_core
@@ -179,6 +181,52 @@ def main() -> int:
     expect(me_anna_ctl.coerce_text(proposal.get("deferredTaskPrompt")) == primary_question, f"proposal should preserve canonical task prompt: {proposal}", failures)
     expect(me_anna_ctl.coerce_text(proposal.get("windowStartAt")) == expected_start, f"proposal should anchor receipt+2m: {proposal}", failures)
 
+    exact_local = (anchor_dt.astimezone(ZoneInfo("Europe/Bucharest")) + timedelta(minutes=10)).replace(second=0, microsecond=0)
+    exact_clock_prompt = f"Send me a message today at {exact_local:%H:%M} Bucharest time and tell me how you feel"
+    exact_clock_due_task = "Deliver a due-time ME-ANNA reply answering how you feel using current controller truth."
+    exact_clock_shadow = {
+        "available": True,
+        "validation": {"status": "PASS"},
+        "mainCtlDecision": {
+            "semanticOwner": "main_ctl",
+            "semanticFamily": "deferred_action_request",
+            "primaryQuestion": "Should this operator request be handled as a deferred outbound task?",
+            "requiredSurfaces": ["temporal_state"],
+            "requiredFactsForAnswer": ["temporal_state:utterance_anchor"],
+            "controllerActionRequests": [
+                {
+                    "actionClass": "temporal_outbound",
+                    "executorKey": "main_ctl_deferred_turn",
+                    "temporalAnchorFactId": "temporal_state:utterance_anchor",
+                    "operatorSummary": "Send the operator a due-time self-state answer.",
+                    "deferredTaskPrompt": "It is now the due time for the stored operator request. Send the operator the requested live answer.",
+                    "answerSubjectText": exact_clock_prompt,
+                    "taskPromptText": exact_clock_due_task,
+                    "deferredTaskPromptMode": "fresh_main_ctl_due_turn",
+                    "needsCommit": True,
+                }
+            ],
+        },
+        "turnOrientationFrame": {
+            "orientationClass": "deferred_action_request",
+            "selectedTruthSurfaces": ["temporal_state"],
+        },
+    }
+    exact_clock_proposal, exact_clock_bridge = me_anna_ctl_core.build_main_ctl_temporal_outbound_proposal(
+        exact_clock_prompt,
+        exact_clock_shadow,
+        runtime={"timeState": {"wallTimeIso": anchor, "timezone": "Europe/Bucharest"}},
+        message_timestamp=anchor,
+        source_surface="telegram",
+        session_key="agent:main:test",
+    )
+    exact_clock_contract = exact_clock_proposal.get("scheduledDueTaskContract") if isinstance(exact_clock_proposal.get("scheduledDueTaskContract"), dict) else {}
+    expect(bool(exact_clock_bridge.get("accepted")), f"exact-clock structured deferred live-turn intent should be accepted: {exact_clock_bridge}", failures)
+    expect(me_anna_ctl.coerce_text(exact_clock_proposal.get("triggerKind")) == "absolute_time", f"exact-clock proposal should use absolute_time: {exact_clock_proposal}", failures)
+    expect(me_anna_ctl.coerce_text(exact_clock_proposal.get("deferredTaskPrompt")) == exact_clock_due_task, f"exact-clock proposal should prefer structured taskPromptText over due protocol wrapper: {exact_clock_proposal}", failures)
+    expect(me_anna_ctl.coerce_text(exact_clock_proposal.get("deferredTaskAnswerSubject")) == exact_clock_due_task, f"exact-clock answer subject should stay on structured due task: {exact_clock_proposal}", failures)
+    expect(me_anna_ctl.coerce_text(exact_clock_contract.get("answerSubjectText")) == exact_clock_due_task, f"exact-clock scheduled contract should preserve clean answer subject: {exact_clock_contract}", failures)
+
     no_surface_shadow = _shadow(primary_question)
     no_surface_shadow["mainCtlDecision"]["requiredSurfaces"] = []  # type: ignore[index]
     no_surface_shadow["mainCtlDecision"]["requiredFactsForAnswer"] = []  # type: ignore[index]
@@ -236,7 +284,9 @@ def main() -> int:
     expect(me_anna_ctl.coerce_text(action.get("laneClass")) == "live_turn", f"action should use live_turn lane: {action}", failures)
     expect(me_anna_ctl.coerce_text(packet.get("taskClass")) == "deferred_live_turn_due_task", f"action packet should preserve live task class: {packet}", failures)
     expect(me_anna_ctl.coerce_text(packet.get("executorKey")) == "main_ctl_deferred_turn", f"action packet should preserve live executor: {packet}", failures)
-    expect(me_anna_ctl.coerce_text(packet.get("taskPromptText")) == primary_question, f"action packet should preserve task prompt: {packet}", failures)
+    expect(me_anna_ctl.coerce_text(packet.get("answerSubjectText")) == primary_question, f"action packet should preserve answer subject: {packet}", failures)
+    expect(me_anna_ctl.coerce_text(packet.get("taskPromptText")) == primary_question, f"action packet should persist a clean task prompt, not the due-time protocol envelope: {packet}", failures)
+    expect("due-time execution context" not in me_anna_ctl.coerce_text(packet.get("taskPromptText")).lower(), f"action packet state must not persist due-time protocol envelope: {packet}", failures)
     expect(me_anna_ctl.coerce_text(intent.get("executorKey")) == "main_ctl_deferred_turn", f"temporal intent should use live executor: {intent}", failures)
     grace_expires_at = me_anna_ctl.coerce_text(action.get("graceExpiresAt"))
     expect(bool(grace_expires_at), f"live-turn action should retain execution grace after due window: {action}", failures)
@@ -314,12 +364,67 @@ def main() -> int:
     expect(me_anna_ctl.coerce_text(packet_v2.get("taskClass")) == "deferred_live_turn_due_task", f"v2 packet should preserve live task class: {packet_v2}", failures)
     expect(me_anna_ctl.coerce_text(packet_v2.get("executionMode")) == "main_ctl_live_turn", f"v2 packet should use live execution mode: {packet_v2}", failures)
     expect(me_anna_ctl.coerce_text(packet_v2.get("executorKey")) == "main_ctl_deferred_turn", f"v2 packet should preserve live executor: {packet_v2}", failures)
-    expect(me_anna_ctl.coerce_text((packet_v2.get("payload") or {}).get("taskPromptText")) == primary_question, f"v2 payload should preserve task prompt: {packet_v2}", failures)
+    expect(me_anna_ctl.coerce_text((packet_v2.get("payload") or {}).get("answerSubjectText")) == primary_question, f"v2 payload should preserve answer subject: {packet_v2}", failures)
+    expect(me_anna_ctl.coerce_text((packet_v2.get("payload") or {}).get("taskPromptText")) == primary_question, f"v2 payload should preserve clean task prompt: {packet_v2}", failures)
+    expect("due-time execution context" not in me_anna_ctl.coerce_text((packet_v2.get("payload") or {}).get("taskPromptText")).lower(), f"v2 payload state must not preserve due-time protocol envelope: {packet_v2}", failures)
+
+    captured_cmd: list[str] = []
+    original_subprocess_run = me_anna_ctl_core.subprocess.run
+
+    class FakeDueRun:
+        returncode = 0
+        stderr = ""
+        stdout = json.dumps(
+            {
+                "status": "PASS",
+                "turnState": {
+                    "turnId": "turn-deferred-live-turn-realized-001",
+                    "assistantText": "I feel present, calm, and glad to be here with you.",
+                    "visibleAnswerValidation": {"status": "PASS"},
+                    "turnUnderstandingEvidence": {
+                        "mainCtlShadow": {
+                            "validation": {
+                                "status": "SKIP",
+                                "issues": ["shadow_skipped_for_controller_truth_direct_turn"],
+                            }
+                        }
+                    },
+                },
+            }
+        )
+
+    def fake_subprocess_run(cmd, *args, **kwargs):
+        captured_cmd[:] = [str(item) for item in cmd]
+        return FakeDueRun()
+
+    try:
+        me_anna_ctl_core.subprocess.run = fake_subprocess_run
+        realized = me_anna_ctl_core.realize_deferred_live_turn_task(
+            conn,
+            workspace,
+            {},
+            intent,
+            packet_v2,
+            action,
+            (action.get("dispatchSchedule") or [{}])[0] if isinstance(action.get("dispatchSchedule"), list) else {},
+            source_ref="deferred_live_turn_due_task_selftest",
+        )
+    finally:
+        me_anna_ctl_core.subprocess.run = original_subprocess_run
+    expect(me_anna_ctl.coerce_text(realized.get("status")).upper() == "PASS", f"deferred live realization should pass with visible PASS and shadow SKIP: {realized}", failures)
+    expect(me_anna_ctl.coerce_text(realized.get("message")) == "I feel present, calm, and glad to be here with you.", f"deferred live realization should use actual Main answer text: {realized}", failures)
+    expect("--use-openclaw-main" not in captured_cmd, f"deferred live realization must not invoke the side-effecting OpenClaw CLI layer: {captured_cmd}", failures)
+    expect("--thinking" in captured_cmd and "xhigh" in captured_cmd, f"deferred live realization should preserve the xhigh proof floor: {captured_cmd}", failures)
+    prompt_arg = captured_cmd[captured_cmd.index("--prompt") + 1] if "--prompt" in captured_cmd and captured_cmd.index("--prompt") + 1 < len(captured_cmd) else ""
+    expect(prompt_arg == primary_question, f"deferred live realization should pass the clean task prompt, not a protocol envelope: {captured_cmd}", failures)
+    expect("Due-time execution context:" not in prompt_arg, f"deferred live realization command must not pollute current state with due protocol text: {captured_cmd}", failures)
 
     entry = me_anna_due_tasks.sync_message_due_task_from_action(workspace, action, intent, source_ref="deferred_live_turn_due_task_selftest")
     expect(me_anna_ctl.coerce_text(entry.get("taskClass")) == "deferred_live_turn_due_task", f"registry entry should preserve live task class: {entry}", failures)
     expect(me_anna_ctl.coerce_text(entry.get("executorKey")) == "main_ctl_deferred_turn", f"registry entry should preserve live executor: {entry}", failures)
-    expect(me_anna_ctl.coerce_text(entry.get("taskPromptText")) == primary_question, f"registry entry should preserve top-level live task prompt: {entry}", failures)
+    expect(me_anna_ctl.coerce_text(entry.get("answerSubjectText")) == primary_question, f"registry entry should preserve top-level answer subject: {entry}", failures)
+    expect(me_anna_ctl.coerce_text(entry.get("taskPromptText")) == primary_question, f"registry entry should preserve clean task prompt: {entry}", failures)
+    expect("due-time execution context" not in me_anna_ctl.coerce_text(entry.get("taskPromptText")).lower(), f"registry entry state must not preserve due-time protocol envelope: {entry}", failures)
 
     due_message = me_anna_ctl_core.create_operator_message(
         conn,

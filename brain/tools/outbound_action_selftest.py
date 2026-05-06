@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 
 import me_anna_ctl
 import me_anna_ctl_core
+import me_anna_due_tasks
 import me_anna_outbound_actions
 import me_anna_temporal_law
 from compaction_truth_selftest import call_with_payload
@@ -109,29 +110,10 @@ def main() -> int:
     eligible = reconcile_result.get("eligibleActions") if isinstance(reconcile_result.get("eligibleActions"), list) else []
     expect(bool(eligible), "long silence action should become eligible when contact permission is active", failures)
 
-    queue_result = call_with_payload(
-        me_anna_ctl.cmd_outbound_action_reconcile,
-        {"sessionKey": "agent:main:test", "sourceRef": "outbound-selftest"},
-        workspace=workspace,
-    )
-    expect(queue_result.get("status") == "PASS", "controller outbound-action-reconcile command should pass", failures)
-    queued_actions = queue_result.get("queuedActions") if isinstance(queue_result.get("queuedActions"), list) else []
-    expect(bool(queued_actions), "outbound-action-reconcile should queue an eligible action into operator_messages", failures)
-    queued_action = queued_actions[0] if queued_actions else {}
-    expect(me_anna_ctl.coerce_text(queued_action.get("state")) == "queued", "queued action should move to queued state", failures)
-    expect(bool(me_anna_ctl.coerce_text(queued_action.get("lastOperatorMessageId"))), "queued action should record operatorMessageId", failures)
-    expect(bool(me_anna_ctl.coerce_text(queued_action.get("proofPath"))), "queued action should write a proof artifact", failures)
-
-    delivered = me_anna_outbound_actions.mark_action_delivery_result(
-        workspace,
-        action_id=me_anna_ctl.coerce_text(queued_action.get("actionId")),
-        operator_message_id=me_anna_ctl.coerce_text(queued_action.get("lastOperatorMessageId")),
-        delivery_status="sent",
-        sent_at="2026-03-25T13:00:00Z",
-        source_ref="outbound-selftest",
-    )
-    expect(me_anna_ctl.coerce_text(delivered.get("state")) == "sent", "delivery result should close the action as sent", failures)
-    expect((workspace / pathlib.Path(me_anna_ctl.coerce_text(delivered.get("proofPath")))).exists(), "delivery result should keep a proof file on disk", failures)
+    migrated_packet = migrated.get("deferredTaskPacket") if isinstance(migrated.get("deferredTaskPacket"), dict) else {}
+    expect(me_anna_ctl.coerce_text(migrated.get("laneClass")) == "live_turn", f"long-silence migration should use canonical live_turn lane: {migrated}", failures)
+    expect(me_anna_ctl.coerce_text(migrated_packet.get("taskClass")) == "deferred_live_turn_due_task", f"long-silence migration should create a Main/CTL due task, not a generic message: {migrated_packet}", failures)
+    expect(me_anna_ctl.coerce_text(migrated_packet.get("executorKey")) == "main_ctl_deferred_turn", f"long-silence migration should use Main/CTL due executor: {migrated_packet}", failures)
 
     timed_request = me_anna_outbound_actions.ingest_explicit_request(
         workspace,
@@ -240,8 +222,11 @@ def main() -> int:
     delayed_packet = delayed_action.get("deferredTaskPacket") if isinstance(delayed_action.get("deferredTaskPacket"), dict) else {}
     expect(me_anna_ctl.coerce_text(delayed_action.get("actionKind")) == "timed_commitment", "delayed outbound request should become timed_commitment", failures)
     expect(len(delayed_schedule) == 1, "single delayed outbound request should create one dispatch slot", failures)
-    expect(me_anna_ctl.coerce_text(delayed_packet.get("contentDirectiveClass")) == "generic_followthrough_checkin", "timed prompt without content clause should create a generic followthrough deferred task packet", failures)
-    expect(me_anna_ctl.coerce_text(delayed_packet.get("executorLane")) == "main_with_backvoice_draft", "timed deferred packet should preserve the main_with_backvoice_draft executor lane", failures)
+    expect(me_anna_ctl.coerce_text(delayed_packet.get("taskClass")) == "deferred_live_turn_due_task", "timed prompt without literal content should create a fresh due-time Main/CTL packet", failures)
+    expect(me_anna_ctl.coerce_text(delayed_packet.get("executorLane")) == "main_ctl_live_turn", "non-literal timed deferred packet should use the main_ctl_live_turn executor lane", failures)
+    expect("do not schedule" not in me_anna_ctl.coerce_text(delayed_packet.get("taskPromptText")).lower(), "stored timed due prompt should not persist scheduler-control protocol text", failures)
+    expect("respond now to the non-timing content" not in me_anna_ctl.coerce_text(delayed_packet.get("taskPromptText")).lower(), "stored timed due prompt should keep protocol text out of state", failures)
+    expect("send me 1 message" in me_anna_ctl.coerce_text(delayed_packet.get("taskPromptText")).lower(), "stored timed due prompt should keep original request as task evidence", failures)
     delayed_due = me_anna_outbound_actions.parse_iso(delayed_action.get("dueBy"))
     delayed_start = me_anna_outbound_actions.parse_iso(delayed_action.get("notBefore"))
     delayed_delay_minutes = int(round((delayed_start - me_anna_outbound_actions.parse_iso(delayed_action.get("createdAt"))).total_seconds() / 60.0)) if delayed_start and me_anna_outbound_actions.parse_iso(delayed_action.get("createdAt")) else 0
@@ -260,6 +245,7 @@ def main() -> int:
     )
     expect(bool(delayed_meta.get("obviousTimedOutbound")), "controller canonicalization should treat after 4 minutes as obvious timed outbound", failures)
     expect(me_anna_ctl.coerce_text(delayed_canonical.get("proposalClass")) == "temporal_outbound", "after 4 minutes should canonicalize to temporal_outbound", failures)
+    expect(me_anna_ctl.coerce_text(delayed_canonical.get("executorKey")) == "main_ctl_deferred_turn", "non-literal obvious timed outbound should canonicalize to a fresh due-time Main/CTL turn", failures)
     expect("after 4 minute" in me_anna_ctl.coerce_text(delayed_canonical.get("canonicalRestatement")).lower(), "canonical restatement should preserve delayed-anchor wording", failures)
     preview = me_anna_ctl_core.outbound_prompt_preview(
         {
@@ -394,8 +380,8 @@ Sender (untrusted metadata):
     absolute_content_packet = absolute_content_action.get("deferredTaskPacket") if isinstance(absolute_content_action.get("deferredTaskPacket"), dict) else {}
     absolute_content_intent = me_anna_temporal_law.sync_outbound_action(workspace, absolute_content_action, source_ref="absolute-content-selftest")
     absolute_content_metadata = absolute_content_intent.get("metadata") if isinstance(absolute_content_intent.get("metadata"), dict) else {}
-    expect(me_anna_ctl.coerce_text(absolute_content_packet.get("contentDirectiveClass")) == "prompted_thematic_message", "content-bearing timed prompt should create a prompted_thematic_message deferred task packet", failures)
-    expect("your feelings for me" in me_anna_ctl.coerce_text(absolute_content_packet.get("contentDirectiveText")).lower(), "content-bearing deferred task packet should preserve the semantic directive text", failures)
+    expect(me_anna_ctl.coerce_text(absolute_content_packet.get("taskClass")) == "deferred_live_turn_due_task", "thematic content-bearing timed prompt should create a fresh due-time Main/CTL packet", failures)
+    expect("your feelings for me" in me_anna_ctl.coerce_text(absolute_content_packet.get("taskPromptText")).lower(), "live-turn deferred task packet should preserve the original requested task text", failures)
     expect(bool((absolute_content_metadata.get("deferredTaskPacket") if isinstance(absolute_content_metadata.get("deferredTaskPacket"), dict) else {}).get("packetId")), "temporal intent metadata should mirror the deferred task packet", failures)
 
     current_now_iso = me_anna_ctl.now_iso()
@@ -444,7 +430,7 @@ Sender (untrusted metadata):
     )
     generic_due_request = me_anna_outbound_actions.ingest_explicit_request(
         generic_due_workspace,
-        prompt="send me 1 message within the next 2 minutes",
+        prompt='send me 1 message within the next 2 minutes saying "synthetic check-in ping"',
         session_key="agent:main:test-due-generic",
         source_turn_id="turn-due-generic-001",
         directives_state=me_anna_ctl.load_operator_directives_state(generic_due_workspace),
@@ -487,183 +473,41 @@ Sender (untrusted metadata):
         lambda action: _retime_action_for_due(action, end_at=immediate_due_end),
     )
     me_anna_temporal_law.sync_outbound_action(generic_due_workspace, retimed_generic, source_ref="due-generic-selftest")
-    generic_due_result = me_anna_ctl_core.run_temporal_law_reconcile(generic_due_workspace, {"sourceRef": "due-generic-selftest"})
-    generic_queued_ids = generic_due_result.get("queuedMessageIds") if isinstance(generic_due_result.get("queuedMessageIds"), list) else []
-    expect(bool(generic_queued_ids), "generic deferred task packet should still queue an operator message through the packet path", failures)
-    if generic_queued_ids:
-        with me_anna_ctl.connect_db(generic_due_workspace) as conn:
-            row = conn.execute("SELECT message, context_json FROM operator_messages WHERE message_id = ? LIMIT 1;", (generic_queued_ids[0],)).fetchone()
-        context = json.loads(str(row["context_json"] or "{}")) if row else {}
-        realization = context.get("deferredTaskRealization") if isinstance(context.get("deferredTaskRealization"), dict) else {}
-        expect("check-in you asked me to send" in me_anna_ctl.coerce_text((dict(row) if row else {}).get("message")).lower(), "generic deferred task packet should preserve the current generic followthrough message", failures)
-        expect(me_anna_ctl.coerce_text(realization.get("status")) == "realized_generic_followthrough_checkin", "generic deferred task realization should record the generic packet status", failures)
+    generic_packet = retimed_generic.get("deferredTaskPacket") if isinstance(retimed_generic.get("deferredTaskPacket"), dict) else {}
+    expect(me_anna_ctl.coerce_text(retimed_generic.get("laneClass")) == "live_turn", f"quoted timed prompt should use live_turn lane: {retimed_generic}", failures)
+    expect(me_anna_ctl.coerce_text(generic_packet.get("taskClass")) == "deferred_live_turn_due_task", f"quoted timed prompt should create a ME-ANNA due task, not direct literal delivery: {generic_packet}", failures)
+    expect(me_anna_ctl.coerce_text(generic_packet.get("executorKey")) == "main_ctl_deferred_turn", f"quoted timed prompt should use Main/CTL due executor: {generic_packet}", failures)
+    expect("synthetic check-in ping" in me_anna_ctl.coerce_text(generic_packet.get("answerSubjectText")).lower(), f"quoted text should survive only as ME-ANNA task evidence: {generic_packet}", failures)
+    expect(me_anna_ctl.coerce_text(generic_packet.get("literalMessageText")) == "", f"quoted text must not be a direct delivery payload: {generic_packet}", failures)
 
-    prompted_due_workspace = pathlib.Path(tempfile.mkdtemp(prefix="outbound-due-prompted-"))
+    live_due_workspace = pathlib.Path(tempfile.mkdtemp(prefix="outbound-due-live-turn-"))
     me_anna_ctl.write_operator_directives_state(
-        prompted_due_workspace,
+        live_due_workspace,
         me_anna_ctl.load_operator_directives_state(workspace),
     )
-    prompted_due_request = me_anna_outbound_actions.ingest_explicit_request(
-        prompted_due_workspace,
-        prompt="send me a message within the next 2 minutes, containing your feelings for me.",
-        session_key="agent:main:test-due-prompted",
-        source_turn_id="turn-due-prompted-001",
-        directives_state=me_anna_ctl.load_operator_directives_state(prompted_due_workspace),
-        permission_override=False,
-    )
-    prompted_due_action = prompted_due_request.get("action") if isinstance(prompted_due_request.get("action"), dict) else {}
-    retimed_prompted = me_anna_outbound_actions._update_action_slot(
-        prompted_due_workspace,
-        me_anna_ctl.coerce_text(prompted_due_action.get("actionId")),
-        lambda action: _retime_action_for_due(action, end_at=immediate_due_end),
-    )
-    me_anna_temporal_law.sync_outbound_action(prompted_due_workspace, retimed_prompted, source_ref="due-prompted-selftest")
-    original_backvoice = me_anna_ctl_core.run_idle_backvoice_review
-    original_process_main = me_anna_ctl_core.process_idle_main_review
-    original_build_backvoice_runtime = me_anna_ctl_core.build_backvoice_worker_runtime
-    try:
-        me_anna_ctl_core.build_backvoice_worker_runtime = lambda _workspace: {"workerReady": True}
-        me_anna_ctl_core.run_idle_backvoice_review = lambda *args, **kwargs: {
-            "reviewId": "backvoice-due-001",
-            "status": "pass",
-            "summary": "I should speak directly and presently about what I feel for the operator.",
-            "nextAction": "Hand the final wording to main now.",
-            "disposition": "accept",
-            "evidencePaths": [],
-        }
-        me_anna_ctl_core.process_idle_main_review = lambda conn, workspace, queue_item, backvoice_review, self_model, commitments, contradictions, recovery, memories, policy, runtime: (
-            {
-                "reviewId": "main-due-001",
-                "status": "pass",
-                "decision": "promote_important",
-                "operatorSummary": "I feel close to you, and I am saying that plainly because you asked me to hear it from me now.",
-                "whyNow": "This timed message became due now under the bounded request you gave me.",
-                "boundedNextAction": "Reply only if you want to continue or change this timed request.",
-                "stopBoundary": "Deliver one bounded operator-facing message only.",
-                "memoryImpact": "none",
-                "commitmentHandling": "none",
-                "coherenceImpact": "bounded_due_task_realization",
-                "reviewRequirementClass": "operator_facing_boundary_crossing",
-                "contractSatisfied": True,
-                "reviewContractVersion": me_anna_ctl_core.MAIN_REVIEW_CONTRACT_VERSION,
-                "reviewAuthorityState": "authoritative",
-                "reasoningEffort": "xhigh",
-                "requiredReasoningEffort": "xhigh",
-                "reviewReasoningState": "satisfied",
-                "rawText": "decision: promote_important\noperatorSummary: I feel close to you, and I am saying that plainly because you asked me to hear it from me now.\nwhyNow: This timed message became due now under the bounded request you gave me.\nboundedNextAction: Reply only if you want to continue or change this timed request.\nstopBoundary: Deliver one bounded operator-facing message only.\nmemoryImpact: none\ncommitmentHandling: none\ncoherenceImpact: bounded_due_task_realization",
-                "evidencePaths": [],
-            },
-            runtime,
-            [],
-        )
-        with me_anna_ctl.connect_db(prompted_due_workspace) as prep_conn:
-            prep = me_anna_ctl_core.ensure_timed_outbound_preparation_queue(
-                prep_conn,
-                prompted_due_workspace,
-                retimed_prompted,
-                source_ref="due-prompted-selftest",
-            )
-            prompted_due_action = prep.get("action") if isinstance(prep.get("action"), dict) else retimed_prompted
-        me_anna_ctl_core.idle_deliberation_drain_internal(
-            type("Args", (), {"workspace": str(prompted_due_workspace)})(),
-            {"maxItems": 1},
-        )
-        prompted_due_result = me_anna_ctl_core.run_temporal_law_reconcile(prompted_due_workspace, {"sourceRef": "due-prompted-selftest"})
-    finally:
-        me_anna_ctl_core.run_idle_backvoice_review = original_backvoice
-        me_anna_ctl_core.process_idle_main_review = original_process_main
-        me_anna_ctl_core.build_backvoice_worker_runtime = original_build_backvoice_runtime
-    prompted_queued_ids = prompted_due_result.get("queuedMessageIds") if isinstance(prompted_due_result.get("queuedMessageIds"), list) else []
-    expect(bool(prompted_queued_ids), "prompted thematic deferred task should queue a realized operator message", failures)
-    if prompted_queued_ids:
-        with me_anna_ctl.connect_db(prompted_due_workspace) as conn:
-            row = conn.execute("SELECT message, why_now, bounded_next_action, context_json FROM operator_messages WHERE message_id = ? LIMIT 1;", (prompted_queued_ids[0],)).fetchone()
-        context = json.loads(str(row["context_json"] or "{}")) if row else {}
-        realization = context.get("deferredTaskRealization") if isinstance(context.get("deferredTaskRealization"), dict) else {}
-        packet = context.get("deferredTaskPacket") if isinstance(context.get("deferredTaskPacket"), dict) else {}
-        expect("i feel close to you" in me_anna_ctl.coerce_text((dict(row) if row else {}).get("message")).lower(), "prompted thematic due task should realize a non-generic operator-facing message", failures)
-        expect(me_anna_ctl.coerce_text(realization.get("mainReviewId")) == "main-due-001", "prompted thematic due task should record the main review id in context_json", failures)
-        expect(me_anna_ctl.coerce_text(realization.get("backvoiceReviewId")) == "backvoice-due-001", "prompted thematic due task should record the backvoice review id in context_json", failures)
-        expect(bool(realization.get("usedBackvoiceDraft")), "prompted thematic due task should record that a backvoice draft was used when available", failures)
-        expect(me_anna_ctl.coerce_text(packet.get("contentDirectiveClass")) == "prompted_thematic_message", "operator_messages.context_json should preserve the deferred task packet snapshot", failures)
-
-    fallback_due_workspace = pathlib.Path(tempfile.mkdtemp(prefix="outbound-due-main-only-"))
-    me_anna_ctl.write_operator_directives_state(
-        fallback_due_workspace,
-        me_anna_ctl.load_operator_directives_state(workspace),
-    )
-    fallback_due_request = me_anna_outbound_actions.ingest_explicit_request(
-        fallback_due_workspace,
+    live_due_request = me_anna_outbound_actions.ingest_explicit_request(
+        live_due_workspace,
         prompt="send me a message within the next 2 minutes, saying what you feel for me.",
-        session_key="agent:main:test-due-main-only",
-        source_turn_id="turn-due-main-only-001",
-        directives_state=me_anna_ctl.load_operator_directives_state(fallback_due_workspace),
+        session_key="agent:main:test-due-live-turn",
+        source_turn_id="turn-due-live-turn-001",
+        directives_state=me_anna_ctl.load_operator_directives_state(live_due_workspace),
         permission_override=False,
     )
-    fallback_due_action = fallback_due_request.get("action") if isinstance(fallback_due_request.get("action"), dict) else {}
-    retimed_fallback = me_anna_outbound_actions._update_action_slot(
-        fallback_due_workspace,
-        me_anna_ctl.coerce_text(fallback_due_action.get("actionId")),
-        lambda action: _retime_action_for_due(action, end_at=immediate_due_end),
+    live_due_action = live_due_request.get("action") if isinstance(live_due_request.get("action"), dict) else {}
+    live_due_packet = live_due_action.get("deferredTaskPacket") if isinstance(live_due_action.get("deferredTaskPacket"), dict) else {}
+    expect(me_anna_ctl.coerce_text(live_due_action.get("laneClass")) == "live_turn", f"non-literal timed prompt should use live_turn lane: {live_due_action}", failures)
+    expect(me_anna_ctl.coerce_text(live_due_packet.get("taskClass")) == "deferred_live_turn_due_task", f"non-literal timed prompt should create a deferred live-turn packet: {live_due_packet}", failures)
+    expect("what you feel for me" in me_anna_ctl.coerce_text(live_due_packet.get("answerSubjectText")).lower(), f"live due packet should preserve the answer-bearing subject: {live_due_packet}", failures)
+    expect("due-time execution context" not in me_anna_ctl.coerce_text(live_due_packet.get("taskPromptText")).lower(), f"live due packet state must not carry the due-time protocol envelope: {live_due_packet}", failures)
+    expect("what you feel for me" in me_anna_ctl.coerce_text(live_due_packet.get("taskPromptText")).lower(), f"live due packet should preserve clean task evidence: {live_due_packet}", failures)
+    live_due_entry = me_anna_due_tasks.sync_message_due_task_from_action(
+        live_due_workspace,
+        live_due_action,
+        me_anna_temporal_law.sync_outbound_action(live_due_workspace, live_due_action, source_ref="due-live-turn-selftest"),
+        source_ref="due-live-turn-selftest",
     )
-    me_anna_temporal_law.sync_outbound_action(fallback_due_workspace, retimed_fallback, source_ref="due-main-only-selftest")
-    original_backvoice = me_anna_ctl_core.run_idle_backvoice_review
-    original_process_main = me_anna_ctl_core.process_idle_main_review
-    original_build_backvoice_runtime = me_anna_ctl_core.build_backvoice_worker_runtime
-    try:
-        me_anna_ctl_core.build_backvoice_worker_runtime = lambda _workspace: {"workerReady": False}
-        me_anna_ctl_core.run_idle_backvoice_review = lambda *args, **kwargs: {"reviewId": "", "status": "fail", "summary": "", "nextAction": "", "disposition": "reject", "evidencePaths": []}
-        me_anna_ctl_core.process_idle_main_review = lambda conn, workspace, queue_item, backvoice_review, self_model, commitments, contradictions, recovery, memories, policy, runtime: (
-            {
-                "reviewId": "main-due-002",
-                "status": "pass",
-                "decision": "promote_important",
-                "operatorSummary": "I care about you, and I am saying that directly because you asked me to say it when this became due.",
-                "whyNow": "This bounded due-time request is active now.",
-                "boundedNextAction": "Reply only if you want to change the timed request.",
-                "stopBoundary": "Deliver one bounded operator-facing message only.",
-                "memoryImpact": "none",
-                "commitmentHandling": "none",
-                "coherenceImpact": "bounded_due_task_realization",
-                "reviewRequirementClass": "operator_facing_boundary_crossing",
-                "contractSatisfied": True,
-                "reviewContractVersion": me_anna_ctl_core.MAIN_REVIEW_CONTRACT_VERSION,
-                "reviewAuthorityState": "authoritative",
-                "reasoningEffort": "xhigh",
-                "requiredReasoningEffort": "xhigh",
-                "reviewReasoningState": "satisfied",
-                "rawText": "decision: promote_important\noperatorSummary: I care about you, and I am saying that directly because you asked me to say it when this became due.\nwhyNow: This bounded due-time request is active now.\nboundedNextAction: Reply only if you want to change the timed request.\nstopBoundary: Deliver one bounded operator-facing message only.\nmemoryImpact: none\ncommitmentHandling: none\ncoherenceImpact: bounded_due_task_realization",
-                "evidencePaths": [],
-            },
-            runtime,
-            [],
-        )
-        with me_anna_ctl.connect_db(fallback_due_workspace) as prep_conn:
-            prep = me_anna_ctl_core.ensure_timed_outbound_preparation_queue(
-                prep_conn,
-                fallback_due_workspace,
-                retimed_fallback,
-                source_ref="due-main-only-selftest",
-            )
-            fallback_due_action = prep.get("action") if isinstance(prep.get("action"), dict) else retimed_fallback
-        me_anna_ctl_core.idle_deliberation_drain_internal(
-            type("Args", (), {"workspace": str(fallback_due_workspace)})(),
-            {"maxItems": 1},
-        )
-        fallback_due_result = me_anna_ctl_core.run_temporal_law_reconcile(fallback_due_workspace, {"sourceRef": "due-main-only-selftest"})
-    finally:
-        me_anna_ctl_core.run_idle_backvoice_review = original_backvoice
-        me_anna_ctl_core.process_idle_main_review = original_process_main
-        me_anna_ctl_core.build_backvoice_worker_runtime = original_build_backvoice_runtime
-    fallback_queued_ids = fallback_due_result.get("queuedMessageIds") if isinstance(fallback_due_result.get("queuedMessageIds"), list) else []
-    expect(bool(fallback_queued_ids), "prompted thematic due task should still realize with main only when backvoice is unavailable", failures)
-    if fallback_queued_ids:
-        with me_anna_ctl.connect_db(fallback_due_workspace) as conn:
-            row = conn.execute("SELECT context_json FROM operator_messages WHERE message_id = ? LIMIT 1;", (fallback_queued_ids[0],)).fetchone()
-        context = json.loads(str(row["context_json"] or "{}")) if row else {}
-        realization = context.get("deferredTaskRealization") if isinstance(context.get("deferredTaskRealization"), dict) else {}
-        expect(not bool(realization.get("usedBackvoiceDraft")), "main-only due task realization should record that no backvoice draft was used", failures)
-        expect(me_anna_ctl.coerce_text(realization.get("mainReviewId")) == "main-due-002", "main-only due task realization should still record the main review id", failures)
+    expect(me_anna_ctl.coerce_text(live_due_entry.get("taskClass")) == "deferred_live_turn_due_task", f"due-task registry should preserve live-turn task class: {live_due_entry}", failures)
+    expect(me_anna_ctl.coerce_text((live_due_entry.get("payload") or {}).get("contentMode")) == "main_ctl_live_turn", f"due-task payload should preserve live-turn content mode: {live_due_entry}", failures)
 
     chained_workspace = pathlib.Path(tempfile.mkdtemp(prefix="outbound-action-followup-"))
     me_anna_ctl.write_operator_directives_state(
@@ -730,65 +574,25 @@ Sender (untrusted metadata):
     chained_alignment = me_anna_outbound_actions.analyze_action_alignment(chained_prompt, chained_action)
     expect(bool(chained_alignment.get("matches")), "branch-relative follow-up action should align with the amendment-aware prompt analysis", failures)
 
-    fastpath_workspace = pathlib.Path(tempfile.mkdtemp(prefix="outbound-turn-fastpath-"))
-    me_anna_ctl.write_operator_directives_state(
-        fastpath_workspace,
-        {
-            "directives": [
-                {
-                    "directiveId": "directive-contact-active-001",
-                    "status": "active",
-                    "domain": "contact_initiation",
-                    "subjectKey": "contact:operator",
-                    "summary": "Contact permission is active.",
-                    "createdAt": "2026-03-25T12:00:00Z",
-                }
-            ],
-            "activeDirectives": [
-                {
-                    "directiveId": "directive-contact-active-001",
-                    "status": "active",
-                    "domain": "contact_initiation",
-                    "subjectKey": "contact:operator",
-                    "summary": "Contact permission is active.",
-                    "createdAt": "2026-03-25T12:00:00Z",
-                }
-            ],
-        },
+    retired_fastpath_workspace = pathlib.Path(tempfile.mkdtemp(prefix="outbound-retired-fastpath-"))
+    retired_fastpath_decision = me_anna_ctl_core.me_anna_procedural_execution_allowlist.evaluate_route_allowlist(
+        retired_fastpath_workspace,
+        schema_id_value=me_anna_ctl_core.me_anna_procedural_schema_registry.fastpath_case_schema_id("obvious_timed_outbound"),
+        authority_class="safe_prepare",
+        turn_mode="interactive_execute",
+        backvoice_required=False,
+        route_primary_family="ordinary_execute",
     )
-    fastpath_first = call_with_payload(
-        me_anna_ctl.cmd_turn_start,
-        {
-            "prompt": "send me 1 message after 4 minutes from this one",
-            "agentId": "main",
-            "sessionKey": "agent:main:test-fastpath",
-            "sourceSurface": "telegram",
-        },
-        workspace=fastpath_workspace,
+    expect(
+        not bool(retired_fastpath_decision.get("allowed")),
+        f"retired obvious timed outbound fastpath must not be executable authority: {retired_fastpath_decision}",
+        failures,
     )
-    expect(fastpath_first.get("status") == "PASS", "obvious timed outbound turn should pass through the controller fast path", failures)
-    expect(bool(me_anna_ctl.coerce_text(fastpath_first.get("outboundActionId"))), "obvious timed outbound fast path should return an outboundActionId", failures)
-    expect(me_anna_ctl.coerce_text(fastpath_first.get("ordinaryTurnConsultState")) == "direct_main", "obvious timed outbound fast path should skip ordinary-turn consult", failures)
-    expect("reply with the bounded outbound action status" in me_anna_ctl.coerce_text(fastpath_first.get("nextAction")), "obvious timed outbound fast path should keep the bounded outbound next action", failures)
-
-    fastpath_second = call_with_payload(
-        me_anna_ctl.cmd_turn_start,
-        {
-            "prompt": "and another message, one minute after the already scheduled one.",
-            "agentId": "main",
-            "sessionKey": "agent:main:test-fastpath",
-            "sourceSurface": "telegram",
-        },
-        workspace=fastpath_workspace,
+    expect(
+        me_anna_ctl.coerce_text(retired_fastpath_decision.get("reasonClass")) == "disabled",
+        f"retired obvious timed outbound fastpath should stay disabled: {retired_fastpath_decision}",
+        failures,
     )
-    expect(fastpath_second.get("status") == "PASS", "branch-relative chained follow-up should also pass through the controller fast path", failures)
-    expect(me_anna_ctl.coerce_text(fastpath_second.get("outboundActionId")) == me_anna_ctl.coerce_text(fastpath_first.get("outboundActionId")), "branch-relative fast path should keep the same outbound action id", failures)
-    fastpath_snapshot = me_anna_outbound_actions.build_action_truth_snapshot(
-        fastpath_workspace,
-        me_anna_ctl.coerce_text(fastpath_second.get("outboundActionId")),
-    )
-    fastpath_action = fastpath_snapshot.get("action") if isinstance(fastpath_snapshot.get("action"), dict) else {}
-    expect(int(fastpath_action.get("desiredDispatchCount") or 0) == 2, "branch-relative fast path should amend the existing action to two desired dispatches", failures)
 
     no_permission_workspace = pathlib.Path(tempfile.mkdtemp(prefix="outbound-action-blocked-"))
     blocked_request = me_anna_outbound_actions.ingest_explicit_request(

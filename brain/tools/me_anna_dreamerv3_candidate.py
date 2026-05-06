@@ -35,6 +35,7 @@ SOURCE_STATE_RELS = {
     "imaginarium": Path("brain") / "_state" / "lifecycle" / "imaginarium-mode-state.json",
     "temporal_prior": Path("brain") / "_state" / "lifecycle" / "temporal-priors-state.json",
     "hermes_donor": Path("brain") / "_state" / "lifecycle" / "hermes-donor-registry-state.json",
+    "workbench_trajectory": Path("brain") / "_state" / "lifecycle" / "workbench-trajectory-state.json",
     "dreamer_lite": Path("brain") / "_state" / "lifecycle" / "dreamer-lite-rollouts-state.json",
     "delivery_receipt": Path("brain") / "_state" / "lifecycle" / "operator-message-delivery-state.json",
 }
@@ -54,8 +55,30 @@ STATUS_BASELINE_EVALUATED = "baseline_evaluated"
 STATUS_NOT_READY_FOR_TRAINING = "not_ready_for_training"
 
 MIN_EXAMPLES_FOR_EVAL = 12
-MIN_OBSERVED_FOR_BASELINE = 1
+MIN_TRAINABLE_TUPLES_FOR_OFFLINE_EVAL = 12
+MIN_BASELINE_COMPARABLE_FOR_P25 = 8
+MIN_ELIGIBLE_TUPLES_FOR_P25 = 64
 DIRTY_LABEL_RATIO_LIMIT = 0.25
+
+QUALITY_OBSERVED_TRANSITION = "observed_transition"
+QUALITY_EXPECTED_VS_OBSERVED_ROLLOUT = "expected_vs_observed_rollout"
+QUALITY_CONTEXT_SNAPSHOT = "context_snapshot"
+QUALITY_WEAK_UNOBSERVED = "weak_unobserved"
+QUALITY_DIRTY_MISSING_REQUIRED_ACTION = "dirty_missing_required_action"
+QUALITY_DIRTY_MISSING_OUTCOME = "dirty_missing_outcome"
+QUALITY_DIRTY_AMBIGUOUS_SOURCE = "dirty_ambiguous_source"
+
+TRAINABLE_SOURCE_KINDS = {"turn_trace", "dreamer_lite_rollout", "workbench_trajectory"}
+CONTEXT_SNAPSHOT_SOURCE_KINDS = {"context_attention", "temporal_prior", "delivery_receipt", "outcome_awareness"}
+UNOBSERVED_CANDIDATE_SOURCE_KINDS = {
+    "proposal_candidate",
+    "evaluation_plan",
+    "commit_decision",
+    "operator_evolution_contract",
+    "imaginarium",
+    "hermes_donor",
+}
+MISSING_OUTCOME_STATUSES = {"", "unknown", "no_observed_outcome_yet", "pending"}
 
 
 def now_iso() -> str:
@@ -274,6 +297,7 @@ def source_ref(kind: str, item: dict[str, Any], fallback: str = "") -> str:
         "imaginarium": "proposalId",
         "temporal_prior": "priorId",
         "hermes_donor": "recordId",
+        "workbench_trajectory": "trajectoryId",
         "dreamer_lite": "rolloutId",
         "delivery_receipt": "deliveryMessageId",
     }
@@ -310,14 +334,42 @@ def action_from_trace(trace: dict[str, Any]) -> dict[str, Any]:
     return {}
 
 
-def quality_for_example(source_refs: list[str], action: dict[str, Any], observed_refs: list[str], outcome_status: str) -> str:
+def outcome_is_observed(observed_refs: list[str], outcome_status: str) -> bool:
+    status = coerce_text(outcome_status).lower()
+    return bool(observed_refs) or status not in MISSING_OUTCOME_STATUSES
+
+
+def quality_for_example(source_kind: str, source_refs: list[str], action: dict[str, Any], observed_refs: list[str], outcome_status: str) -> str:
     if not source_refs:
-        return "dirty_missing_source"
-    if not action or not coerce_text(action.get("action")):
-        return "dirty_missing_action"
-    if observed_refs or outcome_status not in {"", "unknown", "no_observed_outcome_yet", "pending"}:
-        return "clean_observed"
-    return "weak_unobserved"
+        return QUALITY_DIRTY_AMBIGUOUS_SOURCE
+    kind = coerce_text(source_kind)
+    has_action = bool(action and coerce_text(action.get("action")))
+    has_outcome = outcome_is_observed(observed_refs, outcome_status)
+    if kind in CONTEXT_SNAPSHOT_SOURCE_KINDS:
+        return QUALITY_CONTEXT_SNAPSHOT
+    if kind == "turn_trace":
+        if not has_action:
+            if not has_outcome:
+                return QUALITY_CONTEXT_SNAPSHOT
+            return QUALITY_DIRTY_MISSING_REQUIRED_ACTION
+        if has_outcome:
+            return QUALITY_OBSERVED_TRANSITION
+        return QUALITY_DIRTY_MISSING_OUTCOME
+    if kind == "dreamer_lite_rollout":
+        if not has_action:
+            return QUALITY_DIRTY_MISSING_REQUIRED_ACTION
+        if has_outcome:
+            return QUALITY_EXPECTED_VS_OBSERVED_ROLLOUT
+        return QUALITY_WEAK_UNOBSERVED
+    if kind == "workbench_trajectory":
+        if not has_action:
+            return QUALITY_DIRTY_MISSING_REQUIRED_ACTION
+        if has_outcome:
+            return QUALITY_OBSERVED_TRANSITION
+        return QUALITY_DIRTY_MISSING_OUTCOME
+    if kind in UNOBSERVED_CANDIDATE_SOURCE_KINDS:
+        return QUALITY_CONTEXT_SNAPSHOT if has_outcome else QUALITY_WEAK_UNOBSERVED
+    return QUALITY_CONTEXT_SNAPSHOT
 
 
 def reward_from_validation(status_values: list[Any]) -> float:
@@ -402,16 +454,23 @@ def example_from_lifecycle_record(kind: str, record: dict[str, Any]) -> dict[str
         or record.get("outcomeId")
         or record.get("priorId")
         or record.get("decisionId")
+        or record.get("trajectoryId")
         or record.get("proposalId")
     )
     status = coerce_text(record.get("status") or record.get("decision") or record.get("outcomeClass") or record.get("readinessStatus"))
     if not ident and not status:
         return None
-    action = {
-        "action": coerce_text(record.get("candidateAction") or record.get("candidateUpdateKind") or record.get("decision") or record.get("status") or kind),
-        "actionKind": kind,
-    }
-    observed_refs = dedupe_strings(record.get("outcomeRefs") or record.get("proofRefs") or record.get("receiptRefs") or record.get("observedOutcomeRefs"), max_items=16)
+    action = as_dict(record.get("candidateAction"))
+    if not action and kind == "workbench_trajectory":
+        action = as_dict(as_dict(as_dict(record.get("futureBacktraceSlots")).get("dreamerLite")).get("candidateAction"))
+    if not action:
+        action = {
+            "action": coerce_text(record.get("candidateAction") or record.get("candidateUpdateKind") or record.get("decision") or record.get("status") or kind),
+            "actionKind": kind,
+        }
+    else:
+        action = {**action, "actionKind": kind}
+    observed_refs = dedupe_strings(record.get("observedOutcomeRefs") or record.get("outcomeRefs") or record.get("proofRefs") or record.get("receiptRefs"), max_items=16)
     key = stable_hash({"kind": kind, "id": ident, "status": status, "action": action}, 32)
     return build_example(
         dedupe_key=key,
@@ -449,7 +508,7 @@ def build_example(
     created_at: str,
     uncertainty: float = 0.55,
 ) -> dict[str, Any]:
-    label_quality = quality_for_example(source_refs, action_descriptor, observed_outcome_refs, observed_outcome_status)
+    label_quality = quality_for_example(source_kind, source_refs, action_descriptor, observed_outcome_refs, observed_outcome_status)
     example_id = f"wm-example-{dedupe_key[:16]}"
     split = split_for_key(dedupe_key)
     return {
@@ -513,11 +572,27 @@ def collect_examples(source_states: dict[str, dict[str, Any]]) -> list[dict[str,
         "imaginarium",
         "temporal_prior",
         "hermes_donor",
+        "workbench_trajectory",
         "delivery_receipt",
     }
     for kind in sorted(lifecycle_sources):
         state = as_dict(source_states.get(kind))
-        for item in collect_dicts_from_object(state, limit=80):
+        if kind == "workbench_trajectory":
+            by_id = as_dict(state.get("trajectoriesById"))
+            items = [
+                item
+                for item in by_id.values()
+                if isinstance(item, dict) and coerce_text(item.get("trajectoryId"))
+            ][:80]
+            if not items:
+                items = [
+                    item
+                    for item in as_list(state.get("recentTrajectories"))
+                    if isinstance(item, dict) and coerce_text(item.get("trajectoryId"))
+                ][:24]
+        else:
+            items = collect_dicts_from_object(state, limit=80)
+        for item in items:
             example = example_from_lifecycle_record(kind, item)
             if example:
                 examples.append(example)
@@ -590,34 +665,59 @@ def build_dataset(examples: list[dict[str, Any]], compiled_at: str) -> dict[str,
 def evaluate_dataset(dataset: dict[str, Any], compiled_at: str) -> dict[str, Any]:
     examples = [as_dict(item) for item in as_dict(dataset.get("examplesByKey")).values() if isinstance(item, dict)]
     total = len(examples)
-    observed = [item for item in examples if as_list(item.get("observedOutcomeRefs")) or coerce_text(item.get("labelQuality")) == "clean_observed"]
+    observed = [
+        item
+        for item in examples
+        if coerce_text(item.get("labelQuality")) in {QUALITY_OBSERVED_TRANSITION, QUALITY_EXPECTED_VS_OBSERVED_ROLLOUT}
+    ]
+    context_snapshots = [item for item in examples if coerce_text(item.get("labelQuality")) == QUALITY_CONTEXT_SNAPSHOT]
+    weak_unobserved = [item for item in examples if coerce_text(item.get("labelQuality")) == QUALITY_WEAK_UNOBSERVED]
     dirty = [item for item in examples if coerce_text(item.get("labelQuality")).startswith("dirty_")]
+    training_dirty = [item for item in dirty if coerce_text(item.get("sourceKind")) in TRAINABLE_SOURCE_KINDS]
+    trainable = [
+        item
+        for item in examples
+        if coerce_text(item.get("sourceKind")) in TRAINABLE_SOURCE_KINDS
+        and coerce_text(item.get("labelQuality")) in {QUALITY_OBSERVED_TRANSITION, QUALITY_EXPECTED_VS_OBSERVED_ROLLOUT}
+    ]
     rollout_comparable = [
         item
         for item in examples
         if coerce_text(item.get("sourceKind")) == "dreamer_lite_rollout"
-        and (as_list(item.get("observedOutcomeRefs")) or coerce_text(item.get("observedOutcomeStatus")) not in {"", "unknown", "no_observed_outcome_yet", "pending"})
+        and coerce_text(item.get("labelQuality")) == QUALITY_EXPECTED_VS_OBSERVED_ROLLOUT
     ]
     held_out = [item for item in examples if coerce_text(item.get("split")) == "held_out"]
     rewards = [numeric(item.get("rewardProxy"), 0.5) for item in observed]
     observed_coverage = (len(observed) / total) if total else 0.0
     dirty_ratio = (len(dirty) / total) if total else 0.0
+    trainable_dirty_denominator = len(trainable) + len(training_dirty)
+    trainable_dirty_ratio = (len(training_dirty) / trainable_dirty_denominator) if trainable_dirty_denominator else 0.0
     mean_reward = sum(rewards) / len(rewards) if rewards else 0.0
     blocked_reasons: list[str] = []
     if total < MIN_EXAMPLES_FOR_EVAL:
         blocked_reasons.append("insufficient_total_examples")
-    if len(observed) < MIN_OBSERVED_FOR_BASELINE:
-        blocked_reasons.append("insufficient_observed_outcomes")
-    if dirty_ratio > DIRTY_LABEL_RATIO_LIMIT:
-        blocked_reasons.append("dirty_label_ratio_above_limit")
-    if dirty_ratio > DIRTY_LABEL_RATIO_LIMIT:
+    if len(trainable) < MIN_TRAINABLE_TUPLES_FOR_OFFLINE_EVAL:
+        blocked_reasons.append("insufficient_trainable_tuples")
+    if trainable_dirty_ratio > DIRTY_LABEL_RATIO_LIMIT:
+        blocked_reasons.append("dirty_trainable_label_ratio_above_limit")
+    if trainable_dirty_ratio > DIRTY_LABEL_RATIO_LIMIT:
         readiness = STATUS_BLOCKED_DIRTY_LABELS
-    elif total < MIN_EXAMPLES_FOR_EVAL or len(observed) < MIN_OBSERVED_FOR_BASELINE:
+    elif total < MIN_EXAMPLES_FOR_EVAL or len(trainable) < MIN_TRAINABLE_TUPLES_FOR_OFFLINE_EVAL:
         readiness = STATUS_BLOCKED_INSUFFICIENT_DATA
     elif rollout_comparable:
         readiness = STATUS_BASELINE_EVALUATED
     else:
         readiness = STATUS_READY_FOR_OFFLINE_EVAL
+    p25_blockers: list[str] = []
+    if len(trainable) < MIN_ELIGIBLE_TUPLES_FOR_P25:
+        p25_blockers.append("insufficient_clean_temporal_action_outcome_tuples")
+    if len(rollout_comparable) < MIN_BASELINE_COMPARABLE_FOR_P25:
+        p25_blockers.append("insufficient_expected_vs_observed_rollout_baseline")
+    if trainable_dirty_ratio > DIRTY_LABEL_RATIO_LIMIT:
+        p25_blockers.append("dirty_trainable_label_ratio_above_limit")
+    p25_status = STATUS_BLOCKED_DIRTY_LABELS if "dirty_trainable_label_ratio_above_limit" in p25_blockers else (
+        STATUS_BLOCKED_INSUFFICIENT_DATA if p25_blockers else STATUS_READY_FOR_OFFLINE_EVAL
+    )
     evaluation_id = f"world-model-eval-{stable_hash({'datasetId': dataset.get('datasetId'), 'compiledAt': compiled_at}, 16)}"
     return {
         "kind": "WorldModelEvaluationRecord",
@@ -633,6 +733,11 @@ def evaluate_dataset(dataset: dict[str, Any], compiled_at: str) -> dict[str, Any
             "observedOutcomeCount": len(observed),
             "dirtyLabelCount": len(dirty),
             "dirtyLabelRatio": round(dirty_ratio, 3),
+            "contextSnapshotCount": len(context_snapshots),
+            "weakUnobservedCount": len(weak_unobserved),
+            "trainableTupleCount": len(trainable),
+            "trainableDirtyLabelCount": len(training_dirty),
+            "trainableDirtyLabelRatio": round(trainable_dirty_ratio, 3),
             "observedCoverage": round(observed_coverage, 3),
             "heldOutCount": len(held_out),
             "baselineComparableCount": len(rollout_comparable),
@@ -649,6 +754,16 @@ def evaluate_dataset(dataset: dict[str, Any], compiled_at: str) -> dict[str, Any
             "needsTimingErrorRefs": True,
             "needsBaselineComparison": True,
             "providedByP24": True,
+        },
+        "p25NeuralCfCReadiness": {
+            "status": p25_status,
+            "eligibleTupleCount": len(trainable),
+            "minimumEligibleTupleCount": MIN_ELIGIBLE_TUPLES_FOR_P25,
+            "baselineComparableCount": len(rollout_comparable),
+            "minimumBaselineComparableCount": MIN_BASELINE_COMPARABLE_FOR_P25,
+            "trainableDirtyLabelRatio": round(trainable_dirty_ratio, 3),
+            "blockedReasons": p25_blockers,
+            "authorityBoundary": "P25 neural CfC may not start unless offline data quality and baseline requirements are met; P24 only reports readiness evidence.",
         },
         "authorityBoundary": AUTHORITY_BOUNDARY,
         "activatesDreamerV3": False,
@@ -812,7 +927,12 @@ def surface_payload(base_deck: dict[str, Any] | None = None, request: dict[str, 
         ),
         fact(
             "dreamerv3_candidate:baseline_metrics",
-            f"Observed coverage={metrics.get('observedCoverage', 0)}, dirty label ratio={metrics.get('dirtyLabelRatio', 0)}, baseline comparable rollouts={metrics.get('baselineComparableCount', 0)}.",
+            f"Observed coverage={metrics.get('observedCoverage', 0)}, trainable tuple count={metrics.get('trainableTupleCount', 0)}, trainable dirty label ratio={metrics.get('trainableDirtyLabelRatio', 0)}, baseline comparable rollouts={metrics.get('baselineComparableCount', 0)}.",
+            state,
+        ),
+        fact(
+            "dreamerv3_candidate:p25_neural_cfc_readiness",
+            f"P25 neural CfC readiness is {as_dict(evaluation.get('p25NeuralCfCReadiness')).get('status')}; blockers={', '.join(dedupe_strings(as_dict(evaluation.get('p25NeuralCfCReadiness')).get('blockedReasons'), max_items=6)) or 'none'}.",
             state,
         ),
         fact("dreamerv3_candidate:authority_boundary", AUTHORITY_BOUNDARY, state),
@@ -831,6 +951,7 @@ def surface_payload(base_deck: dict[str, Any] | None = None, request: dict[str, 
             "modelTrainingStatus": coerce_text(evaluation.get("modelTrainingStatus")),
             "blockedReasons": dedupe_strings(evaluation.get("blockedReasons"), max_items=8),
             "metrics": metrics,
+            "p25NeuralCfCReadiness": as_dict(evaluation.get("p25NeuralCfCReadiness")),
         },
         "datasetSummary": {
             "datasetId": coerce_text(dataset.get("datasetId")),

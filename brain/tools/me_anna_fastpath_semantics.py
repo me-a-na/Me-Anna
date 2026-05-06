@@ -204,13 +204,11 @@ def classify_fastpath_case(
 ) -> dict[str, Any]:
     if obvious_timed_outbound:
         return {
-            "used": True,
-            "fastpathClass": "obvious_timed_outbound",
-            "avoidedSubprocesses": [
-                "codex_semantic_route",
-                "codex_semantic_consult",
-                "openclaw_main_temporal_directive_proposal",
-            ],
+            "used": False,
+            "fastpathClass": "",
+            "retiredFastpathClass": "obvious_timed_outbound",
+            "reason": "retired_requires_main_ctl_timed_action_contract",
+            "avoidedSubprocesses": [],
         }
     if obvious_timed_directive:
         return {

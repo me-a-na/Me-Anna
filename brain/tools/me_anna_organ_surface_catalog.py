@@ -26,10 +26,12 @@ import me_anna_dreamer_lite_rollout
 import me_anna_dreamerv3_candidate
 import me_anna_operator_evolution_contract
 import me_anna_outcome_awareness
+import me_anna_openclaw_workbench_task_env
 import me_anna_proposal_compiler
 import me_anna_source_catalog
 import me_anna_temporal_prior_compiler
 import me_anna_turn_experience_trace
+import me_anna_workbench_trajectory
 
 
 WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
@@ -63,6 +65,11 @@ TRACE_SURFACES = {
 
 PROPOSAL_SURFACES = {
     "proposal_candidates_surface",
+}
+
+WORKBENCH_SURFACES = {
+    "openclaw_workbench_task_surface",
+    "workbench_trajectory_surface",
 }
 
 EVALUATION_SURFACES = {
@@ -135,6 +142,8 @@ SURFACE_WRAPPER_KEYS = {
     "attention_trace_surface": "attentionTraceSurface",
     "turn_experience_trace_surface": "turnExperienceTraceSurface",
     "proposal_candidates_surface": "proposalCandidatesSurface",
+    "openclaw_workbench_task_surface": "openclawWorkbenchTaskSurface",
+    "workbench_trajectory_surface": "workbenchTrajectorySurface",
     "evaluation_plan_surface": "evaluationPlanSurface",
     "commit_decision_surface": "commitDecisionSurface",
     "operator_evolution_contract_surface": "operatorEvolutionContractSurface",
@@ -165,6 +174,9 @@ FACT_PREFIX_TO_SURFACE = {
     "attention_trace": "attention_trace_surface",
     "turn_experience_trace": "turn_experience_trace_surface",
     "proposal_candidates": "proposal_candidates_surface",
+    "openclaw_workbench_task": "openclaw_workbench_task_surface",
+    "workbench_task": "openclaw_workbench_task_surface",
+    "workbench_trajectory": "workbench_trajectory_surface",
     "evaluation_plan": "evaluation_plan_surface",
     "commit_decision": "commit_decision_surface",
     "operator_evolution_contract": "operator_evolution_contract_surface",
@@ -351,6 +363,45 @@ SURFACE_SPECS: tuple[OrganSurfaceSpec, ...] = (
         "latest_candidates",
         "Proposal candidates are evidence-only and require EvaluationPlan plus CommitDecision before any mutation.",
         "Compact typed P16 proposal candidates compiled from repeated trace failures.",
+    ),
+    OrganSurfaceSpec(
+        "openclaw_workbench_task_surface",
+        "OpenClaw Workbench Task Environment",
+        ("main_ctl", "openclaw_workbench_task_env", "proposal_compiler", "operator_evolution_contract"),
+        "workbench_task_surface",
+        "workbench_evidence_only",
+        "openable_compact",
+        "wb002_openclaw_workbench_task_env",
+        (
+            rel("brain", "_state", "lifecycle", "openclaw-workbench-task-state.json"),
+            rel("brain", "_state", "lifecycle", "openclaw-workbench-task-events.jsonl"),
+        ),
+        "openclaw_workbench_task_state",
+        "open_only_when_requested_or_required",
+        5200,
+        "latest_openclaw_workbench_task_state",
+        "OpenClaw workbench task envelopes are evidence only; they cannot speak, commit truth, execute tools, mutate live behavior, schedule operator-facing due content, bypass P24-005, train DreamerV3, or activate P25.",
+        "Compact WB-002 task objective, law, scope, rollback, verifier, disabled execution, and downstream hook evidence.",
+    ),
+    OrganSurfaceSpec(
+        "workbench_trajectory_surface",
+        "Workbench Trajectory",
+        ("main_ctl", "openclaw_workbench_task_env", "workbench_trajectory", "temporal_prior_compiler", "dreamer_lite_rollout", "dreamerv3_candidate"),
+        "workbench_trajectory_surface",
+        "workbench_evidence_only",
+        "openable_compact",
+        "wb002_workbench_trajectory",
+        (
+            rel("brain", "_state", "lifecycle", "workbench-trajectory-state.json"),
+            rel("brain", "_state", "lifecycle", "workbench-trajectory-events.jsonl"),
+            rel("brain", "_state", "lifecycle", "openclaw-workbench-task-state.json"),
+        ),
+        "workbench_trajectory_state",
+        "open_only_when_requested_or_required",
+        6200,
+        "latest_workbench_trajectory_state",
+        "Workbench trajectories are evidence only; they cannot execute tools, patch, commit truth, speak, schedule operator-facing due content, train DreamerV3, or activate P25.",
+        "Compact WB-002 task/action/observation/diff/test/verifier/reward/outcome tuple evidence for P15-P24 consumers.",
     ),
     OrganSurfaceSpec(
         "evaluation_plan_surface",
@@ -1401,6 +1452,8 @@ OPENERS = {
     "external_reference_surface": lambda base_deck, request=None: me_anna_external_reference.surface_payload(base_deck, request=request),
     "outcome_awareness_surface": lambda base_deck, request=None: me_anna_outcome_awareness.surface_payload(base_deck, request=request),
     "proposal_candidates_surface": lambda base_deck, request=None: me_anna_proposal_compiler.surface_payload(base_deck, request=request),
+    "openclaw_workbench_task_surface": lambda base_deck, request=None: me_anna_openclaw_workbench_task_env.surface_payload(base_deck, request=request),
+    "workbench_trajectory_surface": lambda base_deck, request=None: me_anna_workbench_trajectory.surface_payload(base_deck, request=request),
     "evaluation_plan_surface": lambda base_deck, request=None: me_anna_evaluation_plan.surface_payload(base_deck, request=request),
     "commit_decision_surface": lambda base_deck, request=None: me_anna_commit_decision.surface_payload(base_deck, request=request),
     "operator_evolution_contract_surface": lambda base_deck, request=None: me_anna_operator_evolution_contract.surface_payload(base_deck, request=request),
@@ -1444,6 +1497,7 @@ def open_surface(base_deck: dict[str, Any], surface_id: str, request: dict[str, 
         surface_id == "external_reference_surface"
         or surface_id in TRACE_SURFACES
         or surface_id in PROPOSAL_SURFACES
+        or surface_id in WORKBENCH_SURFACES
         or surface_id in EVALUATION_SURFACES
         or surface_id in COMMIT_DECISION_SURFACES
         or surface_id in OPERATOR_EVOLUTION_SURFACES

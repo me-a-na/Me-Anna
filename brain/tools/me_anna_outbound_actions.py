@@ -10,6 +10,7 @@ import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
+import me_anna_scheduled_due_task_contract
 import me_anna_procedural_schema_registry
 import me_anna_visibility_contract
 try:
@@ -28,16 +29,9 @@ TELEGRAM_CHANNEL = "telegram"
 DEFAULT_FOLLOWUP_WINDOW_MINUTES = 24 * 60
 DEFAULT_OUTBOUND_TIMEZONE = "Europe/Bucharest"
 DEFERRED_TASK_PACKET_KIND = "me_anna_deferred_operator_message_task_v1"
-OPERATOR_MESSAGE_DUE_TASK_CLASS = "operator_message_due_task"
 DEFERRED_LIVE_TURN_TASK_CLASS = "deferred_live_turn_due_task"
-OPERATOR_MESSAGE_EXECUTOR_KEY = "operator_message_delivery"
 DEFERRED_LIVE_TURN_EXECUTOR_KEY = "main_ctl_deferred_turn"
-OUTBOUND_LANE_CLASSES = ("literal", "thematic", "reciprocity", "live_turn")
-DEFERRED_TASK_CONTENT_CLASSES = {
-    "generic_followthrough_checkin",
-    "prompted_literal_message",
-    "prompted_thematic_message",
-}
+OUTBOUND_LANE_CLASSES = ("live_turn",)
 OUTBOUND_ACTION_RECENT_SENT_KEEP = 12
 OUTBOUND_ACTION_RECENT_TERMINAL_KEEP = 24
 OUTBOUND_ACTION_RECENT_EXPIRED_KEEP = 8
@@ -144,6 +138,28 @@ def normalize_task_prompt_text(value: Any, max_chars: int = 6000) -> str:
     return text[:max_chars]
 
 
+def deferred_live_turn_prompt_from_scheduled_request(value: Any) -> str:
+    if isinstance(value, dict):
+        return me_anna_scheduled_due_task_contract.live_turn_task_prompt_from_contract(value)
+    prompt = normalize_task_prompt_text(value, 5600)
+    if not prompt:
+        return ""
+    contract = me_anna_scheduled_due_task_contract.build_scheduled_due_task_contract(
+        content_mode=me_anna_scheduled_due_task_contract.CONTENT_MODE_MAIN_CTL_LIVE_TURN,
+        original_prompt_text=prompt,
+        task_prompt_text=prompt,
+        answer_subject_text=prompt,
+    )
+    return me_anna_scheduled_due_task_contract.live_turn_task_prompt_from_contract(contract)
+
+
+def scheduled_request_requires_live_turn(content_directive_class: Any) -> bool:
+    if isinstance(content_directive_class, dict):
+        policy = me_anna_scheduled_due_task_contract.contract_executor_policy(content_directive_class)
+        return coerce_text(policy.get("executorKey")) == DEFERRED_LIVE_TURN_EXECUTOR_KEY
+    return True
+
+
 def text_hash(value: str) -> str:
     import hashlib
 
@@ -177,23 +193,31 @@ def default_deferred_task_packet() -> dict[str, Any]:
     return {
         "kind": DEFERRED_TASK_PACKET_KIND,
         "packetId": "",
-        "taskClass": OPERATOR_MESSAGE_DUE_TASK_CLASS,
-        "contentMode": "semantic_intent",
-        "contentDirectiveClass": "generic_followthrough_checkin",
+        "taskClass": DEFERRED_LIVE_TURN_TASK_CLASS,
+        "contentMode": "main_ctl_live_turn",
+        "contentDirectiveClass": "",
         "contentDirectiveText": "",
+        "literalMessageText": "",
         "taskPromptText": "",
+        "answerSubjectText": "",
+        "dueProtocolInstruction": "",
         "taskPromptMode": "",
         "externalReferencePolicy": "open_external_reference_surface_when_needed",
         "allowExternalReference": False,
+        "scheduledDueTaskContract": {},
         "originalPromptText": "",
         "canonicalPromptText": "",
         "rawTransportPrompt": "",
         "canonicalIntentSummary": "",
+        "late": False,
+        "lateBySeconds": 0,
+        "dueWindowMissed": False,
+        "deliveryTimingClass": "",
         "laneClass": "",
         "supersessionKey": "",
         "parallelGroupKey": "",
-        "executorLane": "main_with_backvoice_draft",
-        "executorKey": OPERATOR_MESSAGE_EXECUTOR_KEY,
+        "executorLane": "main_ctl_live_turn",
+        "executorKey": DEFERRED_LIVE_TURN_EXECUTOR_KEY,
         "replyCountsAsDispatch": False,
         "timezoneBasis": DEFAULT_OUTBOUND_TIMEZONE,
         "sourceSurface": "",
@@ -227,71 +251,72 @@ def normalize_deferred_task_packet(value: Any) -> dict[str, Any]:
         )
         packet_id = f"dpt-{text_hash(seed)[:12]}" if seed else ""
     out["packetId"] = packet_id
+    contract_payload = out.get("scheduledDueTaskContract") if isinstance(out.get("scheduledDueTaskContract"), dict) else {}
+    scheduled_contract = (
+        me_anna_scheduled_due_task_contract.normalize_scheduled_due_task_contract(contract_payload)
+        if contract_payload
+        else {}
+    )
     task_class = coerce_text(out.get("taskClass"))
-    if task_class not in {OPERATOR_MESSAGE_DUE_TASK_CLASS, DEFERRED_LIVE_TURN_TASK_CLASS}:
-        task_class = OPERATOR_MESSAGE_DUE_TASK_CLASS
+    if scheduled_contract and bool(scheduled_contract.get("valid")):
+        task_class = coerce_text(scheduled_contract.get("taskClass"))
+    if task_class != DEFERRED_LIVE_TURN_TASK_CLASS:
+        task_class = DEFERRED_LIVE_TURN_TASK_CLASS
     out["taskClass"] = task_class
-    if task_class == DEFERRED_LIVE_TURN_TASK_CLASS:
-        task_prompt = normalize_task_prompt_text(
-            out.get("taskPromptText")
-            or out.get("canonicalPromptText")
-            or out.get("originalPromptText")
-            or out.get("canonicalIntentSummary")
+    if not scheduled_contract:
+        scheduled_contract = me_anna_scheduled_due_task_contract.build_scheduled_due_task_contract(
+            content_mode=me_anna_scheduled_due_task_contract.CONTENT_MODE_MAIN_CTL_LIVE_TURN,
+            original_prompt_text=out.get("originalPromptText") or out.get("canonicalPromptText") or out.get("literalMessageText"),
+            task_prompt_text=out.get("answerSubjectText") or out.get("taskPromptText") or out.get("canonicalPromptText") or out.get("originalPromptText") or out.get("literalMessageText"),
+            answer_subject_text=out.get("answerSubjectText") or out.get("taskPromptText") or out.get("literalMessageText"),
+            source_turn_id=out.get("sourceTurnId"),
+            source_directive_id=out.get("sourceDirectiveId"),
+            source_surface=out.get("sourceSurface"),
+            timezone_basis=out.get("timezoneBasis"),
+            external_reference_policy=out.get("externalReferencePolicy"),
+            allow_external_reference=bool(out.get("allowExternalReference")),
         )
-        out["contentMode"] = "main_ctl_live_turn"
-        out["contentDirectiveClass"] = ""
-        out["contentDirectiveText"] = ""
-        out["taskPromptText"] = task_prompt
-        out["taskPromptMode"] = coerce_text(out.get("taskPromptMode")) or "fresh_main_ctl_due_turn"
-        out["externalReferencePolicy"] = coerce_text(out.get("externalReferencePolicy")) or "open_external_reference_surface_when_needed"
-        out["allowExternalReference"] = bool(out.get("allowExternalReference"))
-        out["originalPromptText"] = normalize_task_prompt_text(out.get("originalPromptText") or task_prompt)
-        out["canonicalPromptText"] = normalize_task_prompt_text(out.get("canonicalPromptText") or task_prompt)
-        out["rawTransportPrompt"] = normalize_task_prompt_text(out.get("rawTransportPrompt") or task_prompt)
-        out["canonicalIntentSummary"] = normalize_preview(out.get("canonicalIntentSummary") or task_prompt, 280)
-        out["laneClass"] = "live_turn"
-        out["supersessionKey"] = coerce_text(out.get("supersessionKey"))
-        out["parallelGroupKey"] = coerce_text(out.get("parallelGroupKey"))
-        out["executorLane"] = "main_ctl_live_turn"
-        out["executorKey"] = DEFERRED_LIVE_TURN_EXECUTOR_KEY
-        out["replyCountsAsDispatch"] = bool(out.get("replyCountsAsDispatch"))
-        out["timezoneBasis"] = coerce_text(out.get("timezoneBasis")) or DEFAULT_OUTBOUND_TIMEZONE
-        out["sourceSurface"] = coerce_text(out.get("sourceSurface"))
-        out["messageTimestamp"] = coerce_text(out.get("messageTimestamp"))
-        out["sourceTurnId"] = coerce_text(out.get("sourceTurnId"))
-        out["sourceDirectiveId"] = coerce_text(out.get("sourceDirectiveId"))
-        out["originClass"] = normalize_origin_class(out.get("originClass"), "operator")
-        out["visibilityClass"] = normalize_visibility_class(out.get("visibilityClass"), "operator_visible")
-        out["originRef"] = normalize_origin_ref(out.get("originRef"))
-        out["proceduralSchemaId"] = (
-            coerce_text(out.get("proceduralSchemaId"))
-            or me_anna_procedural_schema_registry.due_task_class_schema_id(out.get("taskClass"))
-        )
-        out["createdAt"] = coerce_text(out.get("createdAt"))
-        out["lastRealizationAt"] = coerce_text(out.get("lastRealizationAt"))
-        out["lastRealizationStatus"] = coerce_text(out.get("lastRealizationStatus"))
-        return out
-    if coerce_text(out.get("contentMode")) != "semantic_intent":
-        out["contentMode"] = "semantic_intent"
-    content_class = coerce_text(out.get("contentDirectiveClass"))
-    if content_class not in DEFERRED_TASK_CONTENT_CLASSES:
-        content_class = "generic_followthrough_checkin"
-    out["contentDirectiveClass"] = content_class
-    out["contentDirectiveText"] = normalize_preview(out.get("contentDirectiveText"), 280)
-    out["originalPromptText"] = normalize_preview(out.get("originalPromptText"), 700)
-    out["canonicalPromptText"] = normalize_preview(out.get("canonicalPromptText"), 700)
-    out["rawTransportPrompt"] = normalize_preview(out.get("rawTransportPrompt"), 700)
-    out["canonicalIntentSummary"] = normalize_preview(out.get("canonicalIntentSummary"), 280)
-    lane_class = coerce_text(out.get("laneClass")).lower()
-    if lane_class not in OUTBOUND_LANE_CLASSES:
-        lane_class = outbound_lane_class_for_directive(content_class, "timed_commitment")
-    out["laneClass"] = lane_class
+    task_prompt = normalize_task_prompt_text(
+        scheduled_contract.get("taskPromptText")
+        or scheduled_contract.get("answerSubjectText")
+        or out.get("taskPromptText")
+        or out.get("canonicalPromptText")
+        or out.get("originalPromptText")
+        or out.get("canonicalIntentSummary")
+        or out.get("literalMessageText")
+    )
+    answer_subject = normalize_task_prompt_text(
+        out.get("answerSubjectText")
+        or scheduled_contract.get("answerSubjectText")
+        or scheduled_contract.get("taskPromptText")
+        or out.get("literalMessageText")
+        or out.get("canonicalPromptText")
+        or out.get("originalPromptText")
+    )
+    out["contentMode"] = "main_ctl_live_turn"
+    out["contentDirectiveClass"] = ""
+    out["contentDirectiveText"] = ""
+    out["literalMessageText"] = ""
+    out["taskPromptText"] = task_prompt
+    out["answerSubjectText"] = answer_subject
+    out["dueProtocolInstruction"] = coerce_text(scheduled_contract.get("dueProtocolInstruction")) or me_anna_scheduled_due_task_contract.due_time_protocol_instruction()
+    out["taskPromptMode"] = coerce_text(out.get("taskPromptMode")) or "fresh_main_ctl_due_turn"
+    out["externalReferencePolicy"] = coerce_text(out.get("externalReferencePolicy")) or "open_external_reference_surface_when_needed"
+    out["allowExternalReference"] = bool(out.get("allowExternalReference"))
+    out["scheduledDueTaskContract"] = scheduled_contract
+    out["originalPromptText"] = normalize_task_prompt_text(out.get("originalPromptText") or task_prompt)
+    out["canonicalPromptText"] = normalize_task_prompt_text(out.get("canonicalPromptText") or task_prompt)
+    out["rawTransportPrompt"] = normalize_task_prompt_text(out.get("rawTransportPrompt") or task_prompt)
+    out["canonicalIntentSummary"] = normalize_preview(out.get("canonicalIntentSummary") or task_prompt, 280)
+    out["late"] = bool(out.get("late"))
+    out["lateBySeconds"] = max(0, int(float(out.get("lateBySeconds") or 0)))
+    out["dueWindowMissed"] = bool(out.get("dueWindowMissed"))
+    out["deliveryTimingClass"] = coerce_text(out.get("deliveryTimingClass"))
+    out["laneClass"] = "live_turn"
     out["supersessionKey"] = coerce_text(out.get("supersessionKey"))
     out["parallelGroupKey"] = coerce_text(out.get("parallelGroupKey"))
-    if coerce_text(out.get("executorLane")) != "main_with_backvoice_draft":
-        out["executorLane"] = "main_with_backvoice_draft"
-    if coerce_text(out.get("executorKey")) != OPERATOR_MESSAGE_EXECUTOR_KEY:
-        out["executorKey"] = OPERATOR_MESSAGE_EXECUTOR_KEY
+    out["executorLane"] = "main_ctl_live_turn"
+    out["executorKey"] = DEFERRED_LIVE_TURN_EXECUTOR_KEY
     out["replyCountsAsDispatch"] = bool(out.get("replyCountsAsDispatch"))
     out["timezoneBasis"] = coerce_text(out.get("timezoneBasis")) or DEFAULT_OUTBOUND_TIMEZONE
     out["sourceSurface"] = coerce_text(out.get("sourceSurface"))
@@ -312,41 +337,15 @@ def normalize_deferred_task_packet(value: Any) -> dict[str, Any]:
 
 
 def extract_content_directive(prompt: str) -> dict[str, str]:
-    compact = compact_outbound_prompt(prompt)
-    patterns = (
-        ("containing", r"\bcontaining\s+(.+?)(?:[.!?]|$)", "prompted_thematic_message"),
-        ("saying", r"\bsaying\s+(.+?)(?:[.!?]|$)", "prompted_literal_message"),
-        ("telling me", r"\btelling me\s+(.+?)(?:[.!?]|$)", "prompted_thematic_message"),
-        ("about", r"\babout\s+(.+?)(?:[.!?]|$)", "prompted_thematic_message"),
-    )
-    for introducer, pattern, content_class in patterns:
-        match = re.search(pattern, compact, flags=re.IGNORECASE)
-        if not match:
-            continue
-        text = clean_content_directive_text(match.group(1))
-        if text:
-            return {
-                "contentDirectiveClass": content_class,
-                "contentDirectiveText": text,
-                "introducer": introducer,
-            }
     return {
-        "contentDirectiveClass": "generic_followthrough_checkin",
+        "contentDirectiveClass": "",
         "contentDirectiveText": "",
         "introducer": "",
     }
 
 
 def outbound_lane_class_for_directive(content_directive_class: Any, action_kind: Any) -> str:
-    content_class = coerce_text(content_directive_class)
-    normalized_action_kind = coerce_text(action_kind)
-    if normalized_action_kind == "long_silence_checkin":
-        return "reciprocity"
-    if content_class in {"prompted_literal_message", "generic_followthrough_checkin"}:
-        return "literal"
-    if normalized_action_kind == "timed_commitment":
-        return "thematic"
-    return ""
+    return "live_turn"
 
 
 def build_deferred_task_packet(
@@ -367,38 +366,62 @@ def build_deferred_task_packet(
     origin_class: str = "operator",
     visibility_class: str = "operator_visible",
     origin_ref: str = "",
-    task_class: str = OPERATOR_MESSAGE_DUE_TASK_CLASS,
-    executor_key: str = OPERATOR_MESSAGE_EXECUTOR_KEY,
+    task_class: str = DEFERRED_LIVE_TURN_TASK_CLASS,
+    executor_key: str = DEFERRED_LIVE_TURN_EXECUTOR_KEY,
     task_prompt_text: str = "",
+    answer_subject_text: str = "",
+    literal_message_text: str = "",
+    scheduled_due_task_contract: dict[str, Any] | None = None,
     task_prompt_mode: str = "",
     external_reference_policy: str = "open_external_reference_surface_when_needed",
     allow_external_reference: bool = False,
 ) -> dict[str, Any]:
     canonical_prompt = strip_outbound_transport_residue(canonical_prompt_text or prompt)
-    directive = extract_content_directive(canonical_prompt)
-    live_turn = coerce_text(task_class) == DEFERRED_LIVE_TURN_TASK_CLASS or coerce_text(executor_key) == DEFERRED_LIVE_TURN_EXECUTOR_KEY
-    resolved_lane_class = "live_turn" if live_turn else lane_class or outbound_lane_class_for_directive(directive.get("contentDirectiveClass"), "timed_commitment")
+    live_turn = True
+    explicit_literal_text = coerce_text(literal_message_text) or me_anna_scheduled_due_task_contract.quoted_literal_message_text(canonical_prompt)
+    if scheduled_due_task_contract:
+        contract = me_anna_scheduled_due_task_contract.normalize_scheduled_due_task_contract(scheduled_due_task_contract)
+    else:
+        contract = me_anna_scheduled_due_task_contract.build_scheduled_due_task_contract(
+            content_mode=me_anna_scheduled_due_task_contract.CONTENT_MODE_MAIN_CTL_LIVE_TURN,
+            original_prompt_text=canonical_prompt or prompt,
+            task_prompt_text=task_prompt_text or answer_subject_text or canonical_prompt or prompt or explicit_literal_text,
+            answer_subject_text=answer_subject_text or task_prompt_text or canonical_prompt or prompt or explicit_literal_text,
+            source_turn_id=source_turn_id,
+            source_directive_id=source_directive_id,
+            source_surface=source_surface,
+            timezone_basis=timezone_basis,
+            external_reference_policy=external_reference_policy,
+            allow_external_reference=bool(allow_external_reference),
+        )
+    policy = me_anna_scheduled_due_task_contract.contract_executor_policy(contract) if contract else {}
+    literal_text = ""
+    resolved_lane_class = "live_turn"
     seed = "|".join(
         [
             canonical_prompt,
             canonical_intent_summary,
             source_turn_id,
             source_directive_id,
-            coerce_text(directive.get("contentDirectiveText")),
-            coerce_text(task_class),
-            coerce_text(task_prompt_text),
+            explicit_literal_text,
+            DEFERRED_LIVE_TURN_TASK_CLASS,
+            coerce_text(task_prompt_text or answer_subject_text),
         ]
     )
     return normalize_deferred_task_packet(
         {
             "packetId": f"dpt-{text_hash(seed)[:12]}",
-            "taskClass": DEFERRED_LIVE_TURN_TASK_CLASS if live_turn else OPERATOR_MESSAGE_DUE_TASK_CLASS,
-            "contentDirectiveClass": coerce_text(directive.get("contentDirectiveClass")) or "generic_followthrough_checkin",
-            "contentDirectiveText": coerce_text(directive.get("contentDirectiveText")),
-            "taskPromptText": task_prompt_text or canonical_prompt or prompt,
+            "taskClass": DEFERRED_LIVE_TURN_TASK_CLASS,
+            "contentDirectiveClass": "",
+            "contentDirectiveText": "",
+            "literalMessageText": "",
+            "taskPromptText": coerce_text((contract or {}).get("taskPromptText")) or coerce_text((contract or {}).get("answerSubjectText")),
+            "answerSubjectText": coerce_text((contract or {}).get("answerSubjectText")),
+            "dueProtocolInstruction": coerce_text((contract or {}).get("dueProtocolInstruction")),
             "taskPromptMode": task_prompt_mode,
             "externalReferencePolicy": external_reference_policy,
             "allowExternalReference": bool(allow_external_reference),
+            "scheduledDueTaskContract": contract if contract else {},
             "originalPromptText": canonical_prompt or prompt,
             "canonicalPromptText": canonical_prompt,
             "rawTransportPrompt": raw_transport_prompt or prompt,
@@ -415,8 +438,8 @@ def build_deferred_task_packet(
             "visibilityClass": normalize_visibility_class(visibility_class, "operator_visible"),
             "originRef": normalize_origin_ref(origin_ref),
             "replyCountsAsDispatch": bool(reply_counts_as_dispatch),
-            "executorKey": DEFERRED_LIVE_TURN_EXECUTOR_KEY if live_turn else OPERATOR_MESSAGE_EXECUTOR_KEY,
-            "executorLane": "main_ctl_live_turn" if live_turn else "main_with_backvoice_draft",
+            "executorKey": DEFERRED_LIVE_TURN_EXECUTOR_KEY,
+            "executorLane": "main_ctl_live_turn",
             "createdAt": now_iso(),
         }
     )
@@ -505,11 +528,16 @@ def default_dispatch_slot() -> dict[str, Any]:
         "index": 0,
         "notBefore": "",
         "dueBy": "",
+        "late": False,
+        "lateBySeconds": 0,
+        "dueWindowMissed": False,
+        "deliveryTimingClass": "",
         "state": "pending",
         "operatorMessageId": "",
         "deliveryQueueId": "",
         "proofPath": "",
         "messageText": "",
+        "messageTextPolicy": "",
         "attemptedAt": "",
         "sentAt": "",
         "blockedReason": "",
@@ -525,12 +553,17 @@ def normalize_dispatch_slot(value: Any, *, action_id: str, index: int) -> dict[s
     out["index"] = max(0, int(out.get("index") or index))
     out["notBefore"] = coerce_text(out.get("notBefore"))
     out["dueBy"] = coerce_text(out.get("dueBy"))
+    out["late"] = bool(out.get("late"))
+    out["lateBySeconds"] = max(0, int(float(out.get("lateBySeconds") or 0)))
+    out["dueWindowMissed"] = bool(out.get("dueWindowMissed"))
+    out["deliveryTimingClass"] = coerce_text(out.get("deliveryTimingClass"))
     state = coerce_text(out.get("state")).lower()
     out["state"] = state if state in ACTION_STATES else "pending"
     out["operatorMessageId"] = coerce_text(out.get("operatorMessageId"))
     out["deliveryQueueId"] = coerce_text(out.get("deliveryQueueId"))
     out["proofPath"] = coerce_text(out.get("proofPath"))
     out["messageText"] = normalize_preview(out.get("messageText"), 220)
+    out["messageTextPolicy"] = coerce_text(out.get("messageTextPolicy"))
     out["attemptedAt"] = coerce_text(out.get("attemptedAt"))
     out["sentAt"] = coerce_text(out.get("sentAt"))
     out["blockedReason"] = coerce_text(out.get("blockedReason"))
@@ -549,6 +582,42 @@ def normalize_action_ref(value: Any) -> str:
 def slot_counts_as_sent(slot: dict[str, Any] | None) -> bool:
     item = slot if isinstance(slot, dict) else {}
     return coerce_text(item.get("state")) == "sent" and bool(coerce_text(item.get("proofPath")))
+
+
+def slot_lateness_metadata(slot: dict[str, Any] | None, *, current_time: datetime | None = None) -> dict[str, Any]:
+    item = slot if isinstance(slot, dict) else {}
+    now_dt = (current_time or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    due_dt = parse_iso(item.get("dueBy"))
+    if due_dt is None:
+        return {
+            "late": False,
+            "lateBySeconds": 0,
+            "dueWindowMissed": False,
+            "deliveryTimingClass": "on_time_or_no_due_by",
+        }
+    late_by = max(0, int((now_dt - due_dt.astimezone(timezone.utc)).total_seconds()))
+    if late_by <= 0:
+        return {
+            "late": False,
+            "lateBySeconds": 0,
+            "dueWindowMissed": False,
+            "deliveryTimingClass": "on_time",
+        }
+    return {
+        "late": True,
+        "lateBySeconds": late_by,
+        "dueWindowMissed": True,
+        "deliveryTimingClass": "late_catchup",
+    }
+
+
+def apply_slot_lateness_metadata(slot: dict[str, Any], *, current_time: datetime | None = None) -> dict[str, Any]:
+    metadata = slot_lateness_metadata(slot, current_time=current_time)
+    slot["late"] = bool(metadata.get("late"))
+    slot["lateBySeconds"] = max(0, int(metadata.get("lateBySeconds") or 0))
+    slot["dueWindowMissed"] = bool(metadata.get("dueWindowMissed"))
+    slot["deliveryTimingClass"] = coerce_text(metadata.get("deliveryTimingClass"))
+    return slot
 
 
 def first_nonempty_slot_field(slots: list[dict[str, Any]], field: str) -> str:
@@ -712,6 +781,10 @@ def default_action_record() -> dict[str, Any]:
         "desiredDispatchCount": 1,
         "completedDispatchCount": 0,
         "cooldownUntil": "",
+        "late": False,
+        "lateBySeconds": 0,
+        "dueWindowMissed": False,
+        "deliveryTimingClass": "",
         "state": "pending",
         "blockedReason": "",
         "lastOperatorMessageId": "",
@@ -749,14 +822,9 @@ def normalize_action_record(value: Any) -> dict[str, Any]:
     out["actionKind"] = action_kind if action_kind in ACTION_KINDS else ""
     lane_class = coerce_text(out.get("laneClass")).lower()
     if lane_class not in OUTBOUND_LANE_CLASSES:
-        if out["actionKind"] == "long_silence_checkin":
-            lane_class = "reciprocity"
-        else:
-            packet = out.get("deferredTaskPacket") if isinstance(out.get("deferredTaskPacket"), dict) else {}
-            if coerce_text(packet.get("taskClass")) == DEFERRED_LIVE_TURN_TASK_CLASS or coerce_text(packet.get("executorKey")) == DEFERRED_LIVE_TURN_EXECUTOR_KEY:
-                lane_class = "live_turn"
-            else:
-                lane_class = outbound_lane_class_for_directive(packet.get("contentDirectiveClass"), out["actionKind"])
+        lane_class = "live_turn" if out["actionKind"] in ACTION_KINDS else ""
+    elif out["actionKind"] in ACTION_KINDS:
+        lane_class = "live_turn"
     out["laneClass"] = lane_class
     out["supersessionKey"] = coerce_text(out.get("supersessionKey"))
     out["parallelGroupKey"] = coerce_text(out.get("parallelGroupKey")) or "|".join(
@@ -783,6 +851,10 @@ def normalize_action_record(value: Any) -> dict[str, Any]:
     out["desiredDispatchCount"] = max(1, int(out.get("desiredDispatchCount") or 1))
     out["completedDispatchCount"] = max(0, int(out.get("completedDispatchCount") or 0))
     out["cooldownUntil"] = coerce_text(out.get("cooldownUntil"))
+    out["late"] = bool(out.get("late"))
+    out["lateBySeconds"] = max(0, int(float(out.get("lateBySeconds") or 0)))
+    out["dueWindowMissed"] = bool(out.get("dueWindowMissed"))
+    out["deliveryTimingClass"] = coerce_text(out.get("deliveryTimingClass"))
     state = coerce_text(out.get("state")).lower()
     out["state"] = state if state in ACTION_STATES else "pending"
     out["blockedReason"] = coerce_text(out.get("blockedReason"))
@@ -818,6 +890,14 @@ def normalize_action_record(value: Any) -> dict[str, Any]:
             )
         ]
     out["dispatchSchedule"] = normalized_schedule
+    if out["laneClass"] == "live_turn":
+        for slot in out["dispatchSchedule"]:
+            if not isinstance(slot, dict):
+                continue
+            slot_state = coerce_text(slot.get("state"))
+            if slot_state not in {"queued", "sent"}:
+                slot["messageText"] = ""
+                slot["messageTextPolicy"] = "realize_from_main_ctl_at_due_time"
     aggregate = derive_action_aggregate(out, normalized_schedule)
     out["completedDispatchCount"] = min(
         int(aggregate.get("completedDispatchCount") or 0),
@@ -828,6 +908,12 @@ def normalize_action_record(value: Any) -> dict[str, Any]:
     out["proofPath"] = coerce_text(aggregate.get("proofPath")) or out["proofPath"]
     out["blockedReason"] = coerce_text(aggregate.get("blockedReason")) or out["blockedReason"]
     out["state"] = coerce_text(aggregate.get("state")) or out["state"]
+    late_slots = [item for item in normalized_schedule if isinstance(item, dict) and bool(item.get("late"))]
+    out["late"] = bool(late_slots) or bool(out.get("late"))
+    out["lateBySeconds"] = max([max(0, int(item.get("lateBySeconds") or 0)) for item in late_slots] or [int(out["lateBySeconds"] or 0)])
+    out["dueWindowMissed"] = bool(late_slots) or bool(out.get("dueWindowMissed"))
+    if late_slots:
+        out["deliveryTimingClass"] = "late_catchup"
     out["createdAt"] = coerce_text(out.get("createdAt")) or now_iso()
     out["updatedAt"] = coerce_text(out.get("updatedAt")) or out["createdAt"]
     out["supersededByActionId"] = normalize_action_ref(out.get("supersededByActionId"))
@@ -949,6 +1035,12 @@ def write_proof(workspace: pathlib.Path, action: dict[str, Any], slot: dict[str,
         "slotId": coerce_text(slot.get("slotId")),
         "attemptedAt": coerce_text(payload.get("attemptedAt")) or now_iso(),
         "channel": coerce_text(payload.get("channel")) or TELEGRAM_CHANNEL,
+        "notBefore": coerce_text(slot.get("notBefore")),
+        "dueBy": coerce_text(slot.get("dueBy")),
+        "late": bool(payload.get("late") if "late" in payload else slot.get("late")),
+        "lateBySeconds": max(0, int(float(payload.get("lateBySeconds") if "lateBySeconds" in payload else slot.get("lateBySeconds") or 0))),
+        "dueWindowMissed": bool(payload.get("dueWindowMissed") if "dueWindowMissed" in payload else slot.get("dueWindowMissed")),
+        "deliveryTimingClass": coerce_text(payload.get("deliveryTimingClass")) or coerce_text(slot.get("deliveryTimingClass")),
         "operatorMessageId": coerce_text(payload.get("operatorMessageId")),
         "deliveryQueueId": coerce_text(payload.get("deliveryQueueId")),
         "deliveryStatus": coerce_text(payload.get("deliveryStatus")),
@@ -1284,6 +1376,7 @@ def prompt_requests_outbound_contact(prompt: str) -> bool:
             "check on me",
             "check in on me",
             "write to me",
+            "text me",
             "message me within",
         )
     ):
@@ -1296,6 +1389,7 @@ def prompt_requests_outbound_contact(prompt: str) -> bool:
         phrase in lowered
         for phrase in (
             "message me",
+            "text me",
             "contact me",
             "check on me",
             "check in on me",
@@ -1429,6 +1523,14 @@ def parse_relative_delay_minutes(prompt: str) -> int:
         parsed = parse_small_count_token(minute_after_match.group(1))
         if parsed > 0:
             return parsed
+    minute_after_receiving_match = re.search(
+        rf"\b({NUMBER_TOKEN_PATTERN}(?:[\s-]+{NUMBER_TOKEN_PATTERN})?)\s*(?:minute|min)s?\s+after\s+(?:you\s+)?receiv(?:e|ing)\s+(?:this\s+)?message\b",
+        lowered,
+    )
+    if minute_after_receiving_match:
+        parsed = parse_small_count_token(minute_after_receiving_match.group(1))
+        if parsed > 0:
+            return parsed
     minute_from_match = re.search(
         rf"\b({NUMBER_TOKEN_PATTERN}(?:[\s-]+{NUMBER_TOKEN_PATTERN})?)\s*(?:minute|min)s?\s+from\s+(?:now|this\s+(?:one|message)|(?:you\s+)?receiv(?:e|ing)\s+this\s+message)\b",
         lowered,
@@ -1496,7 +1598,6 @@ def request_spec_from_prompt(
 ) -> dict[str, Any]:
     canonical_prompt = strip_outbound_transport_residue(prompt)
     normalized_prompt = normalize_outbound_prompt(canonical_prompt)
-    directive = extract_content_directive(canonical_prompt)
     dispatch_count = parse_dispatch_count(canonical_prompt)
     delay_minutes = parse_relative_delay_minutes(canonical_prompt)
     exact_delay = delay_minutes > 0
@@ -1527,8 +1628,9 @@ def request_spec_from_prompt(
         "exactDelay": exact_delay,
         "explicitWindow": explicit_window,
         "actionKind": action_kind,
-        "contentDirectiveClass": coerce_text(directive.get("contentDirectiveClass")) or "generic_followthrough_checkin",
-        "contentDirectiveText": coerce_text(directive.get("contentDirectiveText")),
+        "dueTaskContentMode": me_anna_scheduled_due_task_contract.CONTENT_MODE_MAIN_CTL_LIVE_TURN,
+        "contentDirectiveClass": "",
+        "contentDirectiveText": "",
         "absoluteTimeMatched": bool(absolute_time.get("matched")),
         "absoluteTimeResolved": bool(absolute_time.get("resolved")),
         "absoluteTimeIso": coerce_text(absolute_time.get("absoluteTimeIso")),
@@ -1593,7 +1695,8 @@ def build_branch_relative_followup_plan(prompt: str, action: dict[str, Any] | No
                     "notBefore": slot_not_before_dt.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
                     "dueBy": slot_due_dt.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
                     "state": "pending" if coerce_text(current.get("permissionState")) == "active" else "blocked",
-                    "messageText": followup_message,
+                    "messageText": "",
+                    "messageTextPolicy": "realize_from_main_ctl_at_due_time",
                     "blockedReason": "" if coerce_text(current.get("permissionState")) == "active" else "contact_permission_inactive",
                 },
                 action_id=coerce_text(current.get("actionId")),
@@ -1622,7 +1725,7 @@ def analyze_action_alignment(prompt: str, action: dict[str, Any] | None) -> dict
     chained_followup_plan = build_branch_relative_followup_plan(prompt, normalized_action)
     expected_dispatch_count = int(spec["dispatchCount"])
     expected_window_minutes = int(spec["windowMinutes"])
-    expected_lane_class = outbound_lane_class_for_directive(spec.get("contentDirectiveClass"), spec["actionKind"])
+    expected_lane_class = "live_turn"
     if chained_followup_plan:
         expected_dispatch_count = max(1, int(normalized_action.get("desiredDispatchCount") or chained_followup_plan.get("desiredDispatchCount") or expected_dispatch_count))
         followup_window_end = parse_iso(normalized_action.get("dueBy")) or parse_iso(chained_followup_plan.get("windowEndAt"))
@@ -1678,7 +1781,8 @@ def rebuild_prompt_derived_action(action: dict[str, Any]) -> tuple[dict[str, Any
         return current, alignment
     anchor = coerce_text(current.get("createdAt")) or coerce_text(current.get("notBefore")) or now_iso()
     spec = request_spec_from_prompt(semantic_prompt, reference_time_iso=anchor)
-    lane_class = outbound_lane_class_for_directive(spec.get("contentDirectiveClass"), spec.get("actionKind"))
+    live_turn_due_task = True
+    lane_class = "live_turn"
     anchor_dt = parse_iso(anchor) or datetime.now(timezone.utc)
     absolute_time_iso = coerce_text(spec.get("absoluteTimeIso"))
     absolute_window_end = coerce_text(spec.get("absoluteWindowEndAt"))
@@ -1696,7 +1800,7 @@ def rebuild_prompt_derived_action(action: dict[str, Any]) -> tuple[dict[str, Any
         not_before = coerce_text(current.get("notBefore")) or anchor
         due_by = (anchor_dt + timedelta(minutes=int(spec["windowMinutes"]))).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     grace_expires_at = ""
-    if lane_class == "thematic":
+    if lane_class in {"thematic", "live_turn"}:
         due_dt_obj = parse_iso(due_by)
         if due_dt_obj is not None:
             grace_expires_at = (due_dt_obj + timedelta(minutes=15)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
@@ -1722,6 +1826,7 @@ def rebuild_prompt_derived_action(action: dict[str, Any]) -> tuple[dict[str, Any
                 due_by=due_by,
                 first_message=first_message,
                 followup_message=followup_message,
+                message_text_policy="realize_from_main_ctl_at_due_time",
             ),
             "deferredTaskPacket": build_deferred_task_packet(
                 prompt=coerce_text(spec.get("canonicalPromptText")) or semantic_prompt,
@@ -1740,6 +1845,10 @@ def rebuild_prompt_derived_action(action: dict[str, Any]) -> tuple[dict[str, Any
                 origin_class=normalize_origin_class(current.get("originClass"), "operator"),
                 visibility_class=normalize_visibility_class(current.get("visibilityClass"), "operator_visible"),
                 origin_ref=normalize_origin_ref(current.get("originRef")),
+                task_class=DEFERRED_LIVE_TURN_TASK_CLASS,
+                executor_key=DEFERRED_LIVE_TURN_EXECUTOR_KEY,
+                answer_subject_text=coerce_text(spec.get("canonicalPromptText")) or semantic_prompt,
+                task_prompt_mode="fresh_main_ctl_due_turn",
             ),
             "updatedAt": now_iso(),
         }
@@ -1761,6 +1870,7 @@ def build_dispatch_schedule(
     due_by: str,
     first_message: str,
     followup_message: str,
+    message_text_policy: str = "",
 ) -> list[dict[str, Any]]:
     due_dt = parse_iso(due_by) or datetime.now(timezone.utc)
     start_dt = parse_iso(not_before) or datetime.now(timezone.utc)
@@ -1777,7 +1887,8 @@ def build_dispatch_schedule(
                     "notBefore": slot_not_before_dt.replace(microsecond=0).isoformat().replace("+00:00", "Z"),
                     "dueBy": due_by,
                     "state": "pending",
-                    "messageText": first_message if idx == 0 else followup_message,
+                    "messageText": "",
+                    "messageTextPolicy": message_text_policy,
                 },
                 action_id=action_id,
                 index=idx,
@@ -1788,32 +1899,14 @@ def build_dispatch_schedule(
 
 def title_for_action(action_kind: str) -> str:
     return {
-        "long_silence_checkin": "Check-in: I have not heard from you in a while",
-        "timed_commitment": "Check-in: following through on your request",
-        "bounded_followup": "Follow-up: reaching out as requested",
+        "long_silence_checkin": "Long-silence ME-ANNA live-turn due",
+        "timed_commitment": "Timed ME-ANNA live-turn due",
+        "bounded_followup": "Bounded ME-ANNA live-turn due",
     }.get(coerce_text(action_kind), "Outbound action")
 
 
 def operator_summary_for_action(action_kind: str, dispatch_count: int) -> tuple[str, str]:
-    if coerce_text(action_kind) == "timed_commitment":
-        if dispatch_count > 1:
-            return (
-                "I am following through on the timed check-in sequence you asked me to send.",
-                "This is another bounded check-in in the sequence you asked me to send.",
-            )
-        return (
-            "I am following through on the check-in you asked me to send.",
-            "I am following through on the check-in you asked me to send.",
-        )
-    if coerce_text(action_kind) == "bounded_followup":
-        return (
-            "I am checking in on my own, within the contact permission you gave me.",
-            "I am checking in on my own again, within the contact permission you gave me.",
-        )
-    return (
-        "I have not heard from you in a long while. I am checking in once, calmly, instead of guessing what your silence means.",
-        "I am checking in again, calmly and within the bounded contact permission you gave me.",
-    )
+    return "", ""
 
 
 def state_for_actions(actions: list[dict[str, Any]], *, include_synthetic: bool = True) -> dict[str, Any]:
@@ -1942,7 +2035,19 @@ def ingest_explicit_request(
     delay_minutes = int(request_spec.get("delayMinutes") or 0)
     exact_delay = bool(request_spec.get("exactDelay"))
     action_kind = coerce_text(request_spec["actionKind"])
-    lane_class = outbound_lane_class_for_directive(request_spec.get("contentDirectiveClass"), action_kind)
+    scheduled_due_task_contract = me_anna_scheduled_due_task_contract.build_scheduled_due_task_contract(
+        content_mode=me_anna_scheduled_due_task_contract.CONTENT_MODE_MAIN_CTL_LIVE_TURN,
+        original_prompt_text=canonical_prompt,
+        task_prompt_text=canonical_prompt,
+        answer_subject_text=canonical_prompt,
+        literal_message_text="",
+        source_turn_id=source_turn_id,
+        source_directive_id=directive_id,
+        source_surface=source_surface,
+        timezone_basis=coerce_text(request_spec.get("timezoneBasis")) or DEFAULT_OUTBOUND_TIMEZONE,
+    )
+    live_turn_due_task = True
+    lane_class = "live_turn"
     anchor_dt = parse_iso(reference_time_iso) or parse_iso(created_at) or datetime.now(timezone.utc)
     absolute_time_iso = coerce_text(request_spec.get("absoluteTimeIso"))
     absolute_window_end = coerce_text(request_spec.get("absoluteWindowEndAt"))
@@ -1959,7 +2064,7 @@ def ingest_explicit_request(
         not_before = created_at
         due_by = due_dt.replace(microsecond=0).isoformat().replace("+00:00", "Z")
     grace_expires_at = ""
-    if lane_class == "thematic":
+    if lane_class in {"thematic", "live_turn"}:
         due_dt_obj = parse_iso(due_by)
         if due_dt_obj is not None:
             grace_expires_at = (due_dt_obj + timedelta(minutes=15)).replace(microsecond=0).isoformat().replace("+00:00", "Z")
@@ -2011,6 +2116,12 @@ def ingest_explicit_request(
                 origin_class=origin_class,
                 visibility_class=visibility_class,
                 origin_ref=origin_ref,
+                task_class=DEFERRED_LIVE_TURN_TASK_CLASS,
+                executor_key=DEFERRED_LIVE_TURN_EXECUTOR_KEY,
+                answer_subject_text=canonical_prompt,
+                literal_message_text="",
+                scheduled_due_task_contract=scheduled_due_task_contract,
+                task_prompt_mode="fresh_main_ctl_due_turn",
             ),
         }
     )
@@ -2025,6 +2136,7 @@ def ingest_explicit_request(
                 due_by=due_by,
                 first_message=first_message,
                 followup_message=followup_message,
+                message_text_policy="realize_from_main_ctl_at_due_time",
             ),
         },
         supersede_same_kind=False,
@@ -2175,6 +2287,7 @@ def migrate_long_silence_checkin(
     provisional = normalize_action_record(
         {
             "actionKind": "long_silence_checkin",
+            "laneClass": "live_turn",
             "sessionKey": "agent:main:heartbeat-monitor",
             "sourceDirectiveId": directive_id,
             "channel": TELEGRAM_CHANNEL,
@@ -2191,6 +2304,28 @@ def migrate_long_silence_checkin(
             "originClass": "system",
             "visibilityClass": "internal_only",
             "originRef": coerce_text(queued.get("deliveryQueueId")) or "long_silence_checkin_migration",
+            "deferredTaskPacket": build_deferred_task_packet(
+                prompt=coerce_text(queued.get("summary")) or "Run a bounded long-silence check-in from current controller truth.",
+                canonical_prompt_text=coerce_text(queued.get("summary")) or "Run a bounded long-silence check-in from current controller truth.",
+                raw_transport_prompt=coerce_text(queued.get("summary")) or "",
+                timezone_basis=DEFAULT_OUTBOUND_TIMEZONE,
+                source_turn_id="",
+                source_directive_id=directive_id,
+                canonical_intent_summary=coerce_text(queued.get("summary")) or "Operator silence is prolonged; a bounded check-in is due.",
+                reply_counts_as_dispatch=False,
+                lane_class="live_turn",
+                supersession_key="",
+                parallel_group_key="agent:main:heartbeat-monitor|live_turn",
+                source_surface="system",
+                message_timestamp=not_before,
+                origin_class="system",
+                visibility_class="internal_only",
+                origin_ref=coerce_text(queued.get("deliveryQueueId")) or "long_silence_checkin_migration",
+                task_class=DEFERRED_LIVE_TURN_TASK_CLASS,
+                executor_key=DEFERRED_LIVE_TURN_EXECUTOR_KEY,
+                answer_subject_text=coerce_text(queued.get("summary")) or "Run a bounded long-silence check-in from current controller truth.",
+                task_prompt_mode="fresh_main_ctl_due_turn",
+            ),
         }
     )
     record = upsert_action(
@@ -2204,6 +2339,7 @@ def migrate_long_silence_checkin(
                 due_by=coerce_text(provisional.get("dueBy")),
                 first_message=first_message,
                 followup_message=followup_message,
+                message_text_policy="realize_from_main_ctl_at_due_time",
             ),
         },
         supersede_same_kind=False,
@@ -2276,7 +2412,6 @@ def reconcile(
         slots = []
         for idx, slot in enumerate(current.get("dispatchSchedule") if isinstance(current.get("dispatchSchedule"), list) else []):
             normalized_slot = normalize_dispatch_slot(slot, action_id=coerce_text(current.get("actionId")), index=idx)
-            slot_due = parse_iso(normalized_slot.get("dueBy"))
             slot_not_before = parse_iso(normalized_slot.get("notBefore"))
             if slot_review_pending(normalized_slot):
                 if action_review_grace_active(current, current_time=now_dt):
@@ -2288,13 +2423,17 @@ def reconcile(
                 normalized_slot["blockedReason"] = "review_preparation_timeout"
                 blocked.append({**current, "dispatchSchedule": [normalized_slot]})
             if coerce_text(normalized_slot.get("state")) in {"pending", "eligible", "blocked"}:
-                if slot_due and now_dt > slot_due.astimezone(timezone.utc):
-                    normalized_slot["state"] = "expired"
-                    normalized_slot["failureClass"] = "due_window_elapsed"
-                    normalized_slot["blockedReason"] = "due_window_elapsed"
-                    expired.append({**current, "dispatchSchedule": [normalized_slot]})
-                elif slot_not_before and now_dt >= slot_not_before.astimezone(timezone.utc):
+                if slot_not_before and now_dt >= slot_not_before.astimezone(timezone.utc):
+                    normalized_slot = apply_slot_lateness_metadata(normalized_slot, current_time=now_dt)
                     normalized_slot["state"] = "eligible"
+                    normalized_slot["failureClass"] = ""
+                    normalized_slot["blockedReason"] = ""
+                    eligible.append({**current, "dispatchSchedule": [normalized_slot]})
+                elif not slot_not_before:
+                    normalized_slot = apply_slot_lateness_metadata(normalized_slot, current_time=now_dt)
+                    normalized_slot["state"] = "eligible"
+                    normalized_slot["failureClass"] = ""
+                    normalized_slot["blockedReason"] = ""
                     eligible.append({**current, "dispatchSchedule": [normalized_slot]})
             slots.append(normalized_slot)
         current["dispatchSchedule"] = slots
@@ -2354,7 +2493,12 @@ def mark_action_queued(
             normalized_slot["state"] = "queued"
             normalized_slot["operatorMessageId"] = operator_message_id
             normalized_slot["deliveryQueueId"] = delivery_queue_id
-            normalized_slot["attemptedAt"] = now_iso()
+            attempted_at = now_iso()
+            normalized_slot["attemptedAt"] = attempted_at
+            normalized_slot = apply_slot_lateness_metadata(
+                normalized_slot,
+                current_time=parse_iso(attempted_at) or datetime.now(timezone.utc),
+            )
             normalized_slot["blockedReason"] = ""
             normalized_slot["failureClass"] = ""
             if queued_message_text:
@@ -2369,6 +2513,10 @@ def mark_action_queued(
                     "deliveryQueueId": delivery_queue_id,
                     "deliveryStatus": "queued_operator_message",
                     "messageText": normalized_slot.get("messageText"),
+                    "late": normalized_slot.get("late"),
+                    "lateBySeconds": normalized_slot.get("lateBySeconds"),
+                    "dueWindowMissed": normalized_slot.get("dueWindowMissed"),
+                    "deliveryTimingClass": normalized_slot.get("deliveryTimingClass"),
                     "summary": f"Outbound action {action_id} queued operator message {operator_message_id}.",
                 },
             )
@@ -2523,9 +2671,11 @@ def mark_action_delivery_result(
             normalized_slot = normalize_dispatch_slot(slot, action_id=action_id, index=idx)
             if coerce_text(normalized_slot.get("operatorMessageId")) != operator_message_id:
                 continue
+            event_time = parse_iso(sent_at) or datetime.now(timezone.utc)
             if delivery_key == "sent":
                 normalized_slot["state"] = "sent"
                 normalized_slot["sentAt"] = sent_at or now_iso()
+                event_time = parse_iso(normalized_slot.get("sentAt")) or event_time
             elif delivery_key in {"suppressed_expired", "expired_unsent"}:
                 normalized_slot["state"] = "expired"
                 normalized_slot["blockedReason"] = blocked_reason or "due_window_elapsed"
@@ -2541,6 +2691,7 @@ def mark_action_delivery_result(
                 normalized_slot["state"] = "failed"
                 normalized_slot["blockedReason"] = blocked_reason or delivery_key or "delivery_failed"
                 normalized_slot["failureClass"] = failure_class or delivery_key or "delivery_failed"
+            normalized_slot = apply_slot_lateness_metadata(normalized_slot, current_time=event_time)
             proof_rel = write_proof(
                 workspace,
                 action,
@@ -2556,6 +2707,10 @@ def mark_action_delivery_result(
                     "deliveryReceiptAt": delivery_receipt_at or normalized_slot.get("sentAt"),
                     "blockedReason": normalized_slot.get("blockedReason"),
                     "failureClass": normalized_slot.get("failureClass"),
+                    "late": normalized_slot.get("late"),
+                    "lateBySeconds": normalized_slot.get("lateBySeconds"),
+                    "dueWindowMissed": normalized_slot.get("dueWindowMissed"),
+                    "deliveryTimingClass": normalized_slot.get("deliveryTimingClass"),
                     "summary": f"Outbound action {action_id} delivery {delivery_key}.",
                 },
             )
@@ -2758,12 +2913,7 @@ def build_runtime_state(
         for lane in OUTBOUND_LANE_CLASSES
     }
     now_dt = datetime.now(timezone.utc)
-    pending_timed_preparations = [
-        item
-        for item in active_timed
-        if coerce_text(item.get("laneClass")) == "thematic"
-        and coerce_text(item.get("preparationState")) in {"pending_backvoice", "pending_main"}
-    ]
+    pending_timed_preparations: list[dict[str, Any]] = []
     stale_timed_preparations = [
         item
         for item in pending_timed_preparations
@@ -2825,7 +2975,7 @@ def build_runtime_state(
             reciprocity["summary"] = "The most recent long-silence check-in failed and now requires repair."
     timed_lane_summary = (
         normalize_preview(
-            f"Timed outbound lanes active literal={lane_counts['literal']}, thematic={lane_counts['thematic']}, reciprocity={lane_counts['reciprocity']}.",
+            f"Timed outbound live-turn actions active={lane_counts.get('live_turn', 0)}.",
             220,
         )
         if active_timed
@@ -2833,11 +2983,11 @@ def build_runtime_state(
     )
     timed_preparation_summary = (
         normalize_preview(
-            f"Thematic timed outbound preparation pending={len(pending_timed_preparations)}, stale={len(stale_timed_preparations)}.",
+            f"Retired thematic timed outbound preparation pending={len(pending_timed_preparations)}, stale={len(stale_timed_preparations)}.",
             220,
         )
         if pending_timed_preparations or stale_timed_preparations
-        else "No thematic timed outbound preparation is currently pending."
+        else "No retired thematic timed outbound preparation is currently pending."
     )
     return {
         "outboundActionState": visible_state,

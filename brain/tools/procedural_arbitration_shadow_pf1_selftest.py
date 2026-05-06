@@ -27,7 +27,7 @@ def main() -> int:
         me_anna_procedural_schema_registry.refresh_registry_state(
             workspace,
             action_kinds=["long_silence_checkin", "timed_commitment", "bounded_followup"],
-            due_task_classes=["operator_message_due_task", "directive_state_write_due_task"],
+            due_task_classes=["deferred_live_turn_due_task", "directive_state_write_due_task"],
             consult_registry={
                 "topLevelClasses": [
                     {"classKey": "self_identity", "summary": "Identity consult."},

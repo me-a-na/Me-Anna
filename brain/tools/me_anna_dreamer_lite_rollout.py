@@ -35,6 +35,7 @@ SOURCE_STATE_RELS = {
     "imaginarium": Path("brain") / "_state" / "lifecycle" / "imaginarium-mode-state.json",
     "temporal_prior": Path("brain") / "_state" / "lifecycle" / "temporal-priors-state.json",
     "hermes_donor": Path("brain") / "_state" / "lifecycle" / "hermes-donor-registry-state.json",
+    "workbench_trajectory": Path("brain") / "_state" / "lifecycle" / "workbench-trajectory-state.json",
 }
 
 AUTHORITY_BOUNDARY = (
@@ -468,6 +469,41 @@ def rollout_source_from_hermes(record: dict[str, Any], temporal_state: dict[str,
     }
 
 
+def rollout_source_from_workbench_trajectory(record: dict[str, Any], temporal_state: dict[str, Any]) -> dict[str, Any] | None:
+    trajectory_id = coerce_text(record.get("trajectoryId")) or stable_hash(record, 12)
+    contamination = coerce_text(record.get("contaminationStatus"))
+    if contamination and contamination != "clean":
+        return None
+    source = f"workbench_trajectory:{trajectory_id}"
+    return {
+        "sourceKind": "workbench_trajectory",
+        "sourceRefs": [source] + dedupe_strings(record.get("sourceRefs"), max_items=8),
+        "candidateAction": {
+            "action": "evaluate_workbench_trajectory",
+            "sourceRef": source,
+            "outcomeClass": coerce_text(record.get("outcomeClass")),
+        },
+        "candidateDisposition": "evaluate",
+        "stateRefs": dedupe_strings(record.get("stateRefs") or record.get("taskRefs"), max_items=12),
+        "temporalPriorRefs": temporal_refs_for_candidate(record, temporal_state),
+        "expectedOutcome": "Workbench trajectory should provide clean task/action/observation/outcome/reward/proof evidence without P23 executing code.",
+        "expectedOutcomeClass": "workbench_trajectory_evaluation",
+        "riskTier": coerce_text(record.get("riskTier")) or "high",
+        "uncertainty": 0.38 if coerce_text(record.get("outcomeClass")) in {"proof_passed", "accepted"} else 0.58,
+        "predictedFailureModes": dedupe_strings(
+            record.get("forbiddenRegressionHints")
+            or [
+                "workbench_authority_widening",
+                "missing_rollback_boundary",
+                "contaminated_trajectory",
+                "unproven_sandbox_execution",
+            ],
+            max_items=10,
+        ),
+        "createdAt": timestamp_from(record.get("completedAt"), record.get("createdAt")),
+    }
+
+
 def collect_rollout_sources(source_states: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     temporal_state = as_dict(source_states.get("temporal_prior"))
     out: list[dict[str, Any]] = []
@@ -516,6 +552,24 @@ def collect_rollout_sources(source_states: dict[str, dict[str, Any]]) -> list[di
         if not record:
             continue
         source = rollout_source_from_hermes(record, temporal_state)
+        if source:
+            out.append(source)
+
+    workbench_state = as_dict(source_states.get("workbench_trajectory"))
+    workbench_by_id = as_dict(workbench_state.get("trajectoriesById"))
+    workbench_records = [
+        item
+        for item in workbench_by_id.values()
+        if isinstance(item, dict) and coerce_text(item.get("trajectoryId"))
+    ][:80]
+    if not workbench_records:
+        workbench_records = [
+            item
+            for item in as_list(workbench_state.get("recentTrajectories"))
+            if isinstance(item, dict) and coerce_text(item.get("trajectoryId"))
+        ][:24]
+    for item in workbench_records:
+        source = rollout_source_from_workbench_trajectory(item, temporal_state)
         if source:
             out.append(source)
 
@@ -733,6 +787,9 @@ def compile_rollouts(
         "statePath": str(DREAMER_LITE_STATE_REL),
         "eventsPath": str(DREAMER_LITE_EVENTS_REL),
         "authority": "evidence_only",
+        "activatesWorldModel": False,
+        "activatesDreamerV3": False,
+        "activatesNeuralCfC": False,
     }
 
 

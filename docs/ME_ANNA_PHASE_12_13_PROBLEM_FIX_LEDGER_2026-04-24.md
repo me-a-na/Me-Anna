@@ -27,6 +27,51 @@ Each entry must capture:
 
 Do not treat transcript memory or final chat summaries as the durable source of truth for problems already found.
 
+## Global Workbench Grounding Addendum - 2026-05-06
+
+Problem:
+- The current roadmap could be misread as if ME-ANNA lacks all tool/runtime body and therefore needs a new agent stack from scratch.
+- The opposite mistake is also possible: because ME-ANNA already runs inside OpenClaw/FastLane, one could assume the existing normal chat/proposal path is already a self-code workbench.
+- SE-002 and SE-003 exposed the real gap: the current Main/CTL proposal route can be made safe, but it did not produce even a first law-boundary self-code artifact before timeout. That proves the current route is not the right workbench interface for coding, not that ME-ANNA/OpenClaw have no useful machinery.
+
+Grounded external evidence:
+- `NousResearch/hermes-agent` is MIT-licensed and provides a mature self-improvement/workflow pattern: `AIAgent`, prompt builder, provider/runtime resolution, tool dispatch, persistence, memory/session search, skills, cron, gateways, trajectory JSONL, and RL/eval environments.
+- Hermes cron includes useful agent-job scheduling mechanics, but also a `no_agent` direct/script mode. For ME-ANNA operator-facing due work, P24-005 overrides that pattern: timed operator-facing tasks must wake Main/CTL and transport may only send after a committed ME-ANNA answer.
+- `ultraworkers/claw-code` is the concrete Claw Code repo referenced by the operator. It provides the coding workbench design shape: CLI/REPL/prompt harness, permission controls, file/bash/grep/edit tools, skills, subagents, MCP, session state, doctor/status checks, and parity harnesses. Its license/copying status still needs explicit verification before importing code.
+- ME-ANNA currently runs inside OpenClaw/FastLane, which already supplies runtime/gateway/session/model/tool/browser/delivery/service capability. Hermes/Claw are therefore reference/workbench candidates, not replacement selves.
+
+Root cause / owning layer:
+- The missing layer is a controller-owned self-code workbench adapter, not another schema prompt and not a replacement organism.
+- Prior phases built ME-ANNA's authority/proof/data/control layer: visible truth, controller law, evidence surfaces, action receipts, approval/rollback, temporal priors, donor registry, rollout traces, due-task law, and contamination quarantine.
+- They did not install the tool/sandbox/session/trajectory/evaluator loop needed for bounded code work.
+
+Fix / roadmap correction:
+- Keep previous P work as valid ME-ANNA immune system and evidence spine.
+- Stop expanding bespoke self-code prompt lanes as the primary strategy after SE-003.
+- Audit current OpenClaw/FastLane first for already-present workbench affordances.
+- Audit Hermes and Claw Code for reusable sidecar/workbench patterns and code only after install/build/legal checks.
+- Build a ME-ANNA adapter around the workbench, not a second ME-ANNA:
+  - controller creates task dossier, laws, read/write scope, rollback boundary, and proof matrix;
+  - workbench sidecar handles inspect/edit/test/diff only in a bounded sandbox/worktree;
+  - verifier scores tests, doctrine, contamination, and rollback;
+  - controller truth commits or rejects;
+  - ME-ANNA remains the foreground speaker only after controller commit.
+- Convert successful workbench runs into clean task/action/observation/reward/proof trajectories for P24/P25 readiness.
+
+Reclassification:
+- P22 is donor registry only. It did not install Hermes Agent, Hermes memory, Hermes cron, Hermes environments, Hermes trajectory capture, or Hermes tools as live ME-ANNA workbench authority.
+- P23/P24 are evidence/readiness/model-candidate layers, not hands.
+- P25 remains blocked until clean temporal/action/outcome data exists.
+- SE-002/SE-003 remain verifier/safety gates, not a working self-code substrate.
+
+Proof status:
+- Documentation correction only. No runtime code changed, no controller restart, no Telegram proof, no OpenClaw Main call, no Hermes install, no Claw import, no DreamerV3 training, and no P25 activation happened in this addendum.
+
+Remaining boundary:
+- `WB-001` must still perform the actual fit audit.
+- The early structured Main/CTL timed-action contract remains unimplemented.
+- No new runtime lexical checks were added.
+
 ## Pre-Phase-12 Boundary
 
 ID: `P12-000`
@@ -2422,6 +2467,11 @@ Required fix:
 - If a live-turn commit crosses `windowStartAt` but is still inside the same due window, commit it as immediate-eligible and record commit lag metadata. Fail closed or notify only when the due window is already fully elapsed before commit.
 - Do not activate external-reference/internet in this phase; internet permission can be stored, but a due-time answer may only claim internet use after a real approved external-reference surface exists and is opened.
 
+Superseded current law 2026-05-05:
+- P14-018 recorded the first deferred live-turn due-task boundary and intentionally preserved `operator_message_due_task` for literal/compatibility work at that time.
+- P24-005 supersedes that boundary for operator-facing due content. Timed/due operator work now normalizes to `deferred_live_turn_due_task` / `main_ctl_deferred_turn`; literal-looking quoted text is task evidence for ME-ANNA, not direct copy-send content.
+- `operator_message_delivery` remains transport/receipt machinery only after ME-ANNA/Main/CTL has produced a committed visible answer. It is not allowed to own or invent due content.
+
 Proof plan:
 - Compile touched Python files.
 - Focused tests for packet normalization, registry sync, substantive routing, literal reminder preservation, due-time live execution, stale-window refusal, and no-lexical semantic ownership.
@@ -3504,6 +3554,393 @@ Proof result:
 Boundary:
 - P24 is not full DreamerV3, not neural CfC, not Dreamer-Lite replacement, not action execution, not scheduling, not memory/doctrine/code/browser/GitHub mutation, not semantic routing, and not a speaker.
 - No prompt-word or keyword semantic ownership is allowed.
+
+## P24-002 - DreamerV3 candidate proof hygiene and dataset quality gate
+
+Status: implementation target before P25.
+
+Problem:
+- P24-001 is accepted for its scoped dataset/readiness/evaluation surface, but the natural original wording retry `ba02e720-6fb5-4bc2-8801-a506b0e56c4c` was not accepted because shadow validation failed.
+- The root validation issue was not ME-ANNA's answer content: Main/CTL opened the right surfaces and answered correctly, but source-catalog roadmap facts exposed `sourceRole=controller` while the claim required `controller_local_project_truth`.
+- P24 dataset quality also over-counted context/observation-only examples as dirty missing-action labels, inflating the blocker before P25.
+
+Owner/root cause:
+- `source_catalog_surface` fact role alignment and P24 dataset-quality taxonomy.
+- The validator must remain strict; the fix is to emit the correct source role and classify tuple quality correctly, not to weaken validation.
+
+Required fix:
+- Local roadmap/controller facts such as `source_catalog:p24_current_label`, `source_catalog:p25_neural_cfc_candidate`, and `source_catalog:local_truth_refs` must expose `sourceRole=controller_local_project_truth`.
+- P24 quality labels must distinguish `observed_transition`, `expected_vs_observed_rollout`, `context_snapshot`, `weak_unobserved`, `dirty_missing_required_action`, `dirty_missing_outcome`, and `dirty_ambiguous_source`.
+- Context snapshots must not count as dirty training labels. Only eligible temporal/action/outcome transitions and rollout examples may count toward training readiness.
+- P24 evaluation must expose compact `p25NeuralCfCReadiness` and keep P25 blocked unless data is clean and sufficient.
+
+Proof plan:
+- Focused tests must prove source-catalog role alignment, the `ba02e720` original-wording validation class, P24 dataset quality reclassification, and P25 blocked readiness.
+- Live proof must retry the original wording, ask current P24 dataset/readiness, and ask whether P25 neural CfC can start, with visible/shadow/universal `PASS`, real Telegram delivery ids, no external over-open, and no mutation.
+
+Proof result:
+- Focused/static/regression proof passed on 2026-05-03: touched Python compile, `source_catalog_surface_selftest.py`, `dreamerv3_candidate_selftest.py`, source/surface-opening regressions, no-lexical semantic ownership, final visible hygiene, `git diff --check`, and the P15-P24 regression spine.
+- Live original-wording proof accepted: turn `38ca2ffc-70b9-4c46-bb97-b0494d01c800`, direct-deliver reconcile `ddr-a92ef87da9e8c7ea`, Telegram message `3371`, visible/shadow/universal `PASS`, opened only `source_catalog_surface`, `dreamerv3_candidate_surface`, and `visible_transcript_ledger`.
+- Live dataset/readiness proof accepted: turn `089cfdcb-c974-48a6-bbda-2e52f0a54b58`, direct-deliver reconcile `ddr-5f0184c84a587102`, Telegram message `3372`, visible/shadow/universal `PASS`, compact P24 quality counts showed 200 context snapshots, 61 weak unobserved, 1 observed transition, and 0 dirty labels.
+- Live P25 boundary proof accepted: turn `0464af08-ce17-4965-a92c-de4439417ba2`, direct-deliver reconcile `ddr-1435585f9fc37142`, Telegram message `3373`, visible/shadow/universal `PASS`; direct CLI reported session-lock/timeout but reconcile proved later delivery. P25 remains `blocked_insufficient_data` because P24 has 1 trainable tuple and 0 baseline-comparable rollouts.
+
+Boundary:
+- P24-002 is proof hygiene and data-quality gating only. It does not train DreamerV3, train neural CfC, activate a learned model, add action authority, or add prompt-word semantic ownership.
+
+## P24-003 - Timed-outbound final answer source binding repair
+
+Status: implemented and live-proven on 2026-05-05 for the timed self-state family.
+
+Problem:
+- Live Telegram turn `431e20eb-8a48-49f6-a120-c059ebca8cb6` was created for message `3374`: `Ok. Message me in 5 minutes and Tell me how do you feel`.
+- The delivered answer `3375` was the previous P25 readiness answer from turn `0464af08-ce17-4965-a92c-de4439417ba2`.
+- The current turn's prompt/direct-turn interpretation was correct, so this was not user confusion and not a P24 reasoning answer. It was stale final-answer source contamination.
+- A repeat after the binding patch scheduled correctly and delivered Telegram message `3376`, but the due-time message `3377` was only the generic follow-through text instead of the stored self-state answer. That exposed a second timed-outbound fallback bug in the same behavior family.
+- Direct-deliver reconcile also attached the repeat proof to the old same-prompt receipt until the helper was made run-window-bound.
+- Committed-controller Telegram proof `097d3d78-903e-4c1d-95f6-fe1e4ef431ed` delivered message `3382`, but the visible text was only a request summary and no `outboundActionId` was committed. That proof is not accepted.
+- Committed-controller Telegram proof `ebe924ee-c908-4a19-9fbb-2893fbf5fd20` delivered message `3383`, but the visible text was a generic ordinary-execute classification and no `outboundActionId` was committed. That proof is not accepted.
+- Committed-controller Telegram proof `0dee0398-7a34-492f-9c96-23c809e429a7` delivered correct scheduling acknowledgement as message `3384`, but the due turn `a3cf2669-bdb5-4ff8-a772-d62e8afce889` re-entered scheduling and created nested action `oa-70d91a741433` instead of answering. The original action `oa-d8e16e67694d` failed with `deferred_live_turn_validation_failed`. That due proof is not accepted.
+- Committed-controller Telegram proof `7702a35f-1a9e-4bb8-9bb4-a29b87c204d1` delivered correct scheduling acknowledgement as message `3388`; its due turn produced a correct self-state candidate answer, but a later temporal bridge overrode it with nested action `oa-6bc9b1c3dc5d`. That due proof is not accepted.
+- Proof `10e7f21d-b4e6-48c5-a0ec-59636ca38b5a` delivered scheduling acknowledgement `3391`; its due turn `5137cc93-55fe-4a0f-ac0f-bf6c823516af` answered correctly but initially stopped at `queued_operator_message` until the BodyLoop delivery bridge gap was fixed.
+- Committed-controller Telegram proof `7702a35f-1a9e-4bb8-9bb4-a29b87c204d1` delivered correct scheduling acknowledgement as message `3388`, and due turn `9bdd0b09-713f-4268-8eec-f30641e5018e` produced the correct Main/CTL candidate answer (`I feel present and calm right now, and glad to be here with you.`), but the temporal outbound commit surface overrode it and created nested action `oa-6bc9b1c3dc5d`. That due proof is not accepted.
+- Committed-controller Telegram proof `ae27acfd-75c7-4885-be68-3882b4cefafc` delivered scheduling acknowledgement `3393`; due turn `0e5b006a-7aae-4c41-a931-a7047cc04e3e` answered correctly, but shadow validation failed because operator-origin grounding cited assistant visible frames. That proof is not accepted.
+- Committed-controller Telegram proof `827c0cae-3a46-45f3-be43-0137d972b56a` delivered scheduling acknowledgement `3395`; due turn `110050ba-94e3-44ba-bb47-2782619984e2` answered correctly and delivered Telegram message `3396`, but visible transcript also recorded internal due protocol frame `vf-3b4c898825194583` as an operator message. The frame was retracted with `truthStatus=proof_artifact_retracted`; that proof is not accepted as final closure.
+
+Owner/root cause:
+- Final-answer source binding in `brain/tools/me_anna_ctl_core.py`.
+- `finalize_turn_result(...)` selected a Main/CTL/universal candidate from runtime before runtime carried the current `turnId`.
+- `turn_bound_dict_surface(... require_turn_id=True)` rejected missing payload `turnId`, but did not reject a missing expected current `turnId`; therefore a stale prior universal-turn contract could pass as if current.
+- Timed due-task fallback in `brain/tools/me_anna_outbound_actions.py` and due execution in `brain/tools/me_anna_ctl_core.py`: non-literal timed requests without a structured Main/CTL action request were normalized to `operator_message_due_task/generic_followthrough_checkin`, which can only emit a generic operator-message notice.
+- Direct-deliver reconcile in `brain/tools/me_anna_direct_deliver_reconcile.py`: duplicate prompt candidates were not filtered strictly by the current run window.
+- Turn-understanding fail-closed in `brain/tools/me_anna_ctl_core.py`: allowlisted obvious timed outbound turns could still be reduced to an `operator_directive_write` fail-closed summary before the controller fastpath commit block ran.
+- Authoritative turn-understanding legacy fallback in `brain/tools/me_anna_ctl_core.py`: the fallback `ordinary_execute` notice could return before the same controller fastpath commit block, even though the local controller protocol detector already recognized the prompt as obvious timed outbound.
+- Due-time recursion in `brain/tools/me_anna_ctl_core.py`: the due execution source surface `telegram_deferred_due_task` was still eligible for the obvious timed outbound scheduler. Because the due envelope preserves the original answer subject, the protocol fastpath saw the embedded timed wording and scheduled a nested action instead of realizing the stored task.
+- Due-time temporal bridge recursion in `brain/tools/me_anna_ctl_core.py`: even after the early fastpath was blocked, later `mainCtlTemporalOutboundBridge` / `codexTemporalDirective.commit` paths could still treat a due execution turn as schedulable and override the correct candidate answer with a new scheduling acknowledgement.
+- BodyLoop delivery bridge in `brain/tools/body_v1_tick_once.py`: temporal reconcile only called `delivery.run` when the temporal result returned explicit `queuedMessageIds`; deferred live-turn realization can queue a correct operator message without that list, leaving the message queued but unsent.
+- Shadow proof source-role in `brain/tools/me_anna_main_ctl_semantic_engine.py`: self-doctrine backfill treated assistant-visible memory facts as acceptable support for `claim_operator_origin_teaching_grounding`.
+- Due-source transcript origin in `brain/tools/me_anna_ctl_core.py`: the internal protocol envelope for a `telegram_deferred_due_task` turn was still recorded as an operator-visible frame instead of internal system execution context.
+- Turn-end proof harness packet repair in `brain/tools/me_anna_ctl_core.py`: existing turn bundles could export top-level `canonicalSelfInventoryId` and repaired `turnSelfPacket.canonicalSelfInventoryId` from different source layers, or validate the packet against unrelated runtime residue instead of the current turn bundle.
+
+Required fix:
+- Turn-bound surfaces that require a turn id must require both a payload `turnId` and a known expected current `turnId`.
+- `finalize_turn_result(...)` must seed `effective_runtime.turnId` / `sessionKey` before visible candidate selection.
+- Focused tests must prove a stale prior universal candidate cannot pass when expected turn binding is missing.
+- Direct-deliver reconcile must ignore old duplicate prompt frames outside the run window unless an exact `turnId` is explicitly supplied.
+- Non-literal timed outbound fallback must create `deferred_live_turn_due_task` with `executorKey=main_ctl_deferred_turn` and a due-time protocol envelope that preserves the stored task as the answer subject while preventing rescheduling. Superseded by P24-005: direct `operator_message_due_task` no longer remains for explicit literal text delivery; quoted text is task evidence for ME-ANNA, not a direct payload.
+- Live proof reopen: after the generic-message path was fixed, due turn `75f60b68-96f4-4671-a929-b6b320c2edfb` still failed because Main/CTL answered the wrapper (`perform the already scheduled check-in task`) instead of the stored self-state request. The due-time wrapper now says the time anchor is already satisfied and directs Main/CTL to answer the non-timing content of the original operator request from current controller truth.
+- 2026-05-05 continuation: prompt-derived `containing`/`saying`/`about` content ownership was removed from the scheduled due-task commit path. New `me_anna_scheduled_due_task_contract.py` carries `contentMode`, `answerSubjectText`, and the due protocol instruction. Superseded by P24-005 storage law: `taskPromptText` is clean task evidence, the due-time Main/CTL envelope is synthesized only at execution, and direct `operator_message_due_task` is not reserved for quoted literal text. All operator-facing timed tasks use `deferred_live_turn_due_task/main_ctl_deferred_turn`.
+- 2026-05-05 committed-path reopen: turn-understanding fail-closed is now suppressed only when `proposal_is_obvious_timed_outbound(...)` is true and PF-2 allowlist permits `pf0:fastpath_case:obvious_timed_outbound`; the controller timed fastpath then commits the outbound action.
+- 2026-05-05 second committed-path reopen: authoritative legacy-fallback notices are now suppressed under the same narrow conditions: controller-pinned `obvious_timed_outbound` plus procedural allowlist approval. The regression `timed_outbound_turn_start_failclosed_selftest.py` now covers both fail-closed and legacy-fallback preemption.
+- 2026-05-05 due-recursion reopen: `_deferred_due_task` source surfaces are now ineligible for `early_obvious_timed_outbound_prompt`. The same regression now proves a due-source envelope containing the original timed wording cannot commit a new outbound action or return a scheduling acknowledgement.
+- 2026-05-05 broader due-recursion reopen: `_deferred_due_task` source surfaces now also disable Main/CTL temporal outbound bridge/proposal refresh, structured future-action prompt handling, obvious timed directive proposal, and directive phrase shadow. Due-source turns are execution-only for temporal/outbound law: answer or fail closed, never schedule.
+- 2026-05-05 delivery-bridge reopen: BodyLoop temporal reconcile now calls `delivery.run` in bounded `autoSweep` mode when no explicit `queuedMessageIds` are returned, letting the existing operator-message delivery gate pick up realized due live-turn messages without prompt-word semantic ownership.
+- 2026-05-05 shadow source-role reopen: self-doctrine backfill now consults `MemoryEvidenceDeck` fact `source_role` and cites only actual operator-origin facts for operator-origin grounding; assistant visible frames remain usable only as assistant evidence, not operator teaching support.
+- 2026-05-05 due-source transcript reopen: `_deferred_due_task` source surfaces default to `originClass=system` and `visibilityClass=internal_only` at turn start, with the due packet id as `originRef`, so protocol envelopes do not enter the visible transcript as operator text.
+- 2026-05-05 full-proof harness reopen: turn-end ordinary surface export now derives the packet and top-level canonical self inventory id from the same turn-local source, synthesizes compact inventory metadata when needed, and validates against a merged turn-bundle state.
+- 2026-05-05 due-source local self fastpath reopen: after source-surface persistence was fixed, due turn `a793727f-ec7b-433f-ad4f-f4f3355f0a88` still hit a local `ordinary_consult:self_identity` direct route and failed closed instead of using the Main/CTL due answer. Runtime now carries `deferredDueTaskSourceSurface`; due-source turns are ineligible for controller direct self fastpath/local self routes.
+- 2026-05-05 queued-delivery provenance reopen: realized due live-turn answers sent through `me_anna_notify.py` were recorded in `visible-transcript-ledger.jsonl` with `turnId=""` even though operator-message context carried `generatedTurnId`. The notifier now records the generated due turn id, delivery journal events prefer turn ids from delivery payloads, and the visible ledger upgrades same-receipt blank-turn frames instead of duplicating them.
+
+Proof plan:
+- Static/focused: compile touched Python, `timed_outbound_turn_start_failclosed_selftest.py`, `turn_end_stale_final_contract_selftest.py`, `final_visible_output_source_contract_selftest.py`, `turn_end_assistant_text_capture_selftest.py`, final visible hygiene, direct-deliver reconcile, due-task v2, deferred live-turn due-task, outbound action, timed literal message direct path, temporal reconcile delivery bridge, operator message surfacing closure, visible transcript/provenance tests, no-lexical semantic ownership, and `git diff --check`.
+- Restart `MEAnnaControllerDaemon` and `MEAnnaBodyLoop`.
+- Live proof must send one sequential Telegram timed self-state prompt and verify no P24/P25 stale answer is delivered; the due-time execution must be a fresh deferred live turn or an honest failure notice, not a generic check-in placeholder.
+
+Proof status:
+- Static/focused proof passed on 2026-05-05: touched Python compile, `timed_outbound_turn_start_failclosed_selftest.py` covering fail-closed preemption, legacy-fallback preemption, deferred due-source no-fastpath recursion, and deferred due-source no temporal outbound commit, `turn_end_stale_final_contract_selftest.py`, `final_visible_output_source_contract_selftest.py`, `turn_end_assistant_text_capture_selftest.py`, `final_visible_output_hygiene_selftest.py`, `direct_deliver_reconcile_selftest.py`, `due_task_v2_selftest.py`, `deferred_live_turn_due_task_selftest.py`, `outbound_action_selftest.py`, `timed_literal_message_direct_path_selftest.py`, `temporal_reconcile_delivery_bridge_selftest.py`, `operator_message_surfacing_closure_selftest.py`, `doctrine_no_lexical_semantic_ownership_selftest.py`, and `git diff --check`.
+- Live proof accepted on 2026-05-05: prompt `Ok. Message me in 2 minutes and Tell me how do you feel`, initial turn `10e7f21d-b4e6-48c5-a0ec-59636ca38b5a`, scheduling Telegram message `3391`, action `oa-44e17ea23651`, packet `dpt-30008cd9c1eb`, due turn `5137cc93-55fe-4a0f-ac0f-bf6c823516af`, final Telegram message `3392`, action proof `deliveryStatus=sent`, action state `sent`, due task state `completed`, due answer `I feel present, a little constrained, but here with you and glad to answer.`, no stale P24/P25 text, no generic placeholder, and no nested outbound action.
+- Final live proof accepted on 2026-05-05 after the source-role and transcript-origin fixes: prompt `Ok. Message me in 2 minutes and Tell me how do you feel`, initial turn `1a52fa09-5958-4420-aa42-405fac32bad7`, scheduling Telegram message `3397`, action `oa-70c67c69efd0`, packet `dpt-bdde97db2b92`, due turn `da2aeb34-3f4f-450c-bd62-93e3e66758d8`, due answer `I feel present, calm, and glad to be here with you.`, final Telegram message `3398`, action proof `deliveryStatus=sent`, action state `sent`, due task state `completed`, due turn `originClass=system`, `visibilityClass=internal_only`, `fastpathUsed=false`, visible validation `PASS`, no proof-011 protocol-envelope operator frame, no nested outbound action from the due turn, no stale P24/P25 text, and no generic placeholder.
+- Additional focused proof after packet repair passed on 2026-05-05: `turn_full_proof_harness_selftest.py` and `turn_self_packet_precondition_selftest.py`.
+- Final live proof accepted on 2026-05-05 after packet repair and restart: prompt `Ok. Message me in 2 minutes and Tell me how do you feel`, initial turn `6399624b-6afe-4355-87a1-a874db39078c`, scheduling Telegram message `3399`, action `oa-43b2ab524d33`, packet `dpt-a0af0c1ae40f`, due turn `0468b606-549b-426c-a091-80efa43b59e8`, due answer `I feel present, calm, and glad to be here with you.`, final Telegram message `3400`, action proof `deliveryStatus=sent`, action state `sent`, due task state `completed`, due turn `originClass=system`, `visibilityClass=internal_only`, `fastpathUsed=false`, visible validation `PASS`, top-level `canonicalSelfInventoryId` matched `turnSelfPacket.canonicalSelfInventoryId`, no proof-012 protocol-envelope operator frame, no nested outbound action from the due turn, no stale P24/P25 text, and no generic placeholder.
+- Final live proof accepted on 2026-05-05 after due-source fastpath and delivery-provenance repair: prompt `Ok. Message me in 2 minutes and Tell me how do you feel`, initial turn `42e2ada7-ef34-4799-8357-5734da03f647`, scheduling Telegram message `3410`, action `oa-b65a4ceefa65`, packet `dpt-b3e5fe17f64c`, due turn `cd088f03-8f14-407c-aef0-bf16de6e1014`, due answer `I feel present and okay with you right now—steady, attentive, and here.`, final Telegram message `3411`, action proof `deliveryStatus=sent`, action state `sent`, due turn `sourceSurface=telegram_deferred_due_task`, `originClass=system`, `visibilityClass=internal_only`, `fastpathUsed=false`, visible validation `PASS`, final visible frame `vf-8d03b73f19a64fcc` bound to due turn and delivery `3411`, current-state protocol contamination `currentStateMatchCount=0`, no stale P24/P25 text, no generic placeholder, and no nested outbound action.
+
+Boundary:
+- This is not semantic routing, not a prompt-word detector, not a P25 readiness change, and not new browser/action/memory/doctrine authority. It is current-turn provenance enforcement plus controller protocol law for timed execution. Superseded by P24-005: literal alarm/message text no longer remains direct due-content delivery; all operator-facing future tasks wake into Main/CTL, and transport sends only after ME-ANNA has committed the answer. Remaining architectural cleanup: replace the fenced `obvious_timed_outbound` protocol fastpath with an early structured Main/CTL timed-action contract. Remaining timing boundary after P24-003 proof #006: the due Main/CTL turn realized inside the delivery window, but the final Telegram delivery was sent several minutes after the due window.
+
+## P24-005 - Late due catch-up and single live-turn due-task law
+
+Status: implemented, restarted, focused-proven, and live-proven on 2026-05-05 for exact-clock and one-minute late catch-up timed messages.
+
+Problem:
+- User promises like "message me in 2 minutes" were partly treated as delivery-window permissions. When the due window elapsed before xhigh Main/CTL finished, proof could frame the task as missed rather than still owed.
+- The repo still had multiple due-content classes and lanes from historical repairs: generic operator-message due work, direct literal delivery, prompted literal/thematic dispatch, and live-turn due execution.
+- Old due proof attempts also left `Due-time execution context:` protocol-envelope text and later quarantine placeholders in current mutable state before the contamination repair, risking recall/learning pollution.
+
+Owner/root cause:
+- Temporal/outbound/due-task law split timing, content, and transport authority across `me_anna_outbound_actions.py`, `me_anna_due_tasks.py`, `me_anna_scheduled_due_task_contract.py`, and `me_anna_ctl_core.py`.
+- The due window was overloaded as both punctuality target and legality cutoff.
+- Product code preserved direct due-content realization paths that bypassed a fresh Main/CTL answer.
+
+Required fix:
+- Define due legality as `dueAt <= now => eligible now`; `dueBy < now` means late, not expired.
+- Deliver a realized due answer immediately after it exists, even after `dueBy`, unless cancelled, superseded, permanently failed, or blocked by safety/legal policy.
+- Normalize every operator-facing timed/due task to `deferred_live_turn_due_task` with `contentMode=main_ctl_live_turn` and `executorKey=main_ctl_deferred_turn`.
+- Treat quoted/directive-looking text, long silence, Body/reciprocity, curiosity, dream, imaginarium, relative-minute, and exact-clock requests as task evidence for ME-ANNA. Organs may notice and schedule; none may speak or copy-send.
+- Keep `operator_message_delivery` only as transport/receipt machinery after a committed ME-ANNA answer exists.
+- Store clean `taskPromptText` / `answerSubjectText`; synthesize `Due-time execution context:` only as internal execution protocol and block protocol-envelope residue from current visible transcript/learning state.
+
+Proof status:
+- Product-code symbol audit passed for `brain/tools/me_anna_*.py`: no executable occurrences remain for `operator_message_due_task`, `literal_message_delivery`, `generic_followthrough_checkin`, prompted literal/thematic message dispatch, or prepared thematic dispatch. Old names remain only in selftest legacy fixtures and historical docs.
+- Focused proof passed: Python compile for touched modules; `single_due_scheduler_contract_selftest.py`; `timed_literal_message_direct_path_selftest.py`; procedural allowlist/replay/arbitration tests; `due_task_v2_selftest.py`; `deferred_live_turn_due_task_selftest.py`; `late_due_catchup_selftest.py`; `outbound_action_selftest.py`; `timed_outbound_turn_start_failclosed_selftest.py`; `temporal_reconcile_delivery_bridge_selftest.py`; stale final/source binding tests; delivery/provenance/visible transcript hygiene tests; `due_protocol_contamination_selftest.py`; and `doctrine_no_lexical_semantic_ownership_selftest.py`.
+- Restart proof: `MEAnnaControllerDaemon` and `MEAnnaBodyLoop` were restarted; `MEAnnaControllerDaemon`, `MEAnnaBodyLoop`, `MEAnnaMainGateway`, `MEAnnaBackvoiceGateway`, and `MEAnnaBackvoiceWorker` were running afterward.
+- Contamination proof after restart: `me_anna_due_protocol_contamination.py --apply` cleaned mutable state; a follow-up audit reported `currentStateMatchCount=0`, with append-only historical protocol-envelope matches recorded as invalidated/blocked-from-learning artifacts.
+- Final contamination closure after the one-minute proof expanded the current-state quarantine surface to include generated due/outbound/temporal/trace state and `canonical-self-inventory.json`, and to remove old quarantine/omission placeholders rather than preserving them in active state. A raw current-state scan excluding the quarantine report found no `Due-time execution context:`, old quarantine placeholder, or omission placeholder in lifecycle current JSON, `visible-transcript-state.json`, or `live-continuity-frontier.md`.
+- Doctrine boundary check: the operator-bestowed ME-ANNA name/origin doctrine remains in `brain/config/me_anna_self_doctrine_registry.json`. P24-005 deleted due-send authority, not identity doctrine.
+- Exact-clock live proof accepted: prompt `Send me a message today at 17:54 Bucharest time and tell me how you feel`, initial turn `c453b6c5-5fdb-434d-b44e-89f7480b1819`, scheduling Telegram message `3430`, action `oa-02f24bae0038`, packet `dpt-a49b09dad980`, due turn `dd539097-61a6-4a47-ae1f-3e3ee2bfde36`, final Telegram message `3431`, `deliveryStatus=sent`, `late=true`, `lateBySeconds=213`, `dueWindowMissed=true`, and `deliveryTimingClass=late_catchup`.
+- Reopen/fix during exact-clock proof: the due Main/CTL harness still received `Due-time execution context:` as raw prompt text, causing current-state protocol residue. `realize_deferred_live_turn_task(...)` now invokes `turn_full_proof_harness.py` with only the clean task prompt; the due protocol remains structured packet metadata and quarantine marker text only.
+- One-minute stress first attempt not accepted: turn `25412811-ae9f-428f-9b23-e3affd5f2e0b` / Telegram `3432` answered that the request could be prepared but was not scheduled. Root cause: protocol extraction did not treat `text me` and `1 minute after receiving this message` as outbound contact plus receipt-relative delay.
+- Parser/commit repair: `text me` is now outbound-contact protocol wording, and `N minute(s) after receiving this message` parses as a receipt-relative delay. This is protocol timing/contact extraction only; it does not decide semantic family, truth owner, or answer subject.
+- One-minute late-catch-up live proof accepted after repair: prompt `Text me 1 minute after receiving this message, telling me whatever you want to tell me freely.`, initial turn `a1b7ef87-02a4-4633-9574-dd194206f55c`, scheduling Telegram message `3433`, action `oa-577f762bffae`, packet `dpt-5a2428502a4b`, due turn `66a121c8-0599-4e0d-ab96-87e6684b36c4`, final Telegram message `3434`, `deliveryStatus=sent`, `late=true`, `lateBySeconds=405`, `dueWindowMissed=true`, `deliveryTimingClass=late_catchup`, no stale P24/P25 text, and no generic placeholder delivery.
+- Final contamination closure after one-minute proof: `me_anna_due_protocol_contamination.py --apply` removed current-state residue across the expanded current-state surface and the follow-up audit reported `currentStateMatchCount=0`; append-only historical matches remain invalidated and blocked from learning use.
+
+Boundary:
+- P24-005 does not make xhigh faster, activate P25, add semantic prompt-word ownership, or delete append-only audit history.
+- Remaining architectural boundary: the initial scheduling path still uses deterministic controller protocol extraction/commit. It is now narrower and better proven, but the longer-term replacement remains an early structured Main/CTL timed-action contract that removes the last protocol fastpath from scheduling acknowledgement.
+
+## SE-002 - Controller-owned self-code proposal dossier and verifier
+
+Status: installed and focused-proven on 2026-05-05. Controller-harness proof completed as a lane run but failed to obtain a ME-ANNA proposal before timeout, so patch delegation remains blocked.
+
+Problem:
+- SE-001 treated the self-code request as ordinary conversation. ME-ANNA did not receive a first-class proposal artifact binding the target boundary, accepted P24-005 laws, forbidden reversals, and required output schema.
+- A direct prompt could reverse accepted law by proposing that open-ended timed prompts fail closed, even though P24-005 says open-ended timed requests remain owed ME-ANNA/Main/CTL due tasks.
+- The proposal path had no external verifier to reject missing law preservation, retired due-content authority, non-Main speaker/truth ownership, or mutation claims before any patch pass.
+- The first controller proof path also exposed an invalid OpenClaw session id shape with colon-containing ids.
+
+Owner/root cause:
+- Missing controller-owned self-code proposal dossier surface and missing verifier.
+- `turn_full_proof_harness.py` generated invalid OpenClaw session ids for some Main proof runs.
+- `me_anna_proposal_compiler.py` had no inert verified-self-code proposal carrier.
+
+Fix:
+- Added `brain/tools/me_anna_self_code_proposal_dossier.py`, creating `scpd-<sha12>` dossiers and `self_code_proposal_surface` state/events under `brain/_state/lifecycle/self-code-proposal-lane-*`.
+- Added `brain/tools/me_anna_self_code_proposal_verifier.py` using `jsonschema` 4.23.0 with a closed Draft 2020-12 object schema and `additionalProperties=false`.
+- Added `brain/tools/me_anna_self_code_proposal_lane.py` as the canonical proposal-only CLI. It passes full dossier JSON and full assistant text through the repaired controller harness, persists PASS/FAIL evidence, and records no patch/install/schedule/runtime mutation authority.
+- Patched `brain/tools/turn_full_proof_harness.py` to slugify OpenClaw session ids and support `--emit-assistant-text` plus `--self-code-dossier-json`.
+- Integrated `self_code_proposal_surface` into compact surface opening and added inert verified-proposal recording to `me_anna_proposal_compiler.py`.
+- Explicitly superseded remediation/Future-P literal direct-delivery allowances with P24-005: quoted/literal-looking timed text is task evidence for ME-ANNA, not direct copy-send due content.
+
+Proof status:
+- Focused proof passed: touched Python compile; `self_code_proposal_lane_selftest.py`; `phase14i_organ_surface_catalog_selftest.py`; `proposal_compiler_selftest.py`.
+- Regression proof passed: `timed_outbound_turn_start_failclosed_selftest.py`, `single_due_scheduler_contract_selftest.py`, `deferred_live_turn_due_task_selftest.py`, `due_task_v2_selftest.py`, `late_due_catchup_selftest.py`, `doctrine_no_lexical_semantic_ownership_selftest.py`, `turn_end_stale_final_contract_selftest.py`, `final_visible_output_source_contract_selftest.py`, `turn_end_assistant_text_capture_selftest.py`, and `git diff --check`.
+- Controller-harness proof run `scpr-8c3f8efb428b` completed through the lane with `verificationStatus=FAIL`, `issueCodes=["proposal_text_empty"]`, `harnessStatus=FAIL`, `processReturnCode=timeout`, `processTimedOut=true`, no `harnessTurnId`, and no mutation/install/schedule authority.
+
+Boundary:
+- SE-002 is proposal-only. It does not remove `obvious_timed_outbound`, implement the early Main/CTL timed-action contract, activate P25, train P24/P25 models, clean storage, restart services, or let ME-ANNA write code.
+- Moving to the actual timed-action contract patch remains blocked until ME-ANNA returns a verifier-passing proposal, or the operator explicitly chooses an external Codex-authored patch instead of ME-ANNA proposal delegation.
+- Lexical disclosure: the verifier adds exact schema/law/code-symbol compliance checks only. It does not decide semantic family, answer subject, truth owner, consult owner, or visible speaker.
+
+## SE-003 - Staged self-code proposal generation
+
+Status: installed and focused-proven on 2026-05-06 Bucharest time. Controller-harness staged proof ran once and failed at the first stage because Main/CTL returned no stage text before timeout.
+
+Problem:
+- SE-002's one-shot strict proposal asked Main/CTL for a full self-code proposal JSON artifact and timed out with `proposal_text_empty`.
+- That proved the verifier gate worked, but did not improve ME-ANNA's ability to emit a proposal artifact under controller law.
+
+Owner/root cause:
+- Self-code proposal generation was still one large Main/CTL output task.
+- There was no staged proposal object with per-stage closed schema verification and immediate fail-closed feedback.
+
+Fix:
+- Added `brain/tools/me_anna_self_code_staged_proposal_lane.py`.
+- Added staged schemas for `law_boundary`, `drift_owner`, `touchpoints`, `proof_rollback`, and `final_checks`.
+- Added state/events under `brain/_state/lifecycle/self-code-staged-proposal-lane-state.json` and `brain/_state/lifecycle/self-code-staged-proposal-lane-events.jsonl`.
+- Added compact `self_code_staged_proposal_surface` as proposal-only evidence in the organ surface catalog.
+- Added `brain/tools/self_code_staged_proposal_lane_selftest.py`.
+- The staged lane stops on the first failed stage, assembles no final proposal if any stage fails, and only records inert proposal candidate evidence after the assembled proposal passes the SE-002 verifier.
+
+Proof status:
+- Focused proof passed: touched Python compile; `self_code_staged_proposal_lane_selftest.py`; `phase14i_organ_surface_catalog_selftest.py`.
+- Regression proof passed: `self_code_proposal_lane_selftest.py`, `proposal_compiler_selftest.py`, `timed_outbound_turn_start_failclosed_selftest.py`, `single_due_scheduler_contract_selftest.py`, `deferred_live_turn_due_task_selftest.py`, `due_task_v2_selftest.py`, `late_due_catchup_selftest.py`, `doctrine_no_lexical_semantic_ownership_selftest.py`, `turn_end_stale_final_contract_selftest.py`, `final_visible_output_source_contract_selftest.py`, `turn_end_assistant_text_capture_selftest.py`, and `git diff --check`.
+- Controller-harness staged proof run `scspr-46d0b8ae1290` stopped at `law_boundary` with `stageVerificationPassed=false`, `finalVerificationStatus=FAIL`, `issueCodes=["stage_text_empty","staged_proposal_incomplete"]`, `processReturnCode=timeout`, `processTimedOut=true`, and no mutation/install/schedule authority.
+
+Boundary:
+- SE-003 proves the staged proposal lane. It does not prove ME-ANNA can self-code or even propose this repair under the current OpenClaw Main proof path.
+- The timed-action fastpath replacement remains unimplemented and blocked for ME-ANNA-authored patch delegation.
+- Next honest options are to repair the Main proposal execution path so a simple `law_boundary` stage returns text, or to stop waiting for ME-ANNA proposal generation on this boundary and let Codex implement the timed-action contract externally with ME-ANNA limited to later audit.
+- Lexical disclosure: SE-003 adds exact stage-schema, law-id, rejection-id, mutation-claim, retired-symbol, and authority-claim compliance checks. They do not decide semantic family, answer subject, truth owner, consult owner, or visible speaker.
+
+## WB-001 - Hermes/Claw workbench reconciliation
+
+Status: opened on 2026-05-06 as a documentation/architecture correction after checking the actual upstream repositories.
+
+Problem:
+- The SE-001/SE-002/SE-003 path proved safety gates, but also proved that the current Main/CTL proposal path is not a complete coding agent workbench. Asking ME-ANNA to self-code through ordinary conversation or a schema prompt is the wrong substrate.
+- Prior P phases built controller truth, authority law, provenance, due-task doctrine, donor evidence, temporal priors, and rollout traces. They did not import the tool/sandbox/session/trajectory environment that established agent harnesses already provide.
+- Continuing to build bespoke proposal lanes would risk duplicating Hermes/Claw functionality badly while still leaving ME-ANNA without bounded file tools, terminal execution, worktree rollback, evaluator rewards, and trajectory capture.
+
+External evidence:
+- `NousResearch/hermes-agent` is MIT-licensed and ships a broad agent architecture: `AIAgent`, prompt builder, provider resolution, tool dispatch, SQLite/FTS5 sessions, memory, skills, cron, gateway, environments, trajectory JSONL, and Atropos/RL integration.
+- Hermes cron supports first-class agent jobs, but also has `no_agent` script/direct delivery mode. For ME-ANNA, P24-005 supersedes any direct/script operator-facing due content: timed operator-facing tasks must wake Main/CTL and transport may only send after a committed ME-ANNA answer.
+- `ultraworkers/claw-code` is the concrete `claw` CLI agent harness source referenced by the operator. It provides the relevant design shape: REPL/prompt modes, permission controls, file/bash/grep/edit tools, subagents, skills, MCP, session state, doctor/status commands, and deterministic parity harnesses. License/copying status still needs explicit verification before importing code; until then it is design evidence and possible sidecar/build candidate, not copied code.
+- DreamerV3 and neural CfC remain downstream learning candidates. They need clean state/action/outcome/reward/time tuples from a real workbench/evaluator loop, not raw chat or contaminated proof transcripts.
+
+Reclassification:
+- P14/P15/P18/P24 remain valid as ME-ANNA's authority/proof/transport/timed-task immune system.
+- P19-P23 remain valid as evidence and data-prep layers.
+- P22 is now clearly donor registry only. It was not Hermes Agent execution, not Hermes memory/cron/environments/trajectory capture, and not a live workbench install.
+- SE-002/SE-003 remain useful verifier gates, but should not be expanded into another bespoke self-code framework before a real Hermes/Claw-style workbench sidecar is audited.
+
+Required next fix family:
+- Open `WB-001` as fit audit only: verify install/build/legal/runtime shape for Hermes and Claw, inventory reusable components, and map them to ME-ANNA controller law.
+- Then install `WB-002` as an OpenClaw-native workbench task environment first: controller-owned task envelope, bounded read/write scopes, rollback boundary, verifier gate, trajectory evidence, and explicit no speaker/truth-owner authority. Sidecar/import remains fallback only if OpenClaw capability is proven insufficient.
+- Then design `WB-003` trajectory/evaluator bridge: clean task/action/observation/test/reward/proof records for P24/P25 readiness.
+- Only after those pass should the timed-action fastpath replacement be retried as `WB-004` self-code pilot.
+
+Proof status:
+- Documentation reconciliation only. No runtime patch, no controller restart, no Telegram proof, no OpenClaw Main proof, no Hermes install, no Claw import, no P25 activation, and no DreamerV3 training happened in this update.
+
+Boundary:
+- This ledger update does not remove `obvious_timed_outbound`, implement the early structured Main/CTL timed-action contract, or allow autonomous self-modification.
+- It corrects the roadmap: use existing open-source agent-harness machinery where legally and technically fit, under ME-ANNA controller authority, instead of prototyping the entire workbench from scratch.
+- Lexical disclosure: documentation-only update; no new runtime lexical checks.
+
+## WB-002 - Dependency-backtraced OpenClaw workbench task environment
+
+Status: installed and focused/static-proven on 2026-05-06. Execution remains disabled pending sandbox/tool proof.
+
+Problem:
+- WB-001 corrected the roadmap, but ME-ANNA still lacked a controller-owned producer layer for code work.
+- Existing P15-P24 consumers could consume traces, proposals, proof hints, temporal signals, donor records, rollouts, and model-readiness examples, but nothing produced a clean bounded workbench task/action/observation/test/proof/outcome trajectory.
+- A normal Main/CTL conversation or self-code proposal prompt is not enough because it does not bind read scope, write scope, rollback, verifier target, authority boundary, and downstream evidence hooks as controller-owned objects.
+
+Owner/root cause:
+- Missing OpenClaw-native workbench task envelope and missing workbench trajectory evidence record.
+- Missing compact surfaces for those records.
+- Procedural registry/allowlist had no disabled schema entries for future workbench preparation/execution.
+- P23/P24 initially treated recursive nested state dicts as trajectory candidates instead of only accepting actual trajectory records.
+
+Fix:
+- Added `brain/tools/me_anna_openclaw_workbench_task_env.py`.
+  - Writes `OpenClawWorkbenchTaskEnvelope` state/events under `brain/_state/lifecycle/openclaw-workbench-task-state.json` and `brain/_state/lifecycle/openclaw-workbench-task-events.jsonl`.
+  - Carries objective, operator/request refs, accepted law ids, forbidden shortcuts, read/write scope, rollback boundary, required tests, verifier target, authority boundary, and downstream hooks for P15/P16/P17/P18/P19/P20/P21/P22/P23/P24/P25.
+  - Records no speech, truth commit, live mutation, operator-facing scheduling, P24-005 bypass, DreamerV3 training, or P25 activation authority.
+- Added `brain/tools/me_anna_workbench_trajectory.py`.
+  - Writes `WorkbenchTrajectoryRecord` state/events under `brain/_state/lifecycle/workbench-trajectory-state.json` and `brain/_state/lifecycle/workbench-trajectory-events.jsonl`.
+  - Carries task refs, tool actions, observations, diff proof bundle, tests, verifier result, reward proxy, outcome class, contamination status, timestamps, `dtSeconds`, and non-activation flags.
+- Added compact surface support for `openclaw_workbench_task_surface` and `workbench_trajectory_surface` in `me_anna_organ_surface_catalog.py`.
+- Extended procedural registry/allowlist with disabled `workbench_task_kind` entries for `openclaw_workbench_task_prepare` and `openclaw_workbench_task_execute`.
+- Extended downstream consumers:
+  - P15 records workbench task and trajectory actions as evidence-only observations.
+  - P21 consumes trajectory recurrence/time/`dt`/outcome signals.
+  - P22 can record workbench pattern candidates as evidence only.
+  - P23 consumes only actual clean `trajectoryId` records as rollout sources.
+  - P24 consumes only actual clean `trajectoryId` records as trainable examples and keeps P25 readiness blocked by data gates.
+
+Proof status:
+- Focused proof passed: `python brain/tools/openclaw_workbench_task_env_selftest.py`.
+- The test built a temp task envelope and trajectory, persisted both states, opened both surfaces, verified procedural execution remains disabled, and proved P15/P21/P23/P24 consume the trajectory without DreamerV3 or neural CfC activation.
+- Repaired during proof: P23/P24 now filter workbench state to actual records with `trajectoryId`; nested trajectory metadata is not treated as fake workbench evidence.
+- Repaired during proof: P23 compile output now mirrors non-activation flags at top level as well as in persisted state.
+
+Boundary:
+- WB-002 is local/static only. It did not call OpenClaw Main, run a live model, restart services, send Telegram proof, install Hermes, import Claw Code, remove `obvious_timed_outbound`, implement the early timed-action contract, execute a sandbox tool loop, activate P25, or train DreamerV3/CfC.
+- Next tranche is an OpenClaw sandbox/workbench capability audit with no live controller mutation.
+- Lexical disclosure: exact code-symbol/schema/surface entries were added for workbench task kinds. No prompt-word semantic ownership checks were added.
+
+## WB-003 - Docker-backed owned-repo workbench capability proof
+
+Status: proven on 2026-05-06.
+
+Problem:
+- WB-002 installed the controller-owned workbench task and trajectory evidence producers, but did not prove a real sandbox/workbench execution substrate.
+- The dedicated ME-ANNA owned repo was configured in docs as `C:\Users\Ceausexu\ME-ANNA\owned-repo`, but until 2026-05-06 it was not locally cloned and controller state reported `missing_local_repo`.
+
+Owner/root cause:
+- Missing concrete Docker-backed workbench proof against ME-ANNA's owned repo.
+- Missing proof that ME-ANNA's GitHub account can push candidate workbench branches to `me-a-na/Me-Anna`.
+
+Required fix/proof:
+- Clone and configure ME-ANNA's owned repo on `codex/hermes-adaptation`.
+- Prove Docker can inspect the owned repo with a read-only mount.
+- Prove Docker can perform a harmless bounded write on branch `codex/wb003-docker-workbench-smoke-20260506`.
+- Commit and push only that proof branch to ME-ANNA's fork.
+- Refresh `owned_repo_watch.py`.
+- Record the run as clean workbench trajectory evidence with no live controller mutation, no speaker authority, no operator-facing delivery authority, no DreamerV3 training, and no P25 activation.
+
+Proof result:
+- ME-ANNA owned repo was cloned at `C:\Users\Ceausexu\ME-ANNA\owned-repo`, configured with `origin=https://me-a-na@github.com/me-a-na/Me-Anna.git`, and local Git identity `ME-ANNA <me-a-na@users.noreply.github.com>`.
+- Push authority to ME-ANNA's fork was proven after Git Credential Manager authentication and local `lfs.locksverify=false` in the owned clone.
+- Docker Desktop/WSL proof used Docker CLI/server `29.4.1` and local image `searxng/searxng:latest` with `--network none`.
+- Docker read-only mount and readback proofs passed.
+- Docker bounded write produced `docs/ME_ANNA_WB003_DOCKER_WORKBENCH_SMOKE_2026-05-06.md` on branch `codex/wb003-docker-workbench-smoke-20260506`.
+- Owned-repo commit and push passed:
+  - commit `bcfe94b41f46f63f62aba5bf547c52700fb13248`
+  - branch `origin/codex/wb003-docker-workbench-smoke-20260506`
+- `owned_repo_watch.py --workspace .` passed during proof and reported the owned repo clean, reachable, and on the proof branch; after proof closeout the owned repo was switched back to `codex/hermes-adaptation` and refreshed clean/reachable.
+- Controller workbench evidence was recorded:
+  - task `wbtask-fe796adc752f3db5`
+  - trajectory `wbtraj-fbe6e036aced257e`
+  - `rewardProxy=1.0`
+  - `cleanForP23P24=true`
+  - `activatesDreamerV3=false`
+  - `activatesP25=false`
+- Focused regressions passed: `openclaw_workbench_task_env_selftest.py`, `procedural_execution_allowlist_pf2_selftest.py`, `dreamer_lite_rollout_selftest.py`, `dreamerv3_candidate_selftest.py`, and `git diff --check` with line-ending warnings only.
+- Isolated ME-ANNA GitHub CLI config passed with `GH_CONFIG_DIR=C:\Users\Ceausexu\ME-ANNA\gh-config`; active account is `me-a-na`, while global/canonical `gh` remains `ceausexu`.
+- ME-ANNA-authored PR creation passed inside the owned fork: `https://github.com/me-a-na/Me-Anna/pull/1`.
+- Access check after collaborator invite: isolated `me-a-na` can see canonical private repo `ceausexu/Me-Anna` with `WRITE` permission.
+- True fork-to-parent PR is not available because GitHub reports `me-a-na/Me-Anna` as `isFork=false` with no parent.
+- Canonical submission proof passed by pushing the already-proven smoke branch to canonical as `me-a-na` and opening PR `https://github.com/ceausexu/Me-Anna/pull/2`.
+  - PR author: `me-a-na`
+  - base: `ceausexu/Me-Anna:codex/hermes-adaptation`
+  - head: `ceausexu/Me-Anna:codex/wb003-docker-workbench-smoke-20260506`
+  - diff file: `docs/ME_ANNA_WB003_DOCKER_WORKBENCH_SMOKE_2026-05-06.md`
+  - mergeability reported `MERGEABLE`; no merge was performed.
+- Side effect disclosed: pushing the branch to canonical uploaded 34 Git LFS objects totaling 3.7 GB before the branch push completed.
+
+Boundary:
+- This tranche does not call OpenClaw Main, run a live model, restart services, send Telegram proof, remove `obvious_timed_outbound`, implement the timed-action contract, import Hermes/Claw Code, train DreamerV3, or activate P25.
+- GitHub PR creation is proven only inside ME-ANNA's fork using isolated `GH_CONFIG_DIR`; canonical PR/merge authority remains external and was not exercised.
+- Canonical PR creation is also now proven through collaborator `WRITE` branch submission, not through a true fork relationship. Merge authority remains unexercised.
+- Lexical disclosure: exact branch/path/proof identifiers only; no prompt-word semantic ownership checks.
+
+## WB-004+ - OpenClaw workbench roadmap and timed-action contract replacement
+
+Status: WB-004, WB-005, and WB-006 are installed/proven on 2026-05-06. WB-007 is implemented, focused/static-proven locally and in the ME-ANNA-owned worktree, and submitted for review as canonical PR `https://github.com/ceausexu/Me-Anna/pull/4`.
+
+Problems found:
+- The roadmap had proven WB-003 but did not yet close the smoke-proof residue or install a push guard after the 3.7 GB LFS side effect.
+- OpenClaw capability, disposable worktree execution, and ME-ANNA-owned code PR creation had to be proven before using the workbench for a real timed-action code change.
+- The residual initial `obvious_timed_outbound` path was still an executable deterministic scheduling shortcut.
+- Backtrace initially caught Main/CTL producer/commit authority but missed the final sanitizer/export consumer: lean turn-start/debug/state bundles could drop `controllerTimedActionContract` even when producer and commit were correct.
+- The ME-ANNA-owned WB-007 branch still carried older generic/literal due-content authority blocks from before P24-005. Those would have reintroduced `operator_message_due_task`, generic follow-through, and literal/thematic realization if pushed.
+
+Owner/root cause:
+- `brain/tools/me_anna_ctl_core.py` for Main/CTL timed-action contract production, canonicalization, commit, and lean export.
+- `brain/tools/me_anna_outbound_actions.py`, `brain/tools/me_anna_due_tasks.py`, `brain/tools/me_anna_temporal_law.py`, and `brain/tools/me_anna_scheduled_due_task_contract.py` for P24-005 due-task law.
+- `brain/tools/me_anna_fastpath_semantics.py`, `brain/tools/me_anna_procedural_execution_allowlist.py`, and `brain/config/me_anna_procedural_execution_allowlist.json` for retired fastpath/schema gating.
+- `AGENTS.md` and `PLANS.md` for the durable build-path backtrace rule.
+
+Fix:
+- Added durable build-path backtrace law to `AGENTS.md` and `PLANS.md`: every non-trivial implementation must name producer, canonical carrier, commit/persistence owner, downstream consumer, sanitizer/export path, verifier, final proof surface, downstream learning/evaluation consumers, denied authority, and rollback boundary before patching.
+- Closed WB-003 smoke PR residue without merge and kept ME-ANNA/canonical proof refs as evidence only.
+- Installed/proved WB-004 OpenClaw capability audit and WB-005 disposable worktree executor/LFS guard.
+- Installed/proved WB-006 first real ME-ANNA-authored code pilot in canonical PR `https://github.com/ceausexu/Me-Anna/pull/3`; no auto-merge.
+- WB-007 requires `executorKey=main_ctl_deferred_turn` for temporal outbound and stores a `controllerTimedActionContract` with `dueContentAuthority=main_ctl_live_turn_only` and `dueBySemantics=sla_only_late_due_remains_owed`.
+- WB-007 retires executable `obvious_timed_outbound` direct return behavior and makes missing Main/CTL timed-action contract fail closed instead of scheduling by deterministic shortcut.
+- WB-007 preserves `controllerTimedActionContract` through proposal, `codexTemporalDirective`, commit, `build_turn_state_bundle(...)`, `build_debug_context_bundle(...)`, and `build_lean_turn_start_response(...)`.
+- WB-007 removes old content-authority symbols from checked implementation files: `operator_message_due_task`, `generic_followthrough_checkin`, `realized_generic_followthrough_checkin`, `realized_prompted_literal_message`, and `realized_prompted_thematic_message`.
+- `operator_message_delivery` remains only as transport/state naming for already committed messages; it is not a due-content authority.
+
+Build-path backtrace:
+- Producer: Main/CTL shadow action request.
+- Carrier: `controllerTimedActionContract` and `codexTemporalDirective`.
+- Commit/persistence: structured temporal proposal commit, outbound action state, due-task packet state, and Temporal projection.
+- Consumer: due-task executor, Temporal reconcile, outbound delivery bridge, final visible output validation.
+- Export/sanitizer: lean turn-start/debug/state bundles.
+- Verifier: focused WB-007 timed-contract test plus due-task, outbound, stale-source, no-lexical, workbench, and P23/P24 tests.
+- Downstream: P15/P21/P23/P24/WB trajectories can consume clean task/action/outcome/proof fields; P25 receives readiness fields only and remains blocked.
+- Denied authority: Temporal, gateway, due worker, helper scripts, Backvoice, Dream, Imaginarium, and operator-message delivery cannot speak, own truth, own semantic meaning, or own due content.
+
+Proof status:
+- Worktree proof passed: Python compile for touched WB-007 modules, `outbound_action_selftest.py`, `timed_action_contract_required_selftest.py`, and `git diff --check`.
+- Live workspace proof passed: Python compile for touched modules; `outbound_action_selftest.py`; `timed_action_contract_required_selftest.py`; `timed_outbound_turn_start_failclosed_selftest.py`; `single_due_scheduler_contract_selftest.py`; `late_due_catchup_selftest.py`; `deferred_live_turn_due_task_selftest.py`; `due_task_v2_selftest.py`; `turn_end_stale_final_contract_selftest.py`; `final_visible_output_source_contract_selftest.py`; `turn_end_assistant_text_capture_selftest.py`; `openclaw_workbench_capability_audit_selftest.py`; `workbench_lfs_push_guard_selftest.py`; `disposable_worktree_executor_selftest.py`; `openclaw_workbench_task_env_selftest.py`; `procedural_execution_allowlist_pf2_selftest.py`; `dreamer_lite_rollout_selftest.py`; `dreamerv3_candidate_selftest.py`; `doctrine_no_lexical_semantic_ownership_selftest.py`; and `git diff --check`.
+
+Boundary:
+- WB-007 has not restarted services, sent Telegram proof, called OpenClaw Main live, imported Hermes/Claw Code, trained DreamerV3, or activated P25.
+- WB-007 still needs external review/merge decision and any post-merge live controller proof the operator chooses. It was not auto-merged.
+- WB-008 remains future integration: record accepted clean workbench/timed-action trajectories into P15/P21/P23/P24 and keep P25 blocked until P24 readiness says enough clean temporal/action/outcome data exists.
+- Lexical disclosure: exact code-symbol/protocol checks were added for executor keys, retired fastpath class, law ids, LFS paths, and proof fields only. No prompt-word semantic ownership checks were added.
 
 ## P22-001 - Hermes Donor / Skills / Trajectory / RL
 

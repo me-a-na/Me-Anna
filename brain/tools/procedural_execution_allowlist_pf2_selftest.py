@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import json
+import os
 import pathlib
 import shutil
 import sqlite3
@@ -28,7 +30,7 @@ def main() -> int:
         me_anna_procedural_schema_registry.refresh_registry_state(
             workspace,
             action_kinds=["long_silence_checkin", "timed_commitment", "bounded_followup"],
-            due_task_classes=["operator_message_due_task", "directive_state_write_due_task"],
+            due_task_classes=["deferred_live_turn_due_task", "directive_state_write_due_task"],
             consult_registry={
                 "topLevelClasses": [
                     {"classKey": "self_identity", "summary": "Identity consult."},
@@ -39,8 +41,76 @@ def main() -> int:
 
         refreshed = me_anna_procedural_execution_allowlist.refresh_state(workspace)
         expect(int(refreshed.get("enabledCount") or 0) == 2, "PF-2 allowlist should expose exactly two enabled entries in the default floor", failures)
-        expect(int(refreshed.get("disabledCount") or 0) == 2, "PF-2 allowlist should expose exactly two disabled entries in the default floor", failures)
+        expect(int(refreshed.get("disabledCount") or 0) == 5, "PF-2 allowlist should expose exactly five disabled entries in the default floor", failures)
         expect(int(refreshed.get("invalidSchemaCount") or 0) == 0, "PF-2 allowlist should not treat default registry-backed entries as invalid", failures)
+
+        timed_commitment = me_anna_procedural_execution_allowlist.evaluate_route_allowlist(
+            workspace,
+            schema_id_value=me_anna_procedural_schema_registry.action_kind_schema_id("timed_commitment"),
+            authority_class="safe_prepare",
+            turn_mode="interactive_execute",
+            backvoice_required=False,
+            route_primary_family="awareness_self",
+        )
+        expect(bool(timed_commitment.get("allowed")), "PF-2 should allow structured timed commitment contracts in the safe executable floor", failures)
+        expect(str(timed_commitment.get("reasonClass") or "") == "allowlisted", "PF-2 should explain timed commitment allowance as allowlisted", failures)
+
+        stale_state = {
+            "kind": "me_anna_procedural_execution_allowlist_state_v1",
+            "available": True,
+            "entries": [
+                {
+                    "schemaId": me_anna_procedural_schema_registry.fastpath_case_schema_id("obvious_timed_outbound"),
+                    "schemaClass": "fastpath_case",
+                    "enabled": True,
+                    "executionClass": "controller_fastpath_commit",
+                    "allowedAuthorities": ["safe_read", "safe_prepare"],
+                    "excludedTurnModes": [],
+                    "excludedPrimaryFamilies": [],
+                    "requiresNoBackvoice": True,
+                    "sourceRefs": [],
+                    "summary": "stale retired fastpath entry",
+                }
+            ],
+        }
+        state_path = workspace / me_anna_procedural_execution_allowlist.STATE_REL
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        state_path.write_text(json.dumps(stale_state, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+        timed_from_stale = me_anna_procedural_execution_allowlist.evaluate_route_allowlist(
+            workspace,
+            schema_id_value=me_anna_procedural_schema_registry.action_kind_schema_id("timed_commitment"),
+            authority_class="safe_prepare",
+            turn_mode="interactive_execute",
+            backvoice_required=False,
+            route_primary_family="awareness_self",
+        )
+        expect(bool(timed_from_stale.get("allowed")), "PF-2 should refresh stale state when the requested timed commitment schema is missing", failures)
+        obvious_from_refreshed_stale = me_anna_procedural_execution_allowlist.evaluate_route_allowlist(
+            workspace,
+            schema_id_value=me_anna_procedural_schema_registry.fastpath_case_schema_id("obvious_timed_outbound"),
+            authority_class="safe_prepare",
+            turn_mode="interactive_execute",
+            backvoice_required=False,
+            route_primary_family="awareness_self",
+        )
+        expect(not bool(obvious_from_refreshed_stale.get("allowed")), "PF-2 refresh should retire stale enabled obvious timed outbound state", failures)
+
+        config_path = workspace / me_anna_procedural_execution_allowlist.CONFIG_REL
+        state_path.write_text(json.dumps(stale_state, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+        config_payload = me_anna_procedural_execution_allowlist.load_config(workspace)
+        config_path.parent.mkdir(parents=True, exist_ok=True)
+        config_path.write_text(json.dumps(config_payload, ensure_ascii=True, indent=2) + "\n", encoding="utf-8")
+        future_mtime = state_path.stat().st_mtime + 5
+        os.utime(config_path, (future_mtime, future_mtime))
+        timed_from_newer_config = me_anna_procedural_execution_allowlist.evaluate_route_allowlist(
+            workspace,
+            schema_id_value=me_anna_procedural_schema_registry.action_kind_schema_id("timed_commitment"),
+            authority_class="safe_prepare",
+            turn_mode="interactive_execute",
+            backvoice_required=False,
+            route_primary_family="awareness_self",
+        )
+        expect(bool(timed_from_newer_config.get("allowed")), "PF-2 should refresh persisted allowlist state when the config is newer", failures)
 
         obvious_timed_outbound = me_anna_procedural_execution_allowlist.evaluate_route_allowlist(
             workspace,
@@ -50,8 +120,8 @@ def main() -> int:
             backvoice_required=False,
             route_primary_family="awareness_self",
         )
-        expect(bool(obvious_timed_outbound.get("allowed")), "PF-2 should allow obvious timed outbound in the safe executable floor", failures)
-        expect(str(obvious_timed_outbound.get("reasonClass") or "") == "allowlisted", "PF-2 should explain obvious timed outbound allowance as allowlisted", failures)
+        expect(not bool(obvious_timed_outbound.get("allowed")), "PF-2 should keep obvious timed outbound fastpath outside the executable floor", failures)
+        expect(str(obvious_timed_outbound.get("reasonClass") or "") == "disabled", "PF-2 should explain blocked obvious timed outbound fastpath execution as disabled", failures)
 
         obvious_timed_directive = me_anna_procedural_execution_allowlist.evaluate_route_allowlist(
             workspace,
@@ -62,6 +132,17 @@ def main() -> int:
             route_primary_family="awareness_self",
         )
         expect(bool(obvious_timed_directive.get("allowed")), "PF-2 should allow obvious timed directive in the safe executable floor", failures)
+
+        workbench_prepare = me_anna_procedural_execution_allowlist.evaluate_route_allowlist(
+            workspace,
+            schema_id_value=me_anna_procedural_schema_registry.workbench_task_schema_id("openclaw_workbench_task_prepare"),
+            authority_class="safe_prepare",
+            turn_mode="interactive_execute",
+            backvoice_required=False,
+            route_primary_family="mutation_planning_coding",
+        )
+        expect(not bool(workbench_prepare.get("allowed")), "PF-2 should keep WB-002 workbench preparation disabled until sandbox/tool proof passes", failures)
+        expect(str(workbench_prepare.get("reasonClass") or "") == "disabled", "PF-2 should explain blocked WB-002 workbench preparation as disabled", failures)
 
         consult_disabled = me_anna_procedural_execution_allowlist.evaluate_route_allowlist(
             workspace,
@@ -76,7 +157,7 @@ def main() -> int:
 
         backvoice_required = me_anna_procedural_execution_allowlist.evaluate_route_allowlist(
             workspace,
-            schema_id_value=me_anna_procedural_schema_registry.fastpath_case_schema_id("obvious_timed_outbound"),
+            schema_id_value=me_anna_procedural_schema_registry.action_kind_schema_id("timed_commitment"),
             authority_class="safe_prepare",
             turn_mode="interactive_execute",
             backvoice_required=True,
@@ -87,7 +168,7 @@ def main() -> int:
 
         excluded_family = me_anna_procedural_execution_allowlist.evaluate_route_allowlist(
             workspace,
-            schema_id_value=me_anna_procedural_schema_registry.fastpath_case_schema_id("obvious_timed_outbound"),
+            schema_id_value=me_anna_procedural_schema_registry.action_kind_schema_id("timed_commitment"),
             authority_class="safe_prepare",
             turn_mode="interactive_execute",
             backvoice_required=False,
@@ -135,8 +216,8 @@ def main() -> int:
             failures,
         )
         route_allowlist = route_result.get("proceduralExecutionAllowlist") if isinstance(route_result.get("proceduralExecutionAllowlist"), dict) else {}
-        expect(bool(route_allowlist.get("allowed")), "route-turn should surface the PF-2 allowlist decision for allowlisted fast paths", failures)
-        expect(str(route_allowlist.get("reasonClass") or "") == "allowlisted", "route-turn should surface allowlisted PF-2 reason class", failures)
+        expect(not bool(route_allowlist.get("allowed")), "route-turn should surface the disabled PF-2 decision for retired outbound fast paths", failures)
+        expect(str(route_allowlist.get("reasonClass") or "") == "disabled", "route-turn should surface disabled PF-2 reason class for retired outbound fast paths", failures)
     finally:
         me_anna_ctl_core.parse_json_stdin = original_parse_json_stdin
         conn.close()

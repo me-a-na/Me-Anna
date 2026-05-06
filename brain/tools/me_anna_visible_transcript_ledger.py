@@ -17,6 +17,10 @@ VISIBLE_CLASSES = {"visible_operator", "visible_me_anna", "leaked_internal_resid
 INTERNAL_RESIDUE_CLASSES = {"none", "leaked_11d", "leaked_fail_closed", "leaked_debug", "leaked_review_notice"}
 VISIBLE_CHANNELS = {"telegram", "proof_harness", "browser", "web", "local", "cli", "other"}
 RETRACTED_FRAME_STATUSES = {"retracted", "superseded", "proof_artifact_retracted", "invalidated"}
+DEFERRED_DUE_PROTOCOL_ENVELOPE_MARKER = "Due-time execution context:"
+DEFERRED_DUE_PROTOCOL_ENVELOPE_RETRACTION_REASON = "deferred_due_task_protocol_envelope_was_not_operator_visible_text"
+OPENCLAW_PROOF_CONTEXT_HEADER = "Controller context:"
+OPENCLAW_PROOF_CONTEXT_RETRACTION_REASON = "openclaw_main_proof_context_header_was_not_operator_visible_text"
 
 MACHINERY_DIAGNOSTICS = (
     "Main/CTL structured semantic ownership is unavailable",
@@ -222,6 +226,141 @@ def frame_is_retracted(frame: dict[str, Any] | None) -> bool:
     return status in RETRACTED_FRAME_STATUSES or bool(coerce_text(item.get("retractionReason")))
 
 
+def frame_is_deferred_due_protocol_envelope_artifact(frame: dict[str, Any] | None) -> bool:
+    """Identify internal due-task protocol envelopes that were misfiled as operator text.
+
+    This is a protocol-envelope artifact check, not a semantic classifier. It is
+    intentionally bound to the exact controller envelope marker plus due-packet
+    operator-frame metadata.
+    """
+
+    item = normalize_frame(frame if isinstance(frame, dict) else {})
+    text = coerce_text(item.get("visibleText"))
+    message_id = coerce_text(item.get("messageId"))
+    return bool(
+        text.startswith(DEFERRED_DUE_PROTOCOL_ENVELOPE_MARKER)
+        and coerce_text(item.get("speaker")) == "operator"
+        and coerce_text(item.get("answerFrameKind")) == "operator_message"
+        and message_id.startswith("dpt-")
+    )
+
+
+def frame_is_openclaw_proof_context_header_artifact(frame: dict[str, Any] | None) -> bool:
+    """Identify the exact internal OpenClaw proof prompt header if it leaked.
+
+    This is a transport/proof-artifact check. It requires the exact header text,
+    no delivery receipt, and the default side-effecting OpenClaw main session.
+    """
+
+    item = normalize_frame(frame if isinstance(frame, dict) else {})
+    return bool(
+        coerce_text(item.get("visibleText")) == OPENCLAW_PROOF_CONTEXT_HEADER
+        and coerce_text(item.get("speaker")) == "operator"
+        and coerce_text(item.get("answerFrameKind")) == "operator_message"
+        and coerce_text(item.get("sessionKey")) == "agent:main:main"
+        and coerce_text(item.get("channel")) == "other"
+        and not coerce_text(item.get("deliveryMessageId"))
+    )
+
+
+def quarantine_deferred_due_protocol_envelope_frames(
+    workspace: pathlib.Path,
+    *,
+    reason: str = DEFERRED_DUE_PROTOCOL_ENVELOPE_RETRACTION_REASON,
+) -> dict[str, Any]:
+    ledger_path = workspace / VISIBLE_TRANSCRIPT_LEDGER_REL
+    frames = read_jsonl(ledger_path)
+    updated_frames: list[dict[str, Any]] = []
+    quarantined: list[dict[str, Any]] = []
+    for raw in frames:
+        if not isinstance(raw, dict):
+            continue
+        frame = normalize_frame(raw)
+        if frame_is_deferred_due_protocol_envelope_artifact(frame) and not frame_is_retracted(frame):
+            frame["truthStatus"] = "proof_artifact_retracted"
+            frame["provenanceClass"] = "failed_live_proof_artifact"
+            frame["retractionReason"] = coerce_text(reason) or DEFERRED_DUE_PROTOCOL_ENVELOPE_RETRACTION_REASON
+            quarantined.append(
+                {
+                    "frameId": coerce_text(frame.get("frameId")),
+                    "turnId": coerce_text(frame.get("turnId")),
+                    "sessionKey": coerce_text(frame.get("sessionKey")),
+                    "messageId": coerce_text(frame.get("messageId")),
+                    "createdAt": coerce_text(frame.get("createdAt")),
+                }
+            )
+        updated_frames.append(frame)
+    if frames and quarantined:
+        ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        ledger_path.write_text(
+            "".join(json.dumps(item, ensure_ascii=True, sort_keys=True) + "\n" for item in updated_frames),
+            encoding="utf-8",
+        )
+    state = refresh_visible_transcript_state(workspace, updated_frames)
+    return {
+        "status": "PASS",
+        "quarantinedCount": len(quarantined),
+        "quarantinedFrames": quarantined,
+        "state": state,
+        "ledgerPath": str(VISIBLE_TRANSCRIPT_LEDGER_REL),
+        "statePath": str(VISIBLE_TRANSCRIPT_STATE_REL),
+    }
+
+
+def quarantine_openclaw_proof_context_frames(
+    workspace: pathlib.Path,
+    *,
+    reason: str = OPENCLAW_PROOF_CONTEXT_RETRACTION_REASON,
+) -> dict[str, Any]:
+    ledger_path = workspace / VISIBLE_TRANSCRIPT_LEDGER_REL
+    frames = read_jsonl(ledger_path)
+    normalized_frames = [normalize_frame(item) for item in frames if isinstance(item, dict)]
+    artifact_turn_ids = {
+        coerce_text(frame.get("turnId"))
+        for frame in normalized_frames
+        if frame_is_openclaw_proof_context_header_artifact(frame) and not frame_is_retracted(frame)
+    }
+    artifact_turn_ids.discard("")
+    quarantined: list[dict[str, Any]] = []
+    updated_frames: list[dict[str, Any]] = []
+    for frame in normalized_frames:
+        same_artifact_turn = (
+            coerce_text(frame.get("turnId")) in artifact_turn_ids
+            and coerce_text(frame.get("sessionKey")) == "agent:main:main"
+            and coerce_text(frame.get("channel")) == "other"
+            and not coerce_text(frame.get("deliveryMessageId"))
+        )
+        if same_artifact_turn and not frame_is_retracted(frame):
+            frame["truthStatus"] = "proof_artifact_retracted"
+            frame["provenanceClass"] = "failed_live_proof_artifact"
+            frame["retractionReason"] = coerce_text(reason) or OPENCLAW_PROOF_CONTEXT_RETRACTION_REASON
+            quarantined.append(
+                {
+                    "frameId": coerce_text(frame.get("frameId")),
+                    "turnId": coerce_text(frame.get("turnId")),
+                    "sessionKey": coerce_text(frame.get("sessionKey")),
+                    "messageId": coerce_text(frame.get("messageId")),
+                    "createdAt": coerce_text(frame.get("createdAt")),
+                }
+            )
+        updated_frames.append(frame)
+    if frames and quarantined:
+        ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        ledger_path.write_text(
+            "".join(json.dumps(item, ensure_ascii=True, sort_keys=True) + "\n" for item in updated_frames),
+            encoding="utf-8",
+        )
+    state = refresh_visible_transcript_state(workspace, updated_frames)
+    return {
+        "status": "PASS",
+        "quarantinedCount": len(quarantined),
+        "quarantinedFrames": quarantined,
+        "state": state,
+        "ledgerPath": str(VISIBLE_TRANSCRIPT_LEDGER_REL),
+        "statePath": str(VISIBLE_TRANSCRIPT_STATE_REL),
+    }
+
+
 def default_state() -> dict[str, Any]:
     return {
         "kind": "me_anna_visible_transcript_state_v1",
@@ -230,6 +369,8 @@ def default_state() -> dict[str, Any]:
         "latestOperatorFrame": {},
         "latestMeAnnaFrame": {},
         "recentFrames": [],
+        "retractedRecentFrameIds": [],
+        "retractedRecentCount": 0,
         "summary": "No visible transcript frames recorded yet.",
         "ledgerPath": str(VISIBLE_TRANSCRIPT_LEDGER_REL),
         "statePath": str(VISIBLE_TRANSCRIPT_STATE_REL),
@@ -260,7 +401,9 @@ def record_visible_frame(workspace: pathlib.Path, payload: dict[str, Any]) -> di
     for index, existing in enumerate(normalized_frames):
         if not isinstance(existing, dict):
             continue
-        if coerce_text(existing.get("turnId")) != frame["turnId"]:
+        existing_turn_id = coerce_text(existing.get("turnId"))
+        frame_turn_id = coerce_text(frame.get("turnId"))
+        if existing_turn_id and frame_turn_id and existing_turn_id != frame_turn_id:
             continue
         if coerce_text(existing.get("speaker")) != frame["speaker"]:
             continue
@@ -301,6 +444,8 @@ def record_visible_frame(workspace: pathlib.Path, payload: dict[str, Any]) -> di
                     merged["sourceMessageId"] = frame_source_id or existing_source_id
             if not coerce_text(merged.get("sessionKey")) and coerce_text(frame.get("sessionKey")):
                 merged["sessionKey"] = coerce_text(frame.get("sessionKey"))
+            if not coerce_text(merged.get("turnId")) and frame_turn_id:
+                merged["turnId"] = frame_turn_id
             if coerce_text(frame.get("channel")) == "telegram" or coerce_text(existing.get("channel")) == "telegram":
                 merged["channel"] = "telegram"
             elif coerce_text(frame.get("channel")) and coerce_text(existing.get("channel")) in {"", "other"}:
@@ -334,12 +479,20 @@ def refresh_visible_transcript_state(workspace: pathlib.Path, frames: list[dict[
         if frame.get("visibleText"):
             normalized.append(frame)
     state = load_state(workspace)
-    recent = list(reversed(normalized[-24:]))
-    latest = recent[0] if recent else {}
+    recent_all = list(reversed(normalized[-24:]))
+    active_recent = [item for item in recent_all if not frame_is_retracted(item)]
+    retracted_recent = [item for item in recent_all if frame_is_retracted(item)]
+    latest = active_recent[0] if active_recent else {}
     state["latestFrame"] = latest
-    state["latestOperatorFrame"] = next((item for item in recent if item.get("speaker") == "operator"), {})
-    state["latestMeAnnaFrame"] = next((item for item in recent if item.get("speaker") == "me_anna"), {})
-    state["recentFrames"] = recent
+    state["latestOperatorFrame"] = next((item for item in active_recent if item.get("speaker") == "operator"), {})
+    state["latestMeAnnaFrame"] = next((item for item in active_recent if item.get("speaker") == "me_anna"), {})
+    state["recentFrames"] = active_recent
+    state["retractedRecentFrameIds"] = [
+        coerce_text(item.get("frameId"))
+        for item in retracted_recent
+        if coerce_text(item.get("frameId"))
+    ]
+    state["retractedRecentCount"] = len(retracted_recent)
     state["summary"] = (
         f"{latest.get('speaker')} visible frame: {latest.get('visibleText')}"
         if latest
@@ -599,6 +752,11 @@ def frame_anchor(frame: dict[str, Any], *, anchor_kind: str, offset_field: str, 
 def visible_transcript_deck(workspace: pathlib.Path, *, session_key: str = "", limit: int = 12) -> dict[str, Any]:
     state = load_state(workspace)
     frames = [item for item in (state.get("recentFrames") if isinstance(state.get("recentFrames"), list) else []) if isinstance(item, dict)]
+    state_retracted_frame_ids = [
+        coerce_text(item)
+        for item in (state.get("retractedRecentFrameIds") if isinstance(state.get("retractedRecentFrameIds"), list) else [])
+        if coerce_text(item)
+    ]
     if session_key:
         session_frames = [item for item in frames if coerce_text(item.get("sessionKey")) == session_key]
         if session_frames:
@@ -698,7 +856,12 @@ def visible_transcript_deck(workspace: pathlib.Path, *, session_key: str = "", l
             "meAnnaFrameByOffset": me_anna_frame_by_offset,
             "operatorFrameByOffset": operator_frame_by_offset,
             "leakedInternalResidueFrameIds": [coerce_text(item.get("frameId")) for item in leaked_internal_residue_frames if coerce_text(item.get("frameId"))],
-            "retractedFrameIds": [coerce_text(item.get("frameId")) for item in retracted_frame_by_offset if coerce_text(item.get("frameId"))],
+            "retractedFrameIds": list(
+                dict.fromkeys(
+                    [coerce_text(item.get("frameId")) for item in retracted_frame_by_offset if coerce_text(item.get("frameId"))]
+                    + state_retracted_frame_ids
+                )
+            ),
         },
         "latestFrameId": coerce_text((compact[0] if compact else {}).get("frameId")),
         "summary": " / ".join(

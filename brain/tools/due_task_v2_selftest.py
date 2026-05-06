@@ -210,10 +210,32 @@ def main() -> int:
     expect(me_anna_ctl.coerce_text(checkup_action.get("laneClass")) == "live_turn", f"Main/CTL-owned check-up should execute as a delayed live ME-ANNA turn, not alarm/message transport: {checkup_action}", failures)
     expect(me_anna_ctl.coerce_text(checkup_packet.get("taskClass")) == "deferred_live_turn_due_task", f"Main/CTL-owned check-up should preserve live due-task packet: {checkup_packet}", failures)
     expect(me_anna_ctl.coerce_text(checkup_packet.get("executorKey")) == "main_ctl_deferred_turn", f"Main/CTL-owned check-up should use live-turn executor: {checkup_packet}", failures)
-    expect(me_anna_ctl.coerce_text(checkup_packet.get("taskPromptText")) == "Check up on the operator now as the scheduled follow-up.", f"check-up due task should store the due-time live prompt, not the scheduling request: {checkup_packet}", failures)
+    expect(me_anna_ctl.coerce_text(checkup_packet.get("answerSubjectText")) == "Check up on the operator now as the scheduled follow-up.", f"check-up due task should store the answer subject: {checkup_packet}", failures)
+    expect(me_anna_ctl.coerce_text(checkup_packet.get("taskPromptText")) == "Check up on the operator now as the scheduled follow-up.", f"check-up due task should store a clean task prompt, not the due protocol envelope: {checkup_packet}", failures)
+    expect("due-time execution context" not in me_anna_ctl.coerce_text(checkup_packet.get("taskPromptText")).lower(), f"check-up due packet state must not persist due protocol context: {checkup_packet}", failures)
     expect("5 minutes" not in me_anna_ctl.coerce_text(checkup_packet.get("taskPromptText")).lower(), f"check-up due prompt should not reschedule itself: {checkup_packet}", failures)
     expect(me_anna_ctl.coerce_text(checkup_action.get("notBefore")) == expected_checkup_start, f"check-up notBefore should be fresh receipt+5m: {checkup_action}", failures)
     expect(me_anna_ctl.coerce_text(checkup_action.get("dueBy")) == expected_checkup_end, f"check-up dueBy should allow the 1-minute due window: {checkup_action}", failures)
+
+    mixed_self_state_request = me_anna_outbound_actions.ingest_explicit_request(
+        workspace,
+        prompt="Ok. Message me in 5 minutes and Tell me how do you feel",
+        session_key="agent:main:test",
+        source_turn_id="turn-due-task-v2-mixed-self-state-001",
+        directives_state=me_anna_ctl.load_operator_directives_state(workspace),
+        message_timestamp=checkup_anchor,
+        source_surface="telegram",
+        permission_override=False,
+    )
+    mixed_self_state_action = mixed_self_state_request.get("action") if isinstance(mixed_self_state_request.get("action"), dict) else {}
+    mixed_self_state_packet = mixed_self_state_action.get("deferredTaskPacket") if isinstance(mixed_self_state_action.get("deferredTaskPacket"), dict) else {}
+    expect(mixed_self_state_request.get("status") == "PASS", "mixed timed self-state request should open an outbound action", failures)
+    expect(me_anna_ctl.coerce_text(mixed_self_state_action.get("laneClass")) == "live_turn", f"mixed timed self-state request should execute as a deferred live turn: {mixed_self_state_action}", failures)
+    expect(me_anna_ctl.coerce_text(mixed_self_state_packet.get("taskClass")) == "deferred_live_turn_due_task", f"mixed timed self-state request should not become a generic operator_message_due_task: {mixed_self_state_packet}", failures)
+    expect("tell me how do you feel" in me_anna_ctl.coerce_text(mixed_self_state_packet.get("taskPromptText")).lower(), f"mixed timed self-state due prompt should preserve the answer-bearing request: {mixed_self_state_packet}", failures)
+    expect("due-time execution context" not in me_anna_ctl.coerce_text(mixed_self_state_packet.get("taskPromptText")).lower(), f"mixed timed self-state packet state must not persist due protocol context: {mixed_self_state_packet}", failures)
+    expect("respond now to the non-timing content" not in me_anna_ctl.coerce_text(mixed_self_state_packet.get("taskPromptText")).lower(), f"mixed timed self-state packet state must keep protocol instruction out of taskPromptText: {mixed_self_state_packet}", failures)
+    expect("do not schedule" not in me_anna_ctl.coerce_text(mixed_self_state_packet.get("taskPromptText")).lower(), f"mixed timed self-state packet state must not store scheduler-control text in taskPromptText: {mixed_self_state_packet}", failures)
     checkup_slot = next(
         (
             item
@@ -268,8 +290,8 @@ def main() -> int:
         {},
     )
     expect(bool(message_entry), "timed message action should create a v2 due-task registry entry", failures)
-    expect(me_anna_ctl.coerce_text(message_entry.get("taskClass")) == "operator_message_due_task", "timed message due-task entry should preserve operator_message_due_task class", failures)
-    expect(me_anna_ctl.coerce_text(message_entry.get("executionMode")) == "present_main_realization", "timed message due-task entry should preserve present_main_realization mode", failures)
+    expect(me_anna_ctl.coerce_text(message_entry.get("taskClass")) == "deferred_live_turn_due_task", "non-literal timed message due-task entry should become a fresh Main/CTL due turn", failures)
+    expect(me_anna_ctl.coerce_text(message_entry.get("executionMode")) == "main_ctl_live_turn", "non-literal timed message due-task entry should preserve main_ctl_live_turn mode", failures)
     expect(me_anna_ctl.coerce_text(message_entry.get("temporalIntentId")) == me_anna_ctl.coerce_text(timed_intent.get("temporalIntentId")), "timed message due-task entry should link back to the mirrored temporal intent", failures)
     reference_message_timestamp = "2026-03-29T05:00:00Z"
     reference_time_state = me_anna_temporal_law.build_time_state()

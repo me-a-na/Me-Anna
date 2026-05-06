@@ -45,6 +45,7 @@ SOURCE_STATE_RELS = {
     "operator_evolution_contract": Path("brain") / "_state" / "lifecycle" / "operator-evolution-contracts-state.json",
     "context_attention": Path("brain") / "_state" / "lifecycle" / "context-attention-state.json",
     "imaginarium": Path("brain") / "_state" / "lifecycle" / "imaginarium-mode-state.json",
+    "workbench_trajectory": Path("brain") / "_state" / "lifecycle" / "workbench-trajectory-state.json",
     "delivery_receipt": Path("brain") / "_state" / "lifecycle" / "operator-message-delivery-state.json",
 }
 
@@ -498,6 +499,7 @@ def collect_signals(source_states: dict[str, dict[str, Any]]) -> list[dict[str, 
     signals.extend(signals_from_future_slots(as_dict(source_states.get("operator_evolution_contract")), state_kind="operator_evolution_contract", records_key="contractsByKey", id_key="contractId"))
     signals.extend(signals_from_context_attention(as_dict(source_states.get("context_attention"))))
     signals.extend(signals_from_future_slots(as_dict(source_states.get("imaginarium")), state_kind="imaginarium", records_key="latestProposal", id_key="traceId"))
+    signals.extend(signals_from_future_slots(as_dict(source_states.get("workbench_trajectory")), state_kind="workbench_trajectory", records_key="trajectoriesById", id_key="trajectoryId"))
     signals.extend(signals_from_delivery(as_dict(source_states.get("delivery_receipt"))))
     out: list[dict[str, Any]] = []
     seen: set[str] = set()

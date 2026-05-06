@@ -18,6 +18,11 @@
       "routeFamily": "turn_start_fastpath",
       "executionOwner": "controller",
       "enabled": true
+    },
+    "workbench_task_kind": {
+      "routeFamily": "openclaw_workbench_task",
+      "executionOwner": "controller",
+      "enabled": false
     }
   },
   "matchOverrides": {
@@ -43,6 +48,16 @@
     "fastpath_case:obvious_timed_directive": {
       "routeFamily": "turn_start_directive_fastpath",
       "summary": "PF-0 shadow schema for the controller obvious timed directive fast path."
+    },
+    "workbench_task_kind:openclaw_workbench_task_prepare": {
+      "routeFamily": "openclaw_workbench_task",
+      "enabled": false,
+      "summary": "PF-0 shadow schema for WB-002 OpenClaw workbench task preparation; disabled until sandbox/tool proof passes."
+    },
+    "workbench_task_kind:openclaw_workbench_task_execute": {
+      "routeFamily": "openclaw_workbench_task",
+      "enabled": false,
+      "summary": "PF-0 shadow schema for WB-002 bounded OpenClaw workbench execution; disabled until explicit sandbox/tool proof and approval pass."
     }
   }
 }

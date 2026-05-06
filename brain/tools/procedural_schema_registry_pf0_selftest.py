@@ -55,7 +55,7 @@ def main() -> int:
             due_task_classes=list(me_anna_due_tasks.TASK_CLASSES),
             consult_registry=consult_registry,
         )
-        expected_count = len(me_anna_outbound_actions.ACTION_KINDS) + len(me_anna_due_tasks.TASK_CLASSES) + len(top_level_classes) + 2
+        expected_count = len(me_anna_outbound_actions.ACTION_KINDS) + len(me_anna_due_tasks.TASK_CLASSES) + len(top_level_classes) + 2 + len(me_anna_procedural_schema_registry.DEFAULT_WORKBENCH_TASK_KINDS)
         expect(int(refreshed.get("schemaCount") or 0) == expected_count, "registry refresh should produce all PF-0 schema entries in scope", failures)
         expect(
             str(((refreshed.get("classCounts") or {}) if isinstance(refreshed.get("classCounts"), dict) else {}).get("outbound_action_kind") or "") == str(len(me_anna_outbound_actions.ACTION_KINDS)),
@@ -70,6 +70,11 @@ def main() -> int:
         expect(
             int(((refreshed.get("classCounts") or {}) if isinstance(refreshed.get("classCounts"), dict) else {}).get("fastpath_case") or 0) == len(top_level_classes) + 2,
             "registry refresh should count fastpath schemas",
+            failures,
+        )
+        expect(
+            int(((refreshed.get("classCounts") or {}) if isinstance(refreshed.get("classCounts"), dict) else {}).get("workbench_task_kind") or 0) == len(me_anna_procedural_schema_registry.DEFAULT_WORKBENCH_TASK_KINDS),
+            "registry refresh should count WB-002 workbench task schemas",
             failures,
         )
 
@@ -109,6 +114,11 @@ def main() -> int:
         expect(
             me_anna_procedural_schema_registry.fastpath_case_schema_id("obvious_timed_outbound") == "pf0:fastpath_case:obvious_timed_outbound",
             "fastpath schema ids should stay deterministic",
+            failures,
+        )
+        expect(
+            me_anna_procedural_schema_registry.workbench_task_schema_id("openclaw_workbench_task_prepare") == "pf0:workbench_task_kind:openclaw_workbench_task_prepare",
+            "workbench task schema ids should stay deterministic",
             failures,
         )
         runtime = me_anna_ctl_core.apply_procedural_schema_registry_runtime_state(

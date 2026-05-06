@@ -35,7 +35,7 @@ def main() -> int:
         registry_state = me_anna_procedural_schema_registry.refresh_registry_state(
             workspace,
             action_kinds=["long_silence_checkin", "timed_commitment", "bounded_followup"],
-            due_task_classes=["operator_message_due_task", "directive_state_write_due_task"],
+            due_task_classes=["deferred_live_turn_due_task", "directive_state_write_due_task"],
             consult_registry={
                 "topLevelClasses": [
                     {"classKey": "self_identity", "summary": "Identity consult."},
@@ -78,7 +78,7 @@ def main() -> int:
         completed_due_task = me_anna_due_tasks.normalize_due_task_entry(
             {
                 "packetId": "ddt-pf3-complete",
-                "taskClass": "operator_message_due_task",
+                "taskClass": "deferred_live_turn_due_task",
                 "state": "completed",
                 "summary": "Visible due task completed.",
                 "createdAt": "2026-03-30T10:08:00Z",
@@ -143,7 +143,7 @@ def main() -> int:
         slices = refreshed.get("slices") if isinstance(refreshed.get("slices"), list) else []
         obvious_timed_outbound = next((item for item in slices if str(item.get("schemaId") or "") == me_anna_procedural_schema_registry.fastpath_case_schema_id("obvious_timed_outbound")), {})
         timed_commitment = next((item for item in slices if str(item.get("schemaId") or "") == me_anna_procedural_schema_registry.action_kind_schema_id("timed_commitment")), {})
-        operator_message_due_task = next((item for item in slices if str(item.get("schemaId") or "") == me_anna_procedural_schema_registry.due_task_class_schema_id("operator_message_due_task")), {})
+        deferred_live_turn_due_task = next((item for item in slices if str(item.get("schemaId") or "") == me_anna_procedural_schema_registry.due_task_class_schema_id("deferred_live_turn_due_task")), {})
 
         expect(int(obvious_timed_outbound.get("observationCount") or 0) == 1, "PF-3 should ignore hidden synthetic turn-state observations by default", failures)
         expect(int(obvious_timed_outbound.get("allowlistedObservationCount") or 0) == 1, "PF-3 should count visible allowlisted turn-state observations", failures)
@@ -152,8 +152,8 @@ def main() -> int:
         expect(int(timed_commitment.get("successfulObservationCount") or 0) == 1, "PF-3 should count visible sent timed commitments as successful observations", failures)
         expect(str(timed_commitment.get("readinessClass") or "") == "replay_candidate", "PF-3 should classify visible sent timed commitments as replay_candidate", failures)
 
-        expect(int(operator_message_due_task.get("successfulObservationCount") or 0) == 1, "PF-3 should count visible completed due tasks as successful observations", failures)
-        expect(str(operator_message_due_task.get("readinessClass") or "") == "replay_candidate", "PF-3 should classify visible completed due tasks as replay_candidate", failures)
+        expect(int(deferred_live_turn_due_task.get("successfulObservationCount") or 0) == 1, "PF-3 should count visible completed live-turn due tasks as successful observations", failures)
+        expect(str(deferred_live_turn_due_task.get("readinessClass") or "") == "replay_candidate", "PF-3 should classify visible completed live-turn due tasks as replay_candidate", failures)
 
         runtime = me_anna_ctl_core.apply_procedural_replay_consolidation_runtime_state(
             me_anna_ctl_core.default_runtime_state(),

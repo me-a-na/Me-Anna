@@ -8,6 +8,7 @@ import json
 import pathlib
 import sqlite3
 import sys
+import time
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -23,6 +24,10 @@ import me_anna_visible_transcript_ledger
 
 DB_REL = pathlib.Path("brain") / "_state" / "brain.db"
 OPENCLAW_CONFIG_PATH = pathlib.Path.home() / ".openclaw-fastlane" / "openclaw.json"
+SQLITE_CONNECT_TIMEOUT_SECONDS = 90
+SQLITE_BUSY_TIMEOUT_MS = 90000
+SQLITE_WRITE_RETRIES = 6
+SQLITE_WRITE_RETRY_SLEEP_SECONDS = 1.0
 
 
 def now_iso() -> str:
@@ -53,9 +58,41 @@ def read_json(path: pathlib.Path, default: Any) -> Any:
 
 
 def connect_db(workspace: pathlib.Path) -> sqlite3.Connection:
-    conn = sqlite3.connect(str(workspace / DB_REL))
+    conn = sqlite3.connect(str(workspace / DB_REL), timeout=SQLITE_CONNECT_TIMEOUT_SECONDS)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA journal_mode = WAL;")
+    conn.execute(f"PRAGMA busy_timeout = {SQLITE_BUSY_TIMEOUT_MS};")
     return conn
+
+
+def execute_write_with_retry(conn: sqlite3.Connection, sql: str, params: tuple[Any, ...]) -> None:
+    last_error: Exception | None = None
+    for attempt in range(SQLITE_WRITE_RETRIES):
+        try:
+            conn.execute(sql, params)
+            return
+        except sqlite3.OperationalError as exc:
+            last_error = exc
+            if "locked" not in str(exc).lower() or attempt >= SQLITE_WRITE_RETRIES - 1:
+                raise
+            time.sleep(SQLITE_WRITE_RETRY_SLEEP_SECONDS)
+    if last_error:
+        raise last_error
+
+
+def commit_with_retry(conn: sqlite3.Connection) -> None:
+    last_error: Exception | None = None
+    for attempt in range(SQLITE_WRITE_RETRIES):
+        try:
+            conn.commit()
+            return
+        except sqlite3.OperationalError as exc:
+            last_error = exc
+            if "locked" not in str(exc).lower() or attempt >= SQLITE_WRITE_RETRIES - 1:
+                raise
+            time.sleep(SQLITE_WRITE_RETRY_SLEEP_SECONDS)
+    if last_error:
+        raise last_error
 
 
 def parse_args() -> argparse.Namespace:
@@ -121,6 +158,17 @@ def send_telegram_message(token: str, chat_id: str, message: str) -> dict[str, A
     if not isinstance(parsed, dict) or not bool(parsed.get("ok")):
         raise RuntimeError(normalize_preview(parsed, 240) or "telegram send failed")
     return parsed
+
+
+def visible_turn_id_from_message_context(context: Any) -> str:
+    payload = context if isinstance(context, dict) else {}
+    realization = payload.get("deferredTaskRealization") if isinstance(payload.get("deferredTaskRealization"), dict) else {}
+    return (
+        coerce_text(payload.get("generatedTurnId"))
+        or coerce_text(realization.get("turnId"))
+        or coerce_text(realization.get("mainCtlTurnId"))
+        or coerce_text(payload.get("sourceTurnId"))
+    )
 
 
 def main() -> int:
@@ -206,8 +254,12 @@ def main() -> int:
         )
         if block_reason:
             now = now_iso()
-            conn.execute("UPDATE operator_messages SET status = 'suppressed', sent_at = ? WHERE message_id = ?;", (now, message_id))
-            conn.commit()
+            execute_write_with_retry(
+                conn,
+                "UPDATE operator_messages SET status = 'suppressed', sent_at = ? WHERE message_id = ?;",
+                (now, message_id),
+            )
+            commit_with_retry(conn)
             me_anna_internal_notice_ledger.record_blocked_delivery(
                 workspace,
                 message_id=message_id,
@@ -311,6 +363,7 @@ def main() -> int:
     sent_at = now_iso()
     response_result = response.get("result") if isinstance(response.get("result"), dict) else {}
     telegram_delivery_message_id = coerce_text(response_result.get("message_id"))
+    visible_turn_id = ""
     if message_id:
         try:
             context_payload = json.loads(str(record["context_json"] or "{}"))
@@ -326,13 +379,17 @@ def main() -> int:
             "deliveryReceiptAt": sent_at,
             "channel": channel,
         }
-        conn.execute(
+        visible_turn_id = visible_turn_id_from_message_context(context_payload)
+        if visible_turn_id:
+            context_payload["visibleTranscriptTurnId"] = visible_turn_id
+        execute_write_with_retry(
+            conn,
             "UPDATE operator_messages SET status = 'sent', sent_at = ?, context_json = ? WHERE message_id = ?;",
             (sent_at, json.dumps(context_payload, ensure_ascii=True), message_id),
         )
         me_anna_visible_transcript_ledger.record_me_anna_frame(
             workspace,
-            turn_id="",
+            turn_id=visible_turn_id,
             session_key=coerce_text(record["session_key"]),
             text=coerce_text(record["message"]),
             channel=channel,
@@ -345,8 +402,12 @@ def main() -> int:
             created_at=sent_at,
         )
     else:
-        conn.execute("UPDATE operator_alerts SET status = 'sent', sent_at = ? WHERE alert_id = ?;", (sent_at, alert_id))
-    conn.commit()
+        execute_write_with_retry(
+            conn,
+            "UPDATE operator_alerts SET status = 'sent', sent_at = ? WHERE alert_id = ?;",
+            (sent_at, alert_id),
+        )
+    commit_with_retry(conn)
     print(
         json.dumps(
             {
@@ -358,6 +419,7 @@ def main() -> int:
                 "channel": channel,
                 "chatId": chat_id,
                 "sentAt": sent_at,
+                "turnId": visible_turn_id,
                 "messagePreview": normalize_preview(record["message"], 240),
                 "telegramMessageId": telegram_delivery_message_id,
                 "deliveryMessageId": telegram_delivery_message_id,

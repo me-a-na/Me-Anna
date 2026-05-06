@@ -149,10 +149,21 @@ def normalize_preview(value: Any, limit: int = 220) -> str:
     return text[: max(0, limit - 3)].rstrip() + "..."
 
 
+DEFERRED_DUE_PROTOCOL_MARKER = "Due-time execution context:"
+
+
+def text_is_deferred_due_protocol_envelope_artifact(value: Any) -> bool:
+    text = coerce_text(value)
+    return bool(text) and DEFERRED_DUE_PROTOCOL_MARKER in text
+
+
 def normalize_model_context_text(value: Any, *, source_ref: str = "") -> str:
     text = " ".join(coerce_text(value).split())
     if not text:
         return ""
+    if text_is_deferred_due_protocol_envelope_artifact(text):
+        ref = coerce_text(source_ref) or "compact_self_map"
+        return f"[deferred_due_task_protocol_envelope_quarantined source={ref}]"
     if text.endswith("...") or text.endswith("…") or text.endswith("â€¦") or text.endswith("Ã¢â‚¬Â¦"):
         ref = coerce_text(source_ref) or "compact_self_map"
         return f"[legacy_truncated_context_omitted source={ref}]"

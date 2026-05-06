@@ -900,6 +900,10 @@ def default_dispatch_slot() -> dict[str, Any]:
         "index": 0,
         "windowStartAt": "",
         "windowEndAt": "",
+        "late": False,
+        "lateBySeconds": 0,
+        "dueWindowMissed": False,
+        "deliveryTimingClass": "",
         "state": "pending",
         "attemptedAt": "",
         "dispatchedAt": "",
@@ -919,6 +923,10 @@ def normalize_dispatch_slot(value: Any, *, intent_id: str, index: int) -> dict[s
     out["index"] = max(0, int(out.get("index") or index))
     out["windowStartAt"] = coerce_text(out.get("windowStartAt"))
     out["windowEndAt"] = coerce_text(out.get("windowEndAt"))
+    out["late"] = bool(out.get("late"))
+    out["lateBySeconds"] = max(0, int(float(out.get("lateBySeconds") or 0)))
+    out["dueWindowMissed"] = bool(out.get("dueWindowMissed"))
+    out["deliveryTimingClass"] = coerce_text(out.get("deliveryTimingClass"))
     state = coerce_text(out.get("state")).lower()
     out["state"] = state if state in {"pending", "scheduled", "due", "queued", "dispatched", "failed", "expired", "cancelled", "superseded"} else "pending"
     out["attemptedAt"] = coerce_text(out.get("attemptedAt"))
@@ -930,6 +938,22 @@ def normalize_dispatch_slot(value: Any, *, intent_id: str, index: int) -> dict[s
     out["operatorMessageId"] = coerce_text(out.get("operatorMessageId"))
     out["messageText"] = coerce_text(out.get("messageText"))
     return out
+
+
+def window_lateness_metadata(window_end_at: Any, *, current_time: datetime | None = None) -> dict[str, Any]:
+    return me_anna_outbound_actions.slot_lateness_metadata(
+        {"dueBy": coerce_text(window_end_at)},
+        current_time=current_time or now_dt(),
+    )
+
+
+def apply_intent_slot_lateness(slot: dict[str, Any], *, current_time: datetime | None = None) -> dict[str, Any]:
+    metadata = window_lateness_metadata(slot.get("windowEndAt"), current_time=current_time)
+    slot["late"] = bool(metadata.get("late"))
+    slot["lateBySeconds"] = max(0, int(metadata.get("lateBySeconds") or 0))
+    slot["dueWindowMissed"] = bool(metadata.get("dueWindowMissed"))
+    slot["deliveryTimingClass"] = coerce_text(metadata.get("deliveryTimingClass"))
+    return slot
 
 
 def normalize_temporal_intent_ref(value: Any) -> str:
@@ -1115,6 +1139,10 @@ def default_intent_record() -> dict[str, Any]:
         "windowEndAt": "",
         "nextEligibleAt": "",
         "cooldownUntil": "",
+        "late": False,
+        "lateBySeconds": 0,
+        "dueWindowMissed": False,
+        "deliveryTimingClass": "",
         "requestedDispatchCount": 1,
         "completedDispatchCount": 0,
         "remainingDispatchCount": 1,
@@ -1164,6 +1192,10 @@ def normalize_intent_record(value: Any) -> dict[str, Any]:
     out["windowEndAt"] = coerce_text(out.get("windowEndAt"))
     out["nextEligibleAt"] = coerce_text(out.get("nextEligibleAt"))
     out["cooldownUntil"] = coerce_text(out.get("cooldownUntil"))
+    out["late"] = bool(out.get("late"))
+    out["lateBySeconds"] = max(0, int(float(out.get("lateBySeconds") or 0)))
+    out["dueWindowMissed"] = bool(out.get("dueWindowMissed"))
+    out["deliveryTimingClass"] = coerce_text(out.get("deliveryTimingClass"))
     out["requestedDispatchCount"] = max(1, int(out.get("requestedDispatchCount") or 1))
     out["completedDispatchCount"] = max(0, int(out.get("completedDispatchCount") or 0))
     out["remainingDispatchCount"] = max(0, int(out.get("remainingDispatchCount") or (out["requestedDispatchCount"] - out["completedDispatchCount"])))
@@ -1366,6 +1398,10 @@ def build_outbound_temporal_intent(action: dict[str, Any]) -> dict[str, Any]:
                     "index": index,
                     "windowStartAt": coerce_text(slot.get("notBefore")),
                     "windowEndAt": coerce_text(slot.get("dueBy")),
+                    "late": bool(slot.get("late")),
+                    "lateBySeconds": max(0, int(slot.get("lateBySeconds") or 0)),
+                    "dueWindowMissed": bool(slot.get("dueWindowMissed")),
+                    "deliveryTimingClass": coerce_text(slot.get("deliveryTimingClass")),
                     "state": {
                         "sent": "dispatched",
                         "eligible": "due",
@@ -1377,7 +1413,7 @@ def build_outbound_temporal_intent(action: dict[str, Any]) -> dict[str, Any]:
                     "failureClass": coerce_text(slot.get("failureClass")),
                     "queueId": coerce_text(slot.get("deliveryQueueId")),
                     "operatorMessageId": coerce_text(slot.get("operatorMessageId")),
-                    "messageText": coerce_text(slot.get("messageText")),
+                    "messageText": "",
                 },
                 intent_id=f"ti-{action_id}",
                 index=index,
@@ -1395,7 +1431,7 @@ def build_outbound_temporal_intent(action: dict[str, Any]) -> dict[str, Any]:
         current_time=now_dt(),
     )
     packet = action.get("deferredTaskPacket") if isinstance(action.get("deferredTaskPacket"), dict) else {}
-    executor_key = coerce_text(packet.get("executorKey")) or "operator_message_delivery"
+    executor_key = coerce_text(packet.get("executorKey")) or "main_ctl_deferred_turn"
     return normalize_intent_record(
         {
             "temporalIntentId": f"ti-{action_id}",
@@ -1416,6 +1452,10 @@ def build_outbound_temporal_intent(action: dict[str, Any]) -> dict[str, Any]:
             "windowEndAt": coerce_text(action.get("dueBy")),
             "nextEligibleAt": coerce_text(aggregate.get("nextEligibleAt")) or coerce_text(action.get("notBefore")),
             "cooldownUntil": coerce_text(action.get("cooldownUntil")),
+            "late": bool(action.get("late")),
+            "lateBySeconds": max(0, int(action.get("lateBySeconds") or 0)),
+            "dueWindowMissed": bool(action.get("dueWindowMissed")),
+            "deliveryTimingClass": coerce_text(action.get("deliveryTimingClass")),
             "requestedDispatchCount": max(1, int(action.get("desiredDispatchCount") or 1)),
             "completedDispatchCount": max(0, int(aggregate.get("completedDispatchCount") or 0)),
             "remainingDispatchCount": max(0, int(aggregate.get("remainingDispatchCount") or 0)),
@@ -1452,7 +1492,8 @@ def build_outbound_temporal_intent(action: dict[str, Any]) -> dict[str, Any]:
                 "messageTimestamp": coerce_text(action.get("messageTimestamp")),
                 "lastOperatorMessageId": coerce_text(action.get("lastOperatorMessageId")),
                 "deliveryQueueId": coerce_text(action.get("deliveryQueueId")),
-                "messageText": next((coerce_text(item.get("messageText")) for item in schedule if coerce_text(item.get("messageText"))), ""),
+                "messageText": "",
+                "messageTextPolicy": "realize_from_main_ctl_at_due_time",
                 "deferredTaskPacket": me_anna_outbound_actions.deferred_task_packet_for_action(action),
                 "preparationState": coerce_text(action.get("preparationState")),
                 "preparedTitle": coerce_text(action.get("preparedTitle")),
@@ -1463,6 +1504,10 @@ def build_outbound_temporal_intent(action: dict[str, Any]) -> dict[str, Any]:
                 "preparedMainReviewId": coerce_text(action.get("preparedMainReviewId")),
                 "preparedAt": coerce_text(action.get("preparedAt")),
                 "graceExpiresAt": coerce_text(action.get("graceExpiresAt")),
+                "late": bool(action.get("late")),
+                "lateBySeconds": max(0, int(action.get("lateBySeconds") or 0)),
+                "dueWindowMissed": bool(action.get("dueWindowMissed")),
+                "deliveryTimingClass": coerce_text(action.get("deliveryTimingClass")),
                 "commitTimingClass": coerce_text(action.get("commitTimingClass")),
                 "commitRecordedAt": coerce_text(action.get("commitRecordedAt")),
                 "commitLagSeconds": action.get("commitLagSeconds") or 0,
@@ -1537,7 +1582,7 @@ def build_affect_intent_from_signal(
             "domainKey": "operator_contact",
             "triggerKind": "affect_signal",
             "authorityClass": "contact_permission_active",
-            "executorKey": "operator_message_delivery",
+            "executorKey": "main_ctl_deferred_turn",
             "sessionKey": session_key,
             "channel": "telegram",
             "summary": "Contact me on the named affect signal only after the persisted signal becomes active.",
@@ -1553,7 +1598,9 @@ def build_affect_intent_from_signal(
             "metadata": {
                 "projectionKind": "outbound_action",
                 "actionKind": "bounded_followup",
-                "messageText": "I am checking in under the affect-triggered contact rule you gave me.",
+                "laneClass": "live_turn",
+                "messageText": "",
+                "messageTextPolicy": "realize_from_main_ctl_at_due_time",
             },
         }
     )
@@ -1624,7 +1671,7 @@ def build_long_silence_intent(queued_checkin: dict[str, Any]) -> dict[str, Any]:
             "domainKey": "operator_contact",
             "triggerKind": "long_silence",
             "authorityClass": "contact_permission_active",
-            "executorKey": "operator_message_delivery",
+            "executorKey": "main_ctl_deferred_turn",
             "summary": coerce_text(queued_checkin.get("summary")) or "Operator silence is prolonged; a bounded check-in is due.",
             "createdAt": opened_at,
             "updatedAt": now_iso(),
@@ -1643,7 +1690,9 @@ def build_long_silence_intent(queued_checkin: dict[str, Any]) -> dict[str, Any]:
                 "projectionKind": "outbound_action",
                 "projectionActionId": "oa-long-silence-checkin",
                 "actionKind": "long_silence_checkin",
-                "messageText": "I have not heard from you in a long while. I am checking in once, calmly, instead of guessing what your silence means.",
+                "laneClass": "live_turn",
+                "messageText": "",
+                "messageTextPolicy": "realize_from_main_ctl_at_due_time",
                 "deliveryQueueId": coerce_text(queued_checkin.get("deliveryQueueId")),
                 "lastOperatorMessageId": coerce_text(queued_checkin.get("operatorMessageId")),
             },
@@ -1656,7 +1705,7 @@ def build_long_silence_intent(queued_checkin: dict[str, Any]) -> dict[str, Any]:
                     "state": "dispatched" if state == "dispatched" else "queued" if state == "queued" else "due" if state == "due" else "scheduled",
                     "queueId": coerce_text(queued_checkin.get("deliveryQueueId")),
                     "operatorMessageId": coerce_text(queued_checkin.get("operatorMessageId")),
-                    "messageText": "I have not heard from you in a long while. I am checking in once, calmly, instead of guessing what your silence means.",
+                    "messageText": "",
                 }
             ],
         }
@@ -1803,11 +1852,30 @@ def evaluate_intent(
     effective_expiry_dt = grace_dt if grace_dt and (end_dt is None or grace_dt > end_dt) else end_dt
     slot_due_at = next_pending_slot_due_at(current, current_time=current_time)
     slot_due_dt = parse_iso(slot_due_at)
+    lateness = window_lateness_metadata(current.get("windowEndAt"), current_time=current_time)
+    current["late"] = bool(lateness.get("late"))
+    current["lateBySeconds"] = max(0, int(lateness.get("lateBySeconds") or 0))
+    current["dueWindowMissed"] = bool(lateness.get("dueWindowMissed"))
+    current["deliveryTimingClass"] = coerce_text(lateness.get("deliveryTimingClass"))
+    if current["late"]:
+        metadata["late"] = current["late"]
+        metadata["lateBySeconds"] = current["lateBySeconds"]
+        metadata["dueWindowMissed"] = current["dueWindowMissed"]
+        metadata["deliveryTimingClass"] = current["deliveryTimingClass"]
+        current["metadata"] = metadata
     has_queued_slot = any(
         isinstance(slot, dict) and coerce_text(slot.get("state")) == "queued"
         for slot in schedule
     )
     if effective_expiry_dt and current_time > effective_expiry_dt and int(current.get("remainingDispatchCount") or 0) > 0 and not has_queued_slot:
+        if executor_key in {"operator_message_delivery", "main_ctl_deferred_turn"}:
+            current["state"] = "due"
+            current["blockedReason"] = ""
+            current["latestDispatchResult"] = "none"
+            current["latestDispatchReason"] = "late_catchup_owed"
+            current["nextEligibleAt"] = now_iso()
+            current["updatedAt"] = now_iso()
+            return current
         current["state"] = "expired"
         current["blockedReason"] = current.get("blockedReason") or (
             "execution_grace_elapsed" if grace_dt and effective_expiry_dt == grace_dt else "due_window_elapsed"
@@ -1929,6 +1997,10 @@ def projection_action_from_intent(intent: dict[str, Any]) -> dict[str, Any]:
                 "index": index,
                 "notBefore": coerce_text(slot.get("windowStartAt")),
                 "dueBy": coerce_text(slot.get("windowEndAt")),
+                "late": bool(slot.get("late")),
+                "lateBySeconds": max(0, int(slot.get("lateBySeconds") or 0)),
+                "dueWindowMissed": bool(slot.get("dueWindowMissed")),
+                "deliveryTimingClass": coerce_text(slot.get("deliveryTimingClass")),
                 "state": {
                     "dispatched": "sent",
                     "due": "eligible",
@@ -1939,7 +2011,7 @@ def projection_action_from_intent(intent: dict[str, Any]) -> dict[str, Any]:
                 "operatorMessageId": coerce_text(slot.get("operatorMessageId")),
                 "deliveryQueueId": coerce_text(slot.get("queueId")),
                 "proofPath": coerce_text(slot.get("proofRef")),
-                "messageText": coerce_text(slot.get("messageText")) or coerce_text(metadata.get("messageText")),
+                "messageText": "",
                 "attemptedAt": coerce_text(slot.get("attemptedAt")),
                 "sentAt": coerce_text(slot.get("dispatchedAt")),
                 "blockedReason": coerce_text(slot.get("blockedReason")),
@@ -1967,6 +2039,10 @@ def projection_action_from_intent(intent: dict[str, Any]) -> dict[str, Any]:
         "priority": 900 if action_kind == "timed_commitment" else 700 if action_kind == "bounded_followup" else 300,
         "notBefore": coerce_text(current.get("windowStartAt")),
         "dueBy": coerce_text(current.get("windowEndAt")),
+        "late": bool(current.get("late")) or bool(metadata.get("late")),
+        "lateBySeconds": max(0, int(current.get("lateBySeconds") or metadata.get("lateBySeconds") or 0)),
+        "dueWindowMissed": bool(current.get("dueWindowMissed")) or bool(metadata.get("dueWindowMissed")),
+        "deliveryTimingClass": coerce_text(current.get("deliveryTimingClass")) or coerce_text(metadata.get("deliveryTimingClass")),
         "desiredDispatchCount": int(current.get("requestedDispatchCount") or 1),
         "completedDispatchCount": completed_count,
         "cooldownUntil": coerce_text(current.get("cooldownUntil")),
@@ -2072,7 +2148,7 @@ def build_due_task_temporal_intent(
     else:
         domain_key = "operator_contact"
         authority_class = "contact_permission_active"
-        executor_key = "operator_message_delivery"
+        executor_key = "main_ctl_deferred_turn"
     start_at = coerce_text(window_start_at) or now_iso()
     end_at = coerce_text(window_end_at)
     if not end_at and start_at:

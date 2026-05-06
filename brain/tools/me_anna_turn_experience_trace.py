@@ -41,6 +41,8 @@ ALLOWED_ACTION_TAXONOMY = (
     "write_doctrine",
     "schedule",
     "propose",
+    "workbench_task_prepare",
+    "workbench_trajectory_record",
     "noop",
 )
 
@@ -472,6 +474,18 @@ def build_action_trace(bundle: dict[str, Any], shadow: dict[str, Any], refs: dic
         actions.append({"action": "schedule", "refs": ["mainCtlTemporalOutboundBridge"], "status": "observed"})
     if as_dict(bundle.get("proposalCandidate")) or as_dict(shadow.get("proposalCandidate")):
         actions.append({"action": "propose", "refs": ["proposalCandidate"], "status": "observed_inert"})
+    if (
+        "openclaw_workbench_task_surface" in opened
+        or as_dict(bundle.get("openclawWorkbenchTaskSurface"))
+        or as_dict(bundle.get("workbenchTaskEnvelope"))
+    ):
+        actions.append({"action": "workbench_task_prepare", "refs": ["openclaw_workbench_task_surface"], "status": "observed_evidence_only"})
+    if (
+        "workbench_trajectory_surface" in opened
+        or as_dict(bundle.get("workbenchTrajectorySurface"))
+        or as_dict(bundle.get("workbenchTrajectory"))
+    ):
+        actions.append({"action": "workbench_trajectory_record", "refs": ["workbench_trajectory_surface"], "status": "observed_evidence_only"})
     answer_text = coerce_text(bundle.get("assistantText") or bundle.get("finalVisibleAnswer") or as_dict(bundle.get("currentMeAnnaVisibleFrame")).get("text"))
     if answer_text:
         action = "clarify" if as_dict(bundle.get("visibleAnswerValidation")).get("needsClarification") is True else "answer"
